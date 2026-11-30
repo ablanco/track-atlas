@@ -662,7 +662,7 @@ export function TrackExplorer({
                       if (!event.currentTarget.contains(event.relatedTarget))
                         setFocusedId(null);
                     }}
-                    className={`relative border-b px-3 py-2 pl-5 ${selectedId === track.id ? "bg-accent ring-2 ring-inset ring-ring" : ""}`}
+                    className={`relative cursor-pointer border-b px-3 py-2 pl-5 ${selectedId === track.id ? "bg-accent ring-2 ring-inset ring-ring" : ""}`}
                     onClick={(event) => {
                       if (!(event.target as HTMLElement).closest("a, button"))
                         setSelection({ result, id: track.id });

@@ -3,6 +3,33 @@
 Notable changes to Track Atlas are recorded here. Versions follow Semantic
 Versioning.
 
+## 1.2.0 — 2026-11-30
+
+### Added
+
+- Follow uploaders from Track details, manage a private Following page, and see
+  follower counts on collections.
+- Receive daily email summaries of new public Tracks from followed uploaders,
+  with independent digest preferences and secure unsubscribe confirmation.
+- View a six-day weather forecast at a Track's start point, with local-day
+  summaries and detailed forecast popovers powered by MET Norway.
+- Show or hide individual Tracks on explorer maps while preserving the current
+  selection, map view, and search criteria.
+
+### Changed
+
+- Display category-specific waypoint icons with support for more GPX symbols.
+- Use consistent pointer cursors for interactive controls across all languages
+  and themes.
+- Add database-backed digest delivery, bounded retry and quota handling, a
+  scheduled delivery command, and example systemd service and timer units.
+- Update the privacy notice for following, digests, and weather; existing
+  accounts must accept the new revision.
+
+### Fixed
+
+- Let Track descriptions use the full available content width.
+
 ## 1.1.2 — 2026-11-17
 
 ### Changed

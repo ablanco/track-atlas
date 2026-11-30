@@ -667,7 +667,11 @@
     "pathLoading": "Cargando trazado…",
     "pathError": "Trazado no disponible",
     "retryPath": "Reintentar trazado: {name}",
-    "invalidFilters": "Estos filtros no son válidos. Bórralos para intentarlo de nuevo."
+    "invalidFilters": "Estos filtros no son válidos. Bórralos para intentarlo de nuevo.",
+    "showOnMap": "Mostrar en el mapa: {name}",
+    "hideOnMap": "Ocultar en el mapa: {name}",
+    "showMap": "Mostrar en el mapa",
+    "hideMap": "Ocultar en el mapa"
   },
   "ExploreMap": {
     "title": "Mapa de recorridos encontrados",
@@ -676,7 +680,8 @@
     "choose": "Elige un recorrido",
     "basemapFailure": "No se pudo cargar el mapa base. Elige otro mapa base para reintentar; los resultados siguen disponibles.",
     "failure": "No se pudo cargar el mapa. La lista de resultados sigue disponible.",
-    "reload": "Volver a cargar el mapa"
+    "reload": "Volver a cargar el mapa",
+    "allHidden": "Todos los recorridos están ocultos en el mapa. Muestra un recorrido desde la lista de resultados."
   },
   "Lists": {
     "bookmark": "Guardar en listas",

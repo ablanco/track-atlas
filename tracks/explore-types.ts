@@ -64,6 +64,7 @@ export type ExploreMapTrack = {
   id: string;
   name: string;
   color: string;
+  shown?: boolean;
 };
 
 export type ExploreGeometryStatus = "loading" | "ready" | "error";

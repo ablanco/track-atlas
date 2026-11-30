@@ -667,7 +667,11 @@
     "pathLoading": "Caricamento percorso…",
     "pathError": "Percorso non disponibile",
     "retryPath": "Percorso di nuovo tentativo: {name}",
-    "invalidFilters": "Questi filtri non sono validi. Cancellarli per riprovare."
+    "invalidFilters": "Questi filtri non sono validi. Cancellarli per riprovare.",
+    "showOnMap": "Mostra sulla mappa: {name}",
+    "hideOnMap": "Nascondi sulla mappa: {name}",
+    "showMap": "Mostra sulla mappa",
+    "hideMap": "Nascondi sulla mappa"
   },
   "ExploreMap": {
     "title": "Mappa delle tracce dei risultati",
@@ -676,7 +680,8 @@
     "choose": "Scegli una traccia",
     "basemapFailure": "Impossibile caricare la mappa di base. Scegli un'altra mappa di base per riprovare; i risultati rimangono disponibili.",
     "failure": "Impossibile caricare la mappa. L'elenco dei risultati rimane disponibile.",
-    "reload": "Ricarica la mappa"
+    "reload": "Ricarica la mappa",
+    "allHidden": "Tutti i percorsi sono nascosti sulla mappa. Mostra un percorso dall’elenco dei risultati."
   },
   "Lists": {
     "bookmark": "Salva negli elenchi",

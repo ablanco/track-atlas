@@ -100,6 +100,7 @@ export function TrackExplorer({
     query: string;
     result: ExploreResult;
     slots: Record<string, number>;
+    hidden: Set<string>;
   } | null>(null);
   const [lastQuery, setLastQuery] = useState(query);
   const result = snapshot?.query === query ? snapshot.result : null;
@@ -155,6 +156,7 @@ export function TrackExplorer({
             id: track.id,
             name: track.name,
             color: getExploreTrackColor(snapshot!.slots[track.id]),
+            shown: !snapshot!.hidden.has(track.id),
           }))
         : [],
     [result, snapshot],
@@ -356,7 +358,16 @@ export function TrackExplorer({
               retained[track.id] = slot;
               used.add(slot);
             }
-            return { query, result: data, slots: retained };
+            return {
+              query,
+              result: data,
+              slots: retained,
+              hidden: new Set(
+                data.tracks
+                  .filter((track) => previous?.hidden.has(track.id))
+                  .map((track) => track.id),
+              ),
+            };
           });
           setStatuses({});
           setSelection(null);
@@ -708,6 +719,38 @@ export function TrackExplorer({
                             )}
                           </span>
                         </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-2 min-h-11"
+                          aria-label={t(
+                            snapshot!.hidden.has(track.id)
+                              ? "showOnMap"
+                              : "hideOnMap",
+                            { name: track.name },
+                          )}
+                          aria-pressed={!snapshot!.hidden.has(track.id)}
+                          onClick={() => {
+                            setSelection(null);
+                            setHoveredId(null);
+                            setFocusedId(null);
+                            setSnapshot((current) => {
+                              if (!current || current.result !== result)
+                                return current;
+                              const hidden = new Set(current.hidden);
+                              if (hidden.has(track.id)) hidden.delete(track.id);
+                              else hidden.add(track.id);
+                              return { ...current, hidden };
+                            });
+                          }}
+                        >
+                          {t(
+                            snapshot!.hidden.has(track.id)
+                              ? "showMap"
+                              : "hideMap",
+                          )}
+                        </Button>
                         {statuses[track.id] !== "ready" && (
                           <div
                             className="text-xs text-muted-foreground"

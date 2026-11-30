@@ -667,7 +667,11 @@
     "pathLoading": "Chemin de chargement…",
     "pathError": "Chemin indisponible",
     "retryPath": "Chemin de nouvelle tentative : {name}",
-    "invalidFilters": "Ces filtres ne sont pas valides. Effacez-les pour réessayer."
+    "invalidFilters": "Ces filtres ne sont pas valides. Effacez-les pour réessayer.",
+    "showOnMap": "Afficher sur la carte : {name}",
+    "hideOnMap": "Masquer sur la carte : {name}",
+    "showMap": "Afficher sur la carte",
+    "hideMap": "Masquer sur la carte"
   },
   "ExploreMap": {
     "title": "Carte des traces de résultats",
@@ -676,7 +680,8 @@
     "choose": "Choisissez une trace",
     "basemapFailure": "Le fond de carte n'a pas pu être chargé. Choisissez un autre fond de carte pour réessayer ; les résultats restent disponibles.",
     "failure": "La carte n'a pas pu être chargée. La liste des résultats reste disponible.",
-    "reload": "Recharger la carte"
+    "reload": "Recharger la carte",
+    "allHidden": "Tous les parcours sont masqués sur la carte. Affichez un parcours depuis la liste des résultats."
   },
   "Lists": {
     "bookmark": "Enregistrer dans les listes",

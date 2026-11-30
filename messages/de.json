@@ -667,7 +667,11 @@
     "pathLoading": "Ladepfad…",
     "pathError": "Pfad nicht verfügbar",
     "retryPath": "Wiederholungspfad: {name}",
-    "invalidFilters": "Diese Filter sind ungültig. Löschen Sie sie, um es erneut zu versuchen."
+    "invalidFilters": "Diese Filter sind ungültig. Löschen Sie sie, um es erneut zu versuchen.",
+    "showOnMap": "Auf Karte anzeigen: {name}",
+    "hideOnMap": "Auf Karte ausblenden: {name}",
+    "showMap": "Auf Karte anzeigen",
+    "hideMap": "Auf Karte ausblenden"
   },
   "ExploreMap": {
     "title": "Ergebnis-Tracks-Karte",
@@ -676,7 +680,8 @@
     "choose": "Wählen Sie einen Track",
     "basemapFailure": "Die Grundkarte konnte nicht geladen werden. Wählen Sie eine andere Grundkarte zum erneuten Versuch. Die Ergebnisse bleiben verfügbar.",
     "failure": "Die Karte konnte nicht geladen werden. Die Ergebnisliste bleibt weiterhin verfügbar.",
-    "reload": "Karte neu laden"
+    "reload": "Karte neu laden",
+    "allHidden": "Alle Tracks sind auf der Karte ausgeblendet. Zeige einen Track aus der Ergebnisliste an."
   },
   "Lists": {
     "bookmark": "In Listen speichern",

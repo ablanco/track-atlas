@@ -845,8 +845,9 @@ for (const locale of ["en", "es"] as const) {
           .boundingBox())!;
         expect(avatarBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
         expect(Math.abs(avatarBox.y - titleBox.y)).toBeLessThan(3);
+        // The display button adds a dedicated 44px touch target and row gap.
         expect((await entry.boundingBox())!.height).toBeLessThan(
-          mobile ? 120 : 100,
+          mobile ? 172 : 152,
         );
         if (mobile) await uploader.tap();
         else await uploader.hover();

@@ -71,6 +71,54 @@ page structure and locale navigation retain semantic HTML. File inputs share a
 semantic-border vertical divider between the native file chooser button and the
 filename, including the avatar and Track upload pickers.
 
+### Action cursors
+
+`app/globals.css` supplies a base-layer pointer cursor for semantic click targets:
+links with destinations, buttons, summaries, native selects/options, action inputs,
+checkboxes/radios, file pickers (including their chooser button), sliders, and
+equivalent ARIA action roles. Labels that activate a control use a pointer too.
+Descendant text, icons and thumbnail images inherit the target's cursor; portals
+use the same global convention. Shared menu items, select items/scroll arrows and
+input-group focus addons explicitly use pointer utilities. Explorer result rows
+also use a pointer because clicking their non-link content selects the Track.
+
+Native `:disabled` (including inherited fieldset disabling), `aria-disabled=true`
+and Base UI `data-disabled` states use `not-allowed`, including descendants.
+`data-disabled=false` remains enabled. These state rules sit outside Tailwind
+layers so pointer utilities cannot make an unavailable action appear enabled.
+Activating labels follow contained, adjacent or shared-Field disabled controls;
+fieldset labels follow their controls’ native disabled state. Links and controls
+in the first legend remain actionable under native fieldset rules. ALTCHA’s
+separate checkbox/label wrapper has a scoped disabled-label rule. New labels must retain one of these
+associations when their control can become unavailable. Cursor styles do not
+alter pointer events, keyboard semantics, focus indicators or touch handling.
+
+The source audit for #80 covers:
+
+| Area                            | Targets covered                                                                                                                                                                                |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Homepage and navigation         | Header/footer links, mobile navigation, demo tabs, locale options, theme switch, account menu                                                                                                  |
+| Authentication and account      | Login/signup/recovery/reset/confirmation/legal forms, ALTCHA native checkbox, password visibility, profile/avatar/password/preferences and confirmation dialogs                                |
+| Explorer, collections and lists | Filters, range sliders, spatial controls, result rows, pagination, bookmarks, list creation/rename/delete and floating footer                                                                  |
+| Track details and uploads       | Metadata editing, activity/difficulty/visibility, tags, GPX/photo pickers, staging actions, gallery thumbnails/carousel, votes, discussion, sharing/tools, weather, waypoints and map controls |
+| Following and administration    | Follow/unfollow, preference controls, sidebar links, table actions, selection checkboxes, native filters, page-size options, pagination and mutation dialogs                                   |
+
+Text entry retains the browser's text cursor, and ordinary text outside targets
+remains selectable without a pointer. Non-actionable confirmed-email badges use a non-actionable cursor. MapLibre's canvas keeps its grab/grabbing/box-zoom cursors;
+drawing overlays and gestures retain their existing behavior. Drawer drag handles
+keep grab/grabbing and sidebar rails keep directional resize cursors. Photo slides
+are swipe surfaces rather than click targets; their thumbnails and navigation
+buttons use pointers. Draggable photo staging rows retain native drag behavior.
+Disabled states take precedence over these exceptions when applicable.
+
+The rendered-cursor browser suite checks representative public, signed-in and
+administrator views in every locale and both themes, including nested content,
+portals, pending/re-enabled controls, native fieldset disabling, file chooser
+pseudo-elements, text entry and map dragging. It is not an exhaustive traversal
+of every route or every possible pending/error state; unused drawer/rail primitives
+are audited in source. Native operating-system select/file dialogs are outside
+the computed-style browser seam.
+
 `app/globals.css` owns the Track Atlas brand light/dark semantic colors and radius
 scale. Navy, green, teal, orange, off-white, and white anchors feed readable
 light and navy-tinted dark treatments; routine hover surfaces use subtle teal

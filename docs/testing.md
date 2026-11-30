@@ -111,6 +111,26 @@ external servers because they require harness-owned isolated storage.
 Development mode hides the Next.js indicator so it cannot cover mobile controls.
 `pnpm db:down` preserves data; `docker compose down -v` deletes the volume.
 
+### Cursor convention
+
+Run `E2E_PORT=3280 pnpm exec playwright test tests/e2e/cursors.spec.ts --workers=1`
+against a migrated task-owned loopback database named `track_atlas_cursor_*`.
+The suite refuses other databases and uses the managed capture-only email/local
+storage harness. It checks rendered computed cursors on representative public,
+signed-in and administrator controls in all six locales and both themes, nested
+icons/text/images, portals, disabled state contracts and real pending preference
+controls, native fieldset disabling, file chooser buttons, text entry and map
+dragging. It retains the shared hydration/error fixture. See the
+[presentation audit and exceptions](architecture/presentation.md#action-cursors).
+
+To verify production CSS ordering against the same local fixtures, build and run
+serially (the cursor suite seeds sessions and never submits email-sending forms):
+
+```bash
+EMAIL_TEST_METADATA=/tmp/opencode/cursor-build.json APP_ORIGIN=https://127.0.0.1:3280 pnpm build
+E2E_SERVER_MODE=production E2E_PORT=3280 pnpm exec playwright test tests/e2e/cursors.spec.ts tests/e2e/theme.spec.ts --workers=1
+```
+
 ## Explorer and private lists
 
 ```bash

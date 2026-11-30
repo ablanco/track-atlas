@@ -61,6 +61,45 @@
 }
 
 @layer base {
+  /* Semantic targets also cover raw page controls and portal content. Keep this
+     in base so text-entry and drag/resize utilities can opt into their cursors. */
+  :where(
+    a[href],
+    button,
+    summary,
+    select,
+    option,
+    input:is(
+      [type="button"],
+      [type="submit"],
+      [type="reset"],
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"]
+    ),
+    [role="button"],
+    [role="link"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="tab"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="switch"],
+    [data-slot="slider"],
+    [data-slot="input-group-addon"],
+    label[for],
+    label:has(input:not([type="hidden"]), select, textarea, button)
+  ) {
+    cursor: pointer;
+  }
+
+  input[type="file"]::file-selector-button {
+    cursor: inherit;
+  }
+
   html,
   body {
     background: var(--background);
@@ -84,6 +123,49 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Unavailable states must beat cursor utilities, including on nested icons.
+   :disabled includes controls disabled by a fieldset, with native legend rules.
+   Do not change pointer-events: each control retains its existing semantics. */
+:is(
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled]:not([data-disabled="false"])
+),
+:is(
+    :disabled:not(fieldset, optgroup),
+    [aria-disabled="true"],
+    [data-disabled]:not([data-disabled="false"])
+  )
+  *,
+label:has(
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled]:not([data-disabled="false"])
+),
+label:has(
+  + :is(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled]:not([data-disabled="false"])
+  )
+),
+:is(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled]:not([data-disabled="false"])
+  )
+  + label,
+[data-slot="field"]:has(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled]:not([data-disabled="false"])
+  )
+  label,
+[data-slot="input-group"]:has(:disabled) [data-slot="input-group-addon"],
+altcha-widget .altcha-checkbox-wrap:has(:disabled) label {
+  cursor: not-allowed;
 }
 
 /* Reflect the startup-script theme before the disabled switch hydrates. */

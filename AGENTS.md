@@ -89,6 +89,10 @@ Before exploring a domain or changing terminology or decisions, read the
 
 - Use shadcn components whenever possible. Reuse the project's shared components
   in `components/ui/` and follow existing usage patterns before building custom UI.
+- Give interactive elements an appropriate cursor: `pointer` for enabled click
+  targets, a non-actionable cursor for disabled controls, and text/drag/resize
+  cursors where those interactions apply. When adding controls, follow the
+  [shared cursor convention](docs/architecture/presentation.md#action-cursors).
 - Keep user-facing text in every supported `messages/{locale}.json` catalog;
   use `i18n/locales.ts` as the locale registry and locale-aware navigation
   from `@/i18n/navigation`.

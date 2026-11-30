@@ -92,7 +92,9 @@ and private-list views show All/Public/Private controls; private tracks have bad
 
 ### Per-Track map display
 
-Each result entry has a keyboard-operable Show on map / Hide on map button.
+Each result entry has a compact, keyboard-operable eye icon button beside Add to
+list: an open eye when shown and a closed eye when hidden. Its localized
+Show on map / Hide on map label is available to assistive technology and on hover.
 Its accessible name includes the Track name and `aria-pressed` indicates whether
 it is shown. Display is independent of publication visibility, membership,
 selection, filters, counts, ordering and pagination; hidden entries and details

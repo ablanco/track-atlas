@@ -1254,7 +1254,8 @@ for (const locale of ["en", "es", "fr", "pt", "de", "it"] as const) {
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(
         theme === "light" ? 1280 : 375,
       );
-      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      // Compact desktop action; preserve the larger phone touch target.
+      expect(bounds.height).toBeGreaterThanOrEqual(theme === "light" ? 36 : 44);
       await show.press("Space");
       await expect(hide).toHaveAttribute("aria-pressed", "true");
       if (theme === "dark")

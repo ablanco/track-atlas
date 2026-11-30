@@ -120,9 +120,10 @@ private lists, followed by track ID descending. Rankings update when results are
 fetched; votes do not reorder an already displayed page live.
 Hover or keyboard focus connects entries to their paths. Click a path to
 reveal its entry; overlapping paths offer a chooser. Matching numbers and selected
-outlines supplement track colors. Each entry has **Hide on map** / **Show on map**
-controls; hidden Tracks remain in results with their details links and keep their
-assigned colors when restored. Hide every Track to compare a fresh selection.
+outlines supplement track colors. Each entry has an eye icon beside Add to list:
+open when shown, closed when hidden. Use it to **Hide on map** / **Show on map**;
+hidden Tracks remain in results with their details links and keep their assigned
+colors when restored. Hide every Track to compare a fresh selection.
 Toggles preserve the camera and search criteria, including while paths load or
 retry. **Fit results** frames only shown Tracks with available paths; with none,
 it leaves the camera unchanged. Choices survive filter/page and Back/forward

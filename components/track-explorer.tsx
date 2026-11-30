@@ -40,6 +40,8 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGl
 import { MapTrifoldIcon } from "@phosphor-icons/react/dist/csr/MapTrifold";
 import { ListBulletsIcon } from "@phosphor-icons/react/dist/csr/ListBullets";
 import { UserListIcon } from "@phosphor-icons/react/dist/csr/UserList";
+import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
+import { EyeClosedIcon } from "@phosphor-icons/react/dist/csr/EyeClosed";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import type {
@@ -719,38 +721,6 @@ export function TrackExplorer({
                             )}
                           </span>
                         </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="mt-2 min-h-11"
-                          aria-label={t(
-                            snapshot!.hidden.has(track.id)
-                              ? "showOnMap"
-                              : "hideOnMap",
-                            { name: track.name },
-                          )}
-                          aria-pressed={!snapshot!.hidden.has(track.id)}
-                          onClick={() => {
-                            setSelection(null);
-                            setHoveredId(null);
-                            setFocusedId(null);
-                            setSnapshot((current) => {
-                              if (!current || current.result !== result)
-                                return current;
-                              const hidden = new Set(current.hidden);
-                              if (hidden.has(track.id)) hidden.delete(track.id);
-                              else hidden.add(track.id);
-                              return { ...current, hidden };
-                            });
-                          }}
-                        >
-                          {t(
-                            snapshot!.hidden.has(track.id)
-                              ? "showMap"
-                              : "hideMap",
-                          )}
-                        </Button>
                         {statuses[track.id] !== "ready" && (
                           <div
                             className="text-xs text-muted-foreground"
@@ -782,6 +752,44 @@ export function TrackExplorer({
                           </div>
                         )}
                       </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="max-sm:min-h-11 max-sm:min-w-11"
+                        aria-label={t(
+                          snapshot!.hidden.has(track.id)
+                            ? "showOnMap"
+                            : "hideOnMap",
+                          { name: track.name },
+                        )}
+                        title={t(
+                          snapshot!.hidden.has(track.id)
+                            ? "showOnMap"
+                            : "hideOnMap",
+                          { name: track.name },
+                        )}
+                        aria-pressed={!snapshot!.hidden.has(track.id)}
+                        onClick={() => {
+                          setSelection(null);
+                          setHoveredId(null);
+                          setFocusedId(null);
+                          setSnapshot((current) => {
+                            if (!current || current.result !== result)
+                              return current;
+                            const hidden = new Set(current.hidden);
+                            if (hidden.has(track.id)) hidden.delete(track.id);
+                            else hidden.add(track.id);
+                            return { ...current, hidden };
+                          });
+                        }}
+                      >
+                        {snapshot!.hidden.has(track.id) ? (
+                          <EyeClosedIcon aria-hidden="true" weight="regular" />
+                        ) : (
+                          <EyeIcon aria-hidden="true" weight="regular" />
+                        )}
+                      </Button>
                       <BookmarkPicker
                         key={`${track.id}:${attempt}`}
                         trackId={track.id}

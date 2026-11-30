@@ -38,7 +38,7 @@ Collection headers show active-follower totals beside the uploader's identity.
 Owners can browse private tracks in their own collections. Owners can edit track metadata in place and permanently delete tracks.
 Active signed-in accounts can organize accessible tracks into private named lists,
 separate from their uploaded collections, and browse each list in the explorer.
-The shared explorer supports viewport and arrow/line spatial filtering with
+The shared explorer supports per-Track map display controls, viewport and arrow/line spatial filtering with
 canonical URLs, geographic corridors, and pointer/keyboard map drawing. Localized homepages and anonymously eligible public Tracks support opt-in search
 indexing, social previews, structured data and sitemap discovery. Additional public profile
 features are not implemented. The homepage's map is an illustration, not a map

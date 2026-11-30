@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { cleanupTrackOwners } from "../helpers/track-fixture-cleanup";
 import { acceptFixtureDocuments } from "../helpers/legal-evidence";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -819,4 +820,540 @@ test("collection entries use the shared picker and update the filled bookmark af
   await page.getByRole("checkbox", { name: "Weekend", exact: true }).click();
   await expect(bookmark).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(new RegExp(`/en/users/${owner}/tracks$`));
+});
+
+test("map display hides independently without removing results and restores by keyboard", async ({
+  page,
+}) => {
+  const owner = await account();
+  const first = await track(owner, { name: `${marker} first` });
+  const second = await track(owner, { name: `${marker} second` });
+  await page.goto(`/en/tracks?q=${marker}`);
+  const start = (name: string) =>
+    page.getByRole("button", {
+      name: `Select track: ${name}: Start`,
+      exact: true,
+    });
+  await expect(start(first.name)).toBeVisible();
+  await expect(start(second.name)).toBeVisible();
+  const hide = page.getByRole("button", {
+    name: `Hide on map: ${first.name}`,
+    exact: true,
+  });
+  await hide.click();
+  await expect(start(first.name)).toHaveCount(0);
+  await expect(start(second.name)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: first.name, exact: true }),
+  ).toBeVisible();
+  const show = page.getByRole("button", {
+    name: `Show on map: ${first.name}`,
+    exact: true,
+  });
+  await expect(show).toHaveAttribute("aria-pressed", "false");
+  await show.focus();
+  await show.press("Space");
+  await expect(start(first.name)).toBeVisible();
+});
+
+test("map display preserves camera, fits shown geometry, and explains hide all", async ({
+  page,
+}) => {
+  const owner = await account();
+  const first = await track(owner, { name: `${marker} near` });
+  const second = await track(owner, { name: `${marker} far` });
+  await pool.query(
+    "UPDATE track_data SET geometry=ST_Translate(geometry,1,1) WHERE track_id=$1",
+    [second.id],
+  );
+  await page.goto(`/en/tracks?q=${marker}`);
+  const start = (name: string) =>
+    page.getByRole("button", {
+      name: `Select track: ${name}: Start`,
+      exact: true,
+    });
+  await expect(start(first.name)).toBeVisible();
+  await expect(start(second.name)).toBeVisible();
+  const fit = page.getByRole("button", { name: "Fit results", exact: true });
+  await fit.click();
+  const before = (await start(first.name).boundingBox())!;
+  await page
+    .getByRole("button", { name: `Hide on map: ${second.name}`, exact: true })
+    .click();
+  await expect(start(second.name)).toHaveCount(0);
+  const after = (await start(first.name).boundingBox())!;
+  expect(Math.abs(after.x - before.x)).toBeLessThan(1);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+  await fit.click();
+  await expect
+    .poll(async () =>
+      Math.abs((await start(first.name).boundingBox())!.x - before.x),
+    )
+    .toBeGreaterThan(10);
+  const fitted = (await start(first.name).boundingBox())!;
+  await page
+    .getByRole("button", { name: `Hide on map: ${first.name}`, exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      "All tracks are hidden on the map. Show a track from the results list.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: first.name, exact: true }),
+  ).toBeVisible();
+  await fit.click();
+  await page
+    .getByRole("button", { name: `Show on map: ${first.name}`, exact: true })
+    .click();
+  await expect(start(first.name)).toBeVisible();
+  const restored = (await start(first.name).boundingBox())!;
+  expect(Math.abs(restored.x - fitted.x)).toBeLessThan(1);
+  expect(Math.abs(restored.y - fitted.y)).toBeLessThan(1);
+  await expect(start(second.name)).toHaveCount(0);
+});
+
+test("map display stays hidden through delayed geometry, retry, basemap and hidden selection", async ({
+  page,
+}) => {
+  const owner = await account();
+  const first = await track(owner, { name: `${marker} delayed` });
+  const second = await track(owner, { name: `${marker} retry` });
+  let release!: () => void;
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let fail = true;
+  await page.route(
+    `**/api/tracks/${first.id}/explore-geometry`,
+    async (route) => {
+      await delayed;
+      await route.continue();
+    },
+  );
+  await page.route(
+    `**/api/tracks/${second.id}/explore-geometry`,
+    async (route) => {
+      if (fail) await route.fulfill({ status: 503 });
+      else await route.continue();
+    },
+  );
+  await page.goto(`/en/tracks?q=${marker}`);
+  for (const item of [first, second])
+    await page
+      .getByRole("button", { name: `Hide on map: ${item.name}`, exact: true })
+      .click();
+  release();
+  fail = false;
+  await page
+    .getByRole("button", { name: `Retry path: ${second.name}`, exact: true })
+    .click();
+  for (const item of [first, second]) {
+    const entry = page
+      .getByRole("link", { name: item.name, exact: true })
+      .locator("xpath=ancestor::li");
+    await expect(entry.getByRole("status")).toHaveCount(0);
+    const select = page.getByRole("button", {
+      name: `Select track: ${item.name}`,
+      exact: true,
+    });
+    await select.focus();
+    await select.press("Enter");
+    await expect(
+      page.getByRole("button", {
+        name: `Show on map: ${item.name}`,
+        exact: true,
+      }),
+    ).toHaveAttribute("aria-pressed", "false");
+    await expect(
+      page.getByRole("button", {
+        name: `Select track: ${item.name}: Start`,
+        exact: true,
+      }),
+    ).toHaveCount(0);
+  }
+  await page.getByRole("combobox", { name: "Basemap", exact: true }).click();
+  await page.getByRole("option", { name: "Topographic", exact: true }).click();
+  await expect(
+    page.getByText(
+      "All tracks are hidden on the map. Show a track from the results list.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: `Show on map: ${second.name}`, exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: `Select track: ${second.name}: Start`,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: `Select track: ${first.name}: Start`,
+      exact: true,
+    }),
+  ).toHaveCount(0);
+});
+
+test("map display retains overlapping IDs through filters and history, prunes absent IDs, and resets on refresh", async ({
+  page,
+}) => {
+  const owner = await account();
+  const first = await track(owner, { name: `${marker} common first` });
+  const second = await track(owner, { name: `${marker} common second` });
+  await page.goto(`/en/tracks?q=${marker}`);
+  const hide = (name: string) =>
+    page.getByRole("button", { name: `Hide on map: ${name}`, exact: true });
+  const show = (name: string) =>
+    page.getByRole("button", { name: `Show on map: ${name}`, exact: true });
+  await hide(first.name).click();
+  const search = page.getByRole("searchbox");
+  await search.fill(`${marker} common`);
+  await expect(page).toHaveURL(new RegExp(`q=${marker}\\+common`));
+  await expect(show(first.name)).toBeVisible();
+  await expect(hide(second.name)).toBeVisible();
+  await page.goBack();
+  await expect(show(first.name)).toBeVisible();
+  await page.goForward();
+  await expect(show(first.name)).toBeVisible();
+  await search.fill(second.name);
+  await expect(page).toHaveURL(/second/);
+  await expect(
+    page.getByRole("link", { name: first.name, exact: true }),
+  ).toHaveCount(0);
+  await page.goBack();
+  await expect(hide(first.name)).toBeVisible();
+  await hide(first.name).click();
+  await page.reload();
+  await expect(hide(first.name)).toBeVisible();
+});
+
+test("map display removes overlapping paths and selection outlines and restores the assigned color", async ({
+  page,
+}) => {
+  const owner = await account();
+  const first = await track(owner, { name: `${marker} one` });
+  const second = await track(owner, { name: `${marker} two` });
+  await pool.query(
+    "UPDATE track_data SET geometry=ST_GeomFromText('MULTILINESTRING((-3 40,-3.01 40.005,-3.02 40.01))',4326) WHERE track_id=ANY($1::uuid[])",
+    [[first.id, second.id]],
+  );
+  await page.goto(`/en/tracks?q=${marker}`);
+  const start = page.getByRole("button", {
+    name: `Select track: ${first.name}: Start`,
+    exact: true,
+  });
+  await expect(start).toBeVisible();
+  const color = await start.evaluate((node) => getComputedStyle(node).color);
+  const canvas = page.locator("canvas");
+  const box = (await canvas.boundingBox())!;
+  const clickPath = () =>
+    canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  const dialog = page.getByRole("dialog", {
+    name: "Choose a track",
+    exact: true,
+  });
+  await expect(async () => {
+    await clickPath();
+    await expect(dialog).toBeVisible();
+  }).toPass({ timeout: 10000 });
+  await dialog.getByRole("button", { name: first.name, exact: true }).click();
+  await expect(start).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: `Hide on map: ${first.name}`, exact: true })
+    .click();
+  await expect(start).toHaveCount(0);
+  await clickPath();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: `Select track: ${second.name}`,
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: `Show on map: ${first.name}`, exact: true })
+    .click();
+  await page.mouse.move(0, 0);
+  await expect(start).toBeVisible();
+  await expect(start).toHaveAttribute("aria-pressed", "false");
+  await expect(start).toHaveCSS("color", color);
+  await expect(start).toHaveCSS("outline-style", "none");
+  await expect(async () => {
+    await clickPath();
+    await expect(dialog).toBeVisible();
+  }).toPass({ timeout: 10000 });
+  await expect(
+    dialog.getByRole("button", { name: first.name, exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: second.name, exact: true }),
+  ).toBeVisible();
+});
+
+for (const scope of ["collection", "private-list"] as const) {
+  test(`map display works in ${scope} and authorization cleanup discards choices`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const owner = await account();
+    const own = await track(owner, {
+      name: `${marker} own`,
+      visibility: "private",
+    });
+    const other = await track(owner, { name: `${marker} public` });
+    await signIn(context, baseURL!, owner);
+    let path = `/en/users/${owner}/tracks`;
+    if (scope === "private-list") {
+      const response = await context.request.post("/api/lists", {
+        headers: { origin: baseURL! },
+        data: { name: `${marker} list`, trackId: own.id },
+      });
+      expect(response.status()).toBe(201);
+      const { list } = await response.json();
+      await pool.query(
+        "INSERT INTO track_list_memberships(list_id,track_id) VALUES($1,$2)",
+        [list.id, other.id],
+      );
+      path = `/en/lists/${list.id}`;
+    }
+    await page.goto(path);
+    const hide = page.getByRole("button", {
+      name: `Hide on map: ${own.name}`,
+      exact: true,
+    });
+    const show = page.getByRole("button", {
+      name: `Show on map: ${own.name}`,
+      exact: true,
+    });
+    await hide.click();
+    await expect(show).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: other.name, exact: true }),
+    ).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(hide).toBeVisible();
+    await hide.click();
+    await context.clearCookies();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(
+      page.getByRole("link", { name: own.name, exact: true }),
+    ).toHaveCount(0);
+    await expect(show).toHaveCount(0);
+    await expect(
+      page.getByRole("button", {
+        name: `Select track: ${own.name}: Start`,
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    if (scope === "collection")
+      await expect(
+        page.getByRole("link", { name: other.name, exact: true }),
+      ).toBeVisible();
+    else
+      await expect(
+        page.getByRole("link", { name: other.name, exact: true }),
+      ).toHaveCount(0);
+    await signIn(context, baseURL!, owner);
+    await page.reload();
+    await expect(hide).toBeVisible();
+  });
+}
+
+test("map display page navigation prunes old choices and spatial criteria stay unchanged", async ({
+  page,
+}) => {
+  const owner = await account();
+  for (let i = 0; i < 11; i++)
+    await track(owner, {
+      name: `${marker} page ${i}`,
+      createdAt: new Date(Date.UTC(2026, 0, i + 1)).toISOString(),
+    });
+  await page.goto(`/en/tracks?q=${marker}&viewport=-4,39,-2,41`);
+  const first = page.getByRole("button", { name: /^Hide on map:/ }).first();
+  await expect(first).toBeVisible();
+  const hiddenName = (await first.getAttribute("aria-label"))!.replace(
+    "Hide on map: ",
+    "",
+  );
+  const url = page.url();
+  await first.click();
+  await expect(
+    page.getByRole("button", {
+      name: `Show on map: ${hiddenName}`,
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(page.url()).toBe(url);
+  await page.getByRole("link", { name: "Page 2", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Hide on map:/ })).toHaveCount(
+    1,
+  );
+  await expect(page.getByRole("button", { name: /^Show on map:/ })).toHaveCount(
+    0,
+  );
+  await page.goBack();
+  await expect(
+    page.getByRole("button", {
+      name: `Hide on map: ${hiddenName}`,
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("viewport")).toBe("-4,39,-2,41");
+});
+
+for (const locale of ["en", "es", "fr", "pt", "de", "it"] as const) {
+  test(`${locale} map display works in both themes and mobile map/list views`, async ({
+    page,
+  }) => {
+    const owner = await account();
+    const item = await track(owner, {
+      name: `${marker} a long Track name for display controls`,
+    });
+    const messages = JSON.parse(
+      await readFile(`messages/${locale}.json`, "utf8"),
+    );
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({
+        width: theme === "light" ? 1280 : 375,
+        height: 850,
+      });
+      await page.goto(`/${locale}/tracks?q=${marker}`);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const hide = page.getByRole("button", {
+        name: messages.Explore.hideOnMap.replace("{name}", item.name),
+        exact: true,
+      });
+      await expect(hide).toHaveAttribute("aria-pressed", "true");
+      await hide.focus();
+      await hide.press("Enter");
+      if (theme === "dark")
+        await page
+          .getByRole("button", { name: messages.Explore.map, exact: true })
+          .click();
+      await expect(
+        page.getByText(messages.ExploreMap.allHidden, { exact: true }),
+      ).toBeVisible();
+      if (theme === "dark")
+        await page
+          .getByRole("button", { name: messages.Explore.list, exact: true })
+          .click();
+      const show = page.getByRole("button", {
+        name: messages.Explore.showOnMap.replace("{name}", item.name),
+        exact: true,
+      });
+      await expect(show).toHaveAttribute("aria-pressed", "false");
+      await expect(show).toHaveCSS("cursor", "pointer");
+      const bounds = (await show.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(
+        theme === "light" ? 1280 : 375,
+      );
+      // Compact desktop action; preserve the larger phone touch target.
+      expect(bounds.height).toBeGreaterThanOrEqual(theme === "light" ? 36 : 44);
+      await show.press("Space");
+      await expect(hide).toHaveAttribute("aria-pressed", "true");
+      if (theme === "dark")
+        await page
+          .getByRole("button", { name: messages.Explore.map, exact: true })
+          .click();
+      await expect(
+        page.getByRole("button", {
+          name: `${messages.ExploreMap.select.replace("{name}", item.name)}: ${messages.Tracks.map.start}`,
+          exact: true,
+        }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+  });
+}
+
+test("map display choices reset after Activity navigation and language changes", async ({
+  page,
+}) => {
+  const owner = await account();
+  const item = await track(owner, { name: `${marker} lifecycle` });
+  await page.goto(`/en/tracks?q=${marker}`);
+  const hide = page.getByRole("button", {
+    name: `Hide on map: ${item.name}`,
+    exact: true,
+  });
+  await hide.click();
+  await page
+    .getByRole("button", { name: "Information and preferences", exact: true })
+    .click();
+  const drawer = page.getByRole("dialog", {
+    name: "Information and preferences",
+    exact: true,
+  });
+  await drawer
+    .getByRole("link", { name: "Privacy Policy", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/legal\/privacy$/);
+  await page.goBack();
+  await expect(hide).toBeVisible();
+  await hide.click();
+  await page.getByRole("button", { name: "Explorer T.", exact: true }).click();
+  await page.getByRole("link", { name: "Explorer T.", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/users/${owner}/tracks$`));
+  await expect(hide).toHaveAttribute("aria-pressed", "true");
+  await hide.click();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/en/tracks\\?q=${marker}`));
+  await expect(hide).toHaveAttribute("aria-pressed", "true");
+  await hide.click();
+  await page
+    .getByRole("button", { name: "Information and preferences", exact: true })
+    .click();
+  await drawer.getByRole("combobox").click();
+  await page.getByRole("option", { name: "Español", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/es/tracks\\?q=${marker}`));
+  await expect(
+    page.getByRole("button", {
+      name: `Ocultar en el mapa: ${item.name}`,
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("map display hide-all feedback leaves expanded spatial controls usable", async ({
+  page,
+}) => {
+  const owner = await account();
+  const item = await track(owner, { name: `${marker} spatial controls` });
+  await page.goto(
+    `/en/tracks?q=${marker}&drawMode=arrow&drawStart=-3,40&drawEnd=-3.01,40.01&corridorKm=1`,
+  );
+  await page
+    .getByRole("button", { name: `Hide on map: ${item.name}`, exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      "All tracks are hidden on the map. Show a track from the results list.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  const corridor = page.getByRole("spinbutton", {
+    name: "Corridor on each side (km)",
+    exact: true,
+  });
+  await corridor.click({ timeout: 3000 });
+  await corridor.fill("2");
+  await corridor.press("Enter");
+  await expect(page).toHaveURL(/corridorKm=2/);
+  await expect(
+    page.getByRole("button", {
+      name: `Show on map: ${item.name}`,
+      exact: true,
+    }),
+  ).toBeVisible();
 });

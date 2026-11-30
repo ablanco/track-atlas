@@ -667,7 +667,11 @@
     "pathLoading": "Loading path…",
     "pathError": "Path unavailable",
     "retryPath": "Retry path: {name}",
-    "invalidFilters": "These filters are invalid. Clear them to try again."
+    "invalidFilters": "These filters are invalid. Clear them to try again.",
+    "showOnMap": "Show on map: {name}",
+    "hideOnMap": "Hide on map: {name}",
+    "showMap": "Show on map",
+    "hideMap": "Hide on map"
   },
   "ExploreMap": {
     "title": "Result tracks map",
@@ -676,7 +680,8 @@
     "choose": "Choose a track",
     "basemapFailure": "The basemap could not load. Choose another basemap to retry; the results remain available.",
     "failure": "The map could not be loaded. The result list remains available.",
-    "reload": "Reload map"
+    "reload": "Reload map",
+    "allHidden": "All tracks are hidden on the map. Show a track from the results list."
   },
   "Lists": {
     "bookmark": "Save to lists",

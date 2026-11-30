@@ -40,6 +40,8 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGl
 import { MapTrifoldIcon } from "@phosphor-icons/react/dist/csr/MapTrifold";
 import { ListBulletsIcon } from "@phosphor-icons/react/dist/csr/ListBullets";
 import { UserListIcon } from "@phosphor-icons/react/dist/csr/UserList";
+import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
+import { EyeClosedIcon } from "@phosphor-icons/react/dist/csr/EyeClosed";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import type {
@@ -100,6 +102,7 @@ export function TrackExplorer({
     query: string;
     result: ExploreResult;
     slots: Record<string, number>;
+    hidden: Set<string>;
   } | null>(null);
   const [lastQuery, setLastQuery] = useState(query);
   const result = snapshot?.query === query ? snapshot.result : null;
@@ -155,6 +158,7 @@ export function TrackExplorer({
             id: track.id,
             name: track.name,
             color: getExploreTrackColor(snapshot!.slots[track.id]),
+            shown: !snapshot!.hidden.has(track.id),
           }))
         : [],
     [result, snapshot],
@@ -356,7 +360,16 @@ export function TrackExplorer({
               retained[track.id] = slot;
               used.add(slot);
             }
-            return { query, result: data, slots: retained };
+            return {
+              query,
+              result: data,
+              slots: retained,
+              hidden: new Set(
+                data.tracks
+                  .filter((track) => previous?.hidden.has(track.id))
+                  .map((track) => track.id),
+              ),
+            };
           });
           setStatuses({});
           setSelection(null);
@@ -739,6 +752,44 @@ export function TrackExplorer({
                           </div>
                         )}
                       </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="max-sm:min-h-11 max-sm:min-w-11"
+                        aria-label={t(
+                          snapshot!.hidden.has(track.id)
+                            ? "showOnMap"
+                            : "hideOnMap",
+                          { name: track.name },
+                        )}
+                        title={t(
+                          snapshot!.hidden.has(track.id)
+                            ? "showOnMap"
+                            : "hideOnMap",
+                          { name: track.name },
+                        )}
+                        aria-pressed={!snapshot!.hidden.has(track.id)}
+                        onClick={() => {
+                          setSelection(null);
+                          setHoveredId(null);
+                          setFocusedId(null);
+                          setSnapshot((current) => {
+                            if (!current || current.result !== result)
+                              return current;
+                            const hidden = new Set(current.hidden);
+                            if (hidden.has(track.id)) hidden.delete(track.id);
+                            else hidden.add(track.id);
+                            return { ...current, hidden };
+                          });
+                        }}
+                      >
+                        {snapshot!.hidden.has(track.id) ? (
+                          <EyeClosedIcon aria-hidden="true" weight="regular" />
+                        ) : (
+                          <EyeIcon aria-hidden="true" weight="regular" />
+                        )}
+                      </Button>
                       <BookmarkPicker
                         key={`${track.id}:${attempt}`}
                         trackId={track.id}

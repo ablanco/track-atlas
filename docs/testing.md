@@ -43,18 +43,24 @@ restarts the production service; do not use it as an automated smoke test.
 
 ## Suite coverage
 
-| Command                | Coverage / prerequisite                                                                         |
-| ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `pnpm test:db:unit`    | Database configuration and lazy connection initialization; no live database.                    |
-| `pnpm test:auth`       | Validation, password/session/CAPTCHA policy, account actions, and mocked/captured email.        |
-| `pnpm test:storage`    | File validation, local permissions, and B2 wire behavior on loopback.                           |
-| `pnpm test:tracks`     | GPX parsing, derivation, map styles, bounded workers, and large tracks.                         |
-| `pnpm test:db`         | Migrated database: account/session flows, legal gates, replay, tokens, and email limits.        |
-| `pnpm test:storage:db` | Migrated database: file, avatar, and photo lifecycle, quotas, and failures.                     |
-| `pnpm test:tracks:db`  | Migrated database: tracks, explorer, lists, votes, GPX Studio, comments, and notifications.     |
-| `pnpm test:erasure:db` | Migrated database: permanent erasure, concurrency, storage failures, and retries.               |
-| `pnpm test`            | HTTP rendering, localization, metadata, and legal/account-link routes; running server required. |
-| `pnpm test:e2e`        | Chromium UI, accessibility, themes/locales, real CAPTCHA, and capture-only account flows.       |
+| Command                | Coverage / prerequisite                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `pnpm test:db:unit`    | Database configuration and lazy connection initialization; no live database.                            |
+| `pnpm test:auth`       | Validation, password/session/CAPTCHA policy, account actions, and mocked/captured email.                |
+| `pnpm test:storage`    | File validation, local permissions, and B2 wire behavior on loopback.                                   |
+| `pnpm test:tracks`     | GPX parsing, derivation, map styles, bounded workers, and large tracks.                                 |
+| `pnpm test:db`         | Migrated database: account/session flows, legal gates, replay, tokens, and email limits.                |
+| `pnpm test:storage:db` | Migrated database: file, avatar, and photo lifecycle, quotas, and failures.                             |
+| `pnpm test:tracks:db`  | Migrated database: tracks, explorer, lists, votes, GPX Studio, comments, and notifications.             |
+| `pnpm test:erasure:db` | Migrated database: permanent erasure, concurrency, storage failures, and retries.                       |
+| `pnpm test`            | HTTP rendering, localization, metadata, and legal/account-link routes; production-mode server required. |
+| `pnpm test:e2e`        | Chromium UI, accessibility, themes/locales, real CAPTCHA, and capture-only account flows.               |
+
+Point `TEST_BASE_URL` at the task-owned server when running `pnpm test`. Its
+cache-header assertions require production mode: Next.js development responses
+replace page Cache-Control with `no-store`, omitting the explicit `private` directive.
+For the managed capture harness, build with the same `EMAIL_TEST_METADATA` setting
+used at startup so both select `.next-e2e`.
 
 The generic `pnpm test:db` script does not include all database suites. Select the
 feature suites too; administration has focused commands below. Apply all pending
@@ -137,6 +143,16 @@ E2E_SERVER_MODE=production E2E_PORT=3280 pnpm exec playwright test tests/e2e/cur
 pnpm exec playwright test tests/e2e/explore-ui.spec.ts tests/e2e/explore-access.spec.ts --workers=1
 pnpm exec playwright test tests/e2e/lists-ui.spec.ts tests/e2e/track-lists-access.spec.ts --workers=1
 ```
+
+The `map display` cases in `explore-access.spec.ts` exercise real public,
+collection and private-list routes, metadata authorization and WebGL maps with
+synthetic provider tiles. They cover independent keyboard toggles, hide-all and
+restoration, overlapping paths/endpoints, selection/highlight and color recovery,
+delayed geometry/retry, basemap changes, camera preservation/explicit Fit,
+spatial criteria, filter/page/history identity reconciliation, refresh, Activity,
+locale and authorization cleanup. All six locales run in light desktop and dark
+mobile layouts, including List/Map switching and hydration diagnostics. Run the
+focused cases with `--grep 'map display' --workers=1` on the first command above.
 
 These use the migrated development database and managed capture harness. The list
 UI suite isolates response/error states; the acceptance suite exercises real

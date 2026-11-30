@@ -90,6 +90,45 @@ fail. Individual paths expose loading, failure and retry states. Empty collectio
 and lists are distinguished from filtered results with no matches. Own-collection
 and private-list views show All/Public/Private controls; private tracks have badges.
 
+### Per-Track map display
+
+Each result entry has a compact, keyboard-operable eye icon button beside Add to
+list: an open eye when shown and a closed eye when hidden. Its localized
+Show on map / Hide on map label is available to assistive technology and on hover.
+Its accessible name includes the Track name and `aria-pressed` indicates whether
+it is shown. Display is independent of publication visibility, membership,
+selection, filters, counts, ordering and pagination; hidden entries and details
+links remain available. All current-page Tracks default to shown. Hiding removes
+the complete map representation (path, outline, endpoints and overlap choices),
+clears map selection/highlight, and showing restores the assigned palette color.
+Selecting or focusing a hidden entry never shows it implicitly.
+
+Display choices live only in the mounted explorer's authorized metadata snapshot,
+keyed by Track ID. Filter and page changes, including Back/forward query changes,
+retain choices for IDs shared with the next successfully authorized result page.
+Absent IDs are pruned; newly encountered IDs default to shown, including Tracks
+returning after an intervening page excluded them. Pending metadata requests do
+not prune choices; the map renders no old page while reauthorization is pending.
+Refresh, locale or explorer-scope navigation, session remounts and Next Activity
+cleanup reset choices. The existing privacy cleanup also resets choices when the
+window regains focus, the document is hidden/restored, or pagehide/bfcache restore
+reauthorizes the view. Back/forward across routes therefore starts a fresh visit;
+it does not restore old choices. No URL, cookie or browser-storage state is added.
+
+Controls work before geometry loads and after failure. Geometry requests/retries
+continue independently for all current authorized results; delayed completions
+and basemap changes cannot show hidden Tracks. Toggle actions preserve the camera
+and spatial search criteria, and freeze subsequent automatic fitting for that
+result generation (including delayed geometry and retry). New result generations
+retain the existing fitting policy. Explicit Fit uses only shown, available
+geometry and leaves the camera unchanged when none exists. Hiding all results
+keeps the usable map and its controls, with a localized explanation directing
+viewers to restore Tracks from the list, including the mobile List/Map switch.
+The explanation sits inside the scrollable map-controls panel so expanded spatial
+controls remain usable.
+This intentional state is separate from empty results, geometry failure and
+basemap loading feedback.
+
 Superseded metadata requests are aborted and ignored. Client snapshots are cleared
 when Next Activity hides the page; returning reauthorizes before showing results.
 Session-keyed remounts discard private state after login/logout refresh. No private

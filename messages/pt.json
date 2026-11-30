@@ -667,7 +667,11 @@
     "pathLoading": "A carregar caminho…",
     "pathError": "Caminho indisponível",
     "retryPath": "Caminho de nova tentativa: {name}",
-    "invalidFilters": "Esses filtros são inválidos. Limpe-os para tentar novamente."
+    "invalidFilters": "Esses filtros são inválidos. Limpe-os para tentar novamente.",
+    "showOnMap": "Mostrar no mapa: {name}",
+    "hideOnMap": "Ocultar no mapa: {name}",
+    "showMap": "Mostrar no mapa",
+    "hideMap": "Ocultar no mapa"
   },
   "ExploreMap": {
     "title": "Mapa de percursos de resultados",
@@ -676,7 +680,8 @@
     "choose": "Escolha um percurso",
     "basemapFailure": "O mapa base não pôde ser carregado. Escolha outro mapa base para tentar novamente; os resultados permanecem disponíveis.",
     "failure": "Não foi possível carregar o mapa. A lista de resultados permanece disponível.",
-    "reload": "Recarregar mapa"
+    "reload": "Recarregar mapa",
+    "allHidden": "Todos os percursos estão ocultos no mapa. Mostre um percurso na lista de resultados."
   },
   "Lists": {
     "bookmark": "Guardar em listas",

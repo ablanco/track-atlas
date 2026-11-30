@@ -373,7 +373,9 @@ export default function ExploreMapRenderer({
         tracks.flatMap((track) => {
           const geometry =
             cache?.key === resultKey ? cache.geometries[track.id] : undefined;
-          return geometry ? [{ id: track.id, geometry }] : [];
+          return geometry && track.shown !== false
+            ? [{ id: track.id, geometry }]
+            : [];
         }),
         cache?.key === resultKey ? cache.anchor : undefined,
       ),
@@ -388,6 +390,20 @@ export default function ExploreMapRenderer({
       }
     }
   }, [selectedId, highlightedId, page, basemap, loaded]);
+  // Display changes freeze automatic fitting, including geometry arriving later.
+  // The authorized result generation above resets this for a new result page.
+  const displayKey = JSON.stringify(
+    tracks.map((track) => track.shown !== false),
+  );
+  const displayGeneration = useRef({ resultKey, displayKey });
+  useLayoutEffect(() => {
+    if (
+      displayGeneration.current.resultKey === resultKey &&
+      displayGeneration.current.displayKey !== displayKey
+    )
+      manualCamera.current = true;
+    displayGeneration.current = { resultKey, displayKey };
+  }, [resultKey, displayKey]);
   // Equal result geometry must not refit after parent camera-state updates.
   const west = page.bounds?.[0][0];
   const south = page.bounds?.[0][1];
@@ -441,7 +457,9 @@ export default function ExploreMapRenderer({
   const pathIds = page.paths.map((path) => `explore-line-${path.id}`);
   const choices =
     chooser?.key === resultKey
-      ? tracks.filter((track) => chooser.ids.includes(track.id))
+      ? tracks.filter(
+          (track) => track.shown !== false && chooser.ids.includes(track.id),
+        )
       : [];
   if (failed) return <ExploreMapFailure controls={controls} />;
   return (
@@ -552,7 +570,11 @@ export default function ExploreMapRenderer({
             ...new Set(
               event.features
                 ?.map((feature) => String(feature.properties?.id))
-                .filter((id) => tracks.some((track) => track.id === id)) ?? [],
+                .filter((id) =>
+                  tracks.some(
+                    (track) => track.id === id && track.shown !== false,
+                  ),
+                ) ?? [],
             ),
           ];
           if (ids.length === 1) onSelect(ids[0]);
@@ -888,6 +910,12 @@ export default function ExploreMapRenderer({
           </SelectContent>
         </Select>
         {controls}
+        {tracks.length > 0 &&
+          tracks.every((track) => track.shown === false) && (
+            <p role="status" className="max-w-72 text-sm text-muted-foreground">
+              {t("allHidden")}
+            </p>
+          )}
       </div>
       <div
         role="group"

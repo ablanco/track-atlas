@@ -19,14 +19,14 @@ export function SiteHeader({ children }: { children: ReactNode }) {
       <Link
         href="/"
         aria-label={nav("home")}
-        className="inline-flex items-center gap-2 text-xl font-extrabold tracking-tight"
+        className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-xl font-extrabold tracking-tight"
       >
         <BrandMark />
         Track Atlas
       </Link>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <NavigationMenu aria-label={nav("menu")}>
-          <NavigationMenuList className="flex-wrap">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-2">
+        <NavigationMenu aria-label={nav("menu")} className="shrink-0">
+          <NavigationMenuList>
             <NavigationMenuItem>
               <NavigationMenuLink
                 render={<Link href="/tracks" />}

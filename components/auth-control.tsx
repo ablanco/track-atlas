@@ -17,6 +17,7 @@ import type { LogoutActionState } from "@/auth/logout-action";
 import { UserMenu } from "./user-menu";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { PasswordRecoveryForm } from "./password-recovery-form";
+import { SignInIcon } from "@phosphor-icons/react/dist/csr/SignIn";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
@@ -284,9 +285,13 @@ function AuthControlState({
           disabled={!ready}
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          className="min-h-11"
+          className="min-h-11 max-sm:size-11 max-sm:p-0"
         >
-          {labels.login}
+          <SignInIcon
+            aria-hidden="true"
+            className="size-4 shrink-0 sm:hidden"
+          />
+          <span className="sr-only sm:not-sr-only">{labels.login}</span>
         </Button>
       )}
       {open && status === "guest" && (

@@ -161,6 +161,42 @@ async function assertLoginDialogOpens(page: Page, messages: HeaderMessages) {
   await expect(login).toBeFocused();
 }
 
+const hoverTokens = {
+  light: { muted: "rgb(231, 239, 234)", foreground: "rgb(7, 59, 83)" },
+  dark: { muted: "rgb(23, 63, 73)", foreground: "rgb(247, 248, 244)" },
+} as const;
+
+async function assertMobileHoverMatchesExplore(
+  page: Page,
+  messages: HeaderMessages,
+  theme: "light" | "dark",
+) {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const header = page.getByRole("banner");
+  const explore = header.getByRole("link", {
+    name: messages.Navigation.explore,
+    exact: true,
+  });
+  const login = header.getByRole("button", {
+    name: messages.Auth.login,
+    exact: true,
+  });
+
+  await page.mouse.move(0, 0);
+  await expect(explore).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(login).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+  const expected = hoverTokens[theme];
+  await explore.hover();
+  await expect(explore).toHaveCSS("background-color", expected.muted);
+  await expect(explore).toHaveCSS("color", expected.foreground);
+
+  await login.hover();
+  await expect(login).toHaveCSS("background-color", expected.muted);
+  await expect(login).toHaveCSS("color", expected.foreground);
+  await page.mouse.move(0, 0);
+}
+
 for (const locale of locales) {
   for (const theme of ["light", "dark"] as const) {
     test(`${locale} ${theme}: guest header stays single-row on mobile and unchanged on desktop`, async ({
@@ -178,6 +214,7 @@ for (const locale of locales) {
         for (const width of mobileWidths) {
           await assertSingleRowHeader(page, locale, messages, width, "mobile");
         }
+        await assertMobileHoverMatchesExplore(page, messages, theme);
         await page.setViewportSize({ width: 320, height: 800 });
         await assertLoginDialogOpens(page, messages);
 

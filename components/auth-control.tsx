@@ -17,6 +17,7 @@ import type { LogoutActionState } from "@/auth/logout-action";
 import { UserMenu } from "./user-menu";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { PasswordRecoveryForm } from "./password-recovery-form";
+import { SignInIcon } from "@phosphor-icons/react/dist/csr/SignIn";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
@@ -132,6 +133,7 @@ type AuthControlProps = {
   avatarFileId?: string | null;
   locale: string;
   labels: AuthLabels;
+  compactGuestOnMobile?: boolean;
 };
 
 export function AuthControl(props: AuthControlProps) {
@@ -147,6 +149,7 @@ function AuthControlState({
   admin,
   locale,
   labels,
+  compactGuestOnMobile = false,
 }: AuthControlProps) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [open, setOpen] = useState(false);
@@ -281,12 +284,27 @@ function AuthControlState({
         <Button
           ref={trigger}
           type="button"
+          variant={compactGuestOnMobile ? "ghost" : "default"}
           disabled={!ready}
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          className="min-h-11"
+          className={
+            compactGuestOnMobile
+              ? "min-h-11 text-inherit focus-visible:bg-muted focus-visible:text-foreground dark:hover:bg-muted! max-sm:size-11 max-sm:p-0"
+              : "min-h-11"
+          }
         >
-          {labels.login}
+          {compactGuestOnMobile ? (
+            <>
+              <SignInIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 sm:hidden"
+              />
+              <span className="sr-only sm:not-sr-only">{labels.login}</span>
+            </>
+          ) : (
+            labels.login
+          )}
         </Button>
       )}
       {open && status === "guest" && (

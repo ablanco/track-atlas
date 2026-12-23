@@ -52,8 +52,9 @@ displayed in a read-only date input without timezone conversion.
 The shared header contains the brand, explorer navigation, and account controls.
 Below 640px, the explorer link shows only its compass icon while retaining its
 localized accessible name; larger screens also show the label. It has no tooltip.
-Below 640px, the guest login button shows only a 44×44px sign-in icon while
-retaining its localized accessible name; larger screens show the text label. On
+Below 640px, the shared header's guest login button renders as a 44×44px button
+displaying a sign-in icon while retaining its localized accessible name; larger
+screens show the text label. On
 mobile, the authenticated menu trigger shows only the avatar; desktop also shows
 the username and dropdown caret. Missing or failed avatar images fall back to
 the first and last name initials. The button retains the full accessible name.

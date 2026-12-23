@@ -37,6 +37,7 @@ export async function HeaderAuth() {
       avatarFileId={avatarFileId}
       locale={locale}
       labels={labels}
+      compactGuestOnMobile
     />
   );
 }

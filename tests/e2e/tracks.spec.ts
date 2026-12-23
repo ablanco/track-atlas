@@ -5560,3 +5560,121 @@ for (const locale of locales) {
     });
   }
 }
+
+for (const locale of ["en", "es"] as const) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`${locale} ${theme} guest Track toolbox keeps visible login labels on mobile while header stays icon-only`, async ({
+      context,
+      page,
+      baseURL,
+    }) => {
+      const messages = locale === "en" ? enMessages : esMessages;
+      await account(context, baseURL!);
+      const id = await createAnalyticsTrack(context, baseURL!, gpx);
+      const publish = await context.request.patch(`/api/tracks/${id}`, {
+        headers: { origin: baseURL! },
+        data: {
+          name: "Mobile toolbox track",
+          description: "Public track for guest toolbox checks",
+          activity: "hiking",
+          difficulty: 3,
+          tags: [],
+          visibility: "public",
+        },
+      });
+      expect(publish.status(), await publish.text()).toBe(200);
+      await context.clearCookies();
+
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`/${locale}/tracks/${id}`);
+
+      const toolbox = page.getByRole("complementary", {
+        name: messages.Tracks.tools,
+      });
+      const loginToDownload = toolbox.getByRole("button", {
+        name: messages.Tracks.loginToDownload,
+        exact: true,
+      });
+      const loginToGpxStudio = toolbox.getByRole("button", {
+        name: messages.Tracks.loginToGpxStudio,
+        exact: true,
+      });
+      await expect(loginToDownload).toBeEnabled();
+      await expect(loginToGpxStudio).toBeEnabled();
+
+      for (const width of [390, 1280] as const) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const cta of [loginToDownload, loginToGpxStudio]) {
+          await expect(cta.locator("svg")).toHaveCount(0);
+          const buttonBox = (await cta.boundingBox())!;
+          expect(buttonBox.width).toBeGreaterThan(100);
+          expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+          const textLayout = await cta.evaluate((button) => {
+            const walker = document.createTreeWalker(
+              button,
+              NodeFilter.SHOW_TEXT,
+            );
+            let node: Node | null;
+            while ((node = walker.nextNode())) {
+              if (node.textContent?.trim()) {
+                const parent = node.parentElement;
+                if (!parent) return null;
+                const rect = parent.getBoundingClientRect();
+                const style = getComputedStyle(parent);
+                return {
+                  width: rect.width,
+                  height: rect.height,
+                  clipPath: style.clipPath,
+                };
+              }
+            }
+            return null;
+          });
+          expect(textLayout).not.toBeNull();
+          expect(textLayout!.width).toBeGreaterThan(40);
+          expect(textLayout!.height).toBeGreaterThanOrEqual(12);
+          expect(textLayout!.clipPath).toBe("none");
+        }
+      }
+
+      // On mobile (<640px), the shared header login button stays icon-only and single-row.
+      await page.setViewportSize({ width: 390, height: 844 });
+      const header = page.getByRole("banner");
+      const headerBrand = header.getByRole("link", {
+        name: messages.Navigation.home,
+        exact: true,
+      });
+      const headerLogin = header.getByRole("button", {
+        name: messages.Auth.login,
+        exact: true,
+      });
+      await expect(headerLogin).toBeEnabled();
+      await expect(headerLogin.locator("svg")).toBeVisible();
+      const headerLoginLabelBox = await headerLogin
+        .locator("span")
+        .boundingBox();
+      expect(headerLoginLabelBox?.width ?? 0).toBeLessThanOrEqual(1);
+      expect(headerLoginLabelBox?.height ?? 0).toBeLessThanOrEqual(1);
+      const headerBox = (await header.boundingBox())!;
+      const brandBox = (await headerBrand.boundingBox())!;
+      const loginBox = (await headerLogin.boundingBox())!;
+      expect(loginBox.width).toBeGreaterThanOrEqual(44);
+      expect(loginBox.height).toBeGreaterThanOrEqual(44);
+      expect(headerBox.height).toBeLessThanOrEqual(80);
+      expect(
+        Math.abs(
+          loginBox.y + loginBox.height / 2 - (brandBox.y + brandBox.height / 2),
+        ),
+      ).toBeLessThanOrEqual(8);
+
+      // Toolbox login CTA still opens the login dialog and restores focus.
+      await loginToDownload.click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(loginToDownload).toBeFocused();
+    });
+  }
+}

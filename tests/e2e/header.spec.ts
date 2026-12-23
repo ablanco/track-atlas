@@ -22,6 +22,23 @@ async function boxOf(locator: Locator, label: string) {
   return box!;
 }
 
+async function expectSrOnly(locator: Locator, label: string) {
+  const box = await locator.boundingBox();
+  expect(
+    box?.width ?? 0,
+    `${label} should be visually hidden`,
+  ).toBeLessThanOrEqual(1);
+  expect(
+    box?.height ?? 0,
+    `${label} should be visually hidden`,
+  ).toBeLessThanOrEqual(1);
+}
+
+async function expectVisibleLabel(locator: Locator, label: string) {
+  const box = await boxOf(locator, label);
+  expect(box.width, `${label} should be visibly rendered`).toBeGreaterThan(20);
+}
+
 async function assertSingleRowHeader(
   page: Page,
   locale: string,
@@ -112,24 +129,19 @@ async function assertSingleRowHeader(
 
   const exploreLabel = explore.locator("span");
   const exploreIcon = explore.locator("svg");
+  const loginLabel = login.locator("span");
   const loginIcon = login.locator("svg");
 
   await expect(exploreIcon).toBeVisible();
   if (mode === "mobile") {
-    const exploreLabelBox = await exploreLabel.boundingBox();
-    expect(exploreLabelBox?.width ?? 0).toBeLessThanOrEqual(1);
+    await expectSrOnly(exploreLabel, "mobile explore label");
     await expect(loginIcon).toBeVisible();
-    const loginLabel = login.locator("span");
-    const loginLabelBox = await loginLabel.boundingBox();
-    expect(loginLabelBox?.width ?? 0).toBeLessThanOrEqual(1);
+    await expectSrOnly(loginLabel, "mobile login label");
   } else {
-    const exploreLabelBox = await boxOf(exploreLabel, "desktop explore label");
-    expect(exploreLabelBox.width).toBeGreaterThan(20);
+    await expectVisibleLabel(exploreLabel, "desktop explore label");
     // Desktop login trigger stays visually unchanged (text label, no icon).
     await expect(loginIcon).toBeHidden();
-    const loginLabel = login.locator("span");
-    const loginLabelBox = await boxOf(loginLabel, "desktop login label");
-    expect(loginLabelBox.width).toBeGreaterThan(20);
+    await expectVisibleLabel(loginLabel, "desktop login label");
   }
 }
 
@@ -157,35 +169,22 @@ for (const locale of locales) {
       const messages = await readMessages(locale);
       await page.emulateMedia({ colorScheme: theme });
 
-      // Homepage (navy header)
-      await page.setViewportSize({ width: 390, height: 800 });
-      await page.goto(`/${locale}`);
-      await expectTheme(page, theme);
+      // Homepage (navy header) and interior route (standard surface header)
+      for (const path of [`/${locale}`, `/${locale}/signup`]) {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.goto(path);
+        await expectTheme(page, theme);
 
-      for (const width of mobileWidths) {
-        await assertSingleRowHeader(page, locale, messages, width, "mobile");
-      }
-      await page.setViewportSize({ width: 320, height: 800 });
-      await assertLoginDialogOpens(page, messages);
+        for (const width of mobileWidths) {
+          await assertSingleRowHeader(page, locale, messages, width, "mobile");
+        }
+        await page.setViewportSize({ width: 320, height: 800 });
+        await assertLoginDialogOpens(page, messages);
 
-      for (const width of desktopWidths) {
-        await assertSingleRowHeader(page, locale, messages, width, "desktop");
-      }
-      await assertLoginDialogOpens(page, messages);
-
-      // Interior route (standard surface header)
-      await page.setViewportSize({ width: 390, height: 800 });
-      await page.goto(`/${locale}/signup`);
-      await expectTheme(page, theme);
-
-      for (const width of mobileWidths) {
-        await assertSingleRowHeader(page, locale, messages, width, "mobile");
-      }
-      await page.setViewportSize({ width: 320, height: 800 });
-      await assertLoginDialogOpens(page, messages);
-
-      for (const width of desktopWidths) {
-        await assertSingleRowHeader(page, locale, messages, width, "desktop");
+        for (const width of desktopWidths) {
+          await assertSingleRowHeader(page, locale, messages, width, "desktop");
+        }
+        await assertLoginDialogOpens(page, messages);
       }
     });
   }

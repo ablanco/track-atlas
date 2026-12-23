@@ -133,6 +133,7 @@ type AuthControlProps = {
   avatarFileId?: string | null;
   locale: string;
   labels: AuthLabels;
+  compactGuestOnMobile?: boolean;
 };
 
 export function AuthControl(props: AuthControlProps) {
@@ -148,6 +149,7 @@ function AuthControlState({
   admin,
   locale,
   labels,
+  compactGuestOnMobile = false,
 }: AuthControlProps) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [open, setOpen] = useState(false);
@@ -285,13 +287,23 @@ function AuthControlState({
           disabled={!ready}
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          className="min-h-11 max-sm:size-11 max-sm:p-0"
+          className={
+            compactGuestOnMobile
+              ? "min-h-11 max-sm:size-11 max-sm:p-0"
+              : "min-h-11"
+          }
         >
-          <SignInIcon
-            aria-hidden="true"
-            className="size-4 shrink-0 sm:hidden"
-          />
-          <span className="sr-only sm:not-sr-only">{labels.login}</span>
+          {compactGuestOnMobile ? (
+            <>
+              <SignInIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 sm:hidden"
+              />
+              <span className="sr-only sm:not-sr-only">{labels.login}</span>
+            </>
+          ) : (
+            labels.login
+          )}
         </Button>
       )}
       {open && status === "guest" && (

@@ -284,12 +284,13 @@ function AuthControlState({
         <Button
           ref={trigger}
           type="button"
+          variant={compactGuestOnMobile ? "ghost" : "default"}
           disabled={!ready}
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           className={
             compactGuestOnMobile
-              ? "min-h-11 max-sm:size-11 max-sm:bg-transparent max-sm:p-0 max-sm:text-inherit max-sm:hover:bg-muted max-sm:hover:text-foreground max-sm:focus:bg-muted max-sm:focus:text-foreground"
+              ? "min-h-11 text-inherit focus-visible:bg-muted focus-visible:text-foreground dark:hover:bg-muted! max-sm:size-11 max-sm:p-0"
               : "min-h-11"
           }
         >

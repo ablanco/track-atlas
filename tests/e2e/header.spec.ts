@@ -166,12 +166,13 @@ const hoverTokens = {
   dark: { muted: "rgb(23, 63, 73)", foreground: "rgb(247, 248, 244)" },
 } as const;
 
-async function assertMobileHoverMatchesExplore(
+async function assertHoverMatchesExplore(
   page: Page,
   messages: HeaderMessages,
   theme: "light" | "dark",
+  width: number,
 ) {
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width, height: 800 });
   const header = page.getByRole("banner");
   const explore = header.getByRole("link", {
     name: messages.Navigation.explore,
@@ -182,6 +183,11 @@ async function assertMobileHoverMatchesExplore(
     exact: true,
   });
 
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  });
   await page.mouse.move(0, 0);
   await expect(explore).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(login).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
@@ -214,13 +220,14 @@ for (const locale of locales) {
         for (const width of mobileWidths) {
           await assertSingleRowHeader(page, locale, messages, width, "mobile");
         }
-        await assertMobileHoverMatchesExplore(page, messages, theme);
+        await assertHoverMatchesExplore(page, messages, theme, 390);
         await page.setViewportSize({ width: 320, height: 800 });
         await assertLoginDialogOpens(page, messages);
 
         for (const width of desktopWidths) {
           await assertSingleRowHeader(page, locale, messages, width, "desktop");
         }
+        await assertHoverMatchesExplore(page, messages, theme, 1280);
         await assertLoginDialogOpens(page, messages);
       }
     });

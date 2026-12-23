@@ -54,9 +54,10 @@ Below 640px, the explorer link shows only its compass icon while retaining its
 localized accessible name; larger screens also show the label. It has no tooltip.
 Below 640px, the shared header's guest login button renders as a 44×44px button
 displaying a sign-in icon while retaining its localized accessible name; larger
-screens show the text label. On
-mobile, the authenticated menu trigger shows only the avatar; desktop also shows
-the username and dropdown caret. Missing or failed avatar images fall back to
+screens show the text label. Across viewports it matches the explorer link's
+transparent resting surface and muted hover/focus highlight. On mobile, the
+authenticated menu trigger shows only the avatar; desktop also shows the
+username and dropdown caret. Missing or failed avatar images fall back to
 the first and last name initials. The button retains the full accessible name.
 Language navigation, GitHub, and the theme switch live in a shared page footer.
 Public, user-collection, and private-list explorer pages hide the footer to

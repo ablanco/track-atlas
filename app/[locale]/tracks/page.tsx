@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { ExplorePageContent } from "@/components/explore-page";
+import {
+  ExplorePageContent,
+  ExploreShellSkeleton,
+} from "@/components/explore-page";
 
 export async function generateMetadata() {
   const t = await getTranslations("Explore");
@@ -14,7 +17,7 @@ export default async function ExplorePage() {
   return (
     <>
       <span hidden data-explorer-page />
-      <Suspense fallback={<p role="status">{t("loading")}</p>}>
+      <Suspense fallback={<ExploreShellSkeleton label={t("loading")} />}>
         <ExplorePageContent />
       </Suspense>
     </>

@@ -3,13 +3,12 @@
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 import type { ExploreMapProps } from "@/tracks/explore-types";
-import { MapLoading } from "./track-map-feedback";
-import { ExploreMapFailure } from "./explore-map-feedback";
+import { ExploreMapFailure, ExploreMapLoading } from "./explore-map-feedback";
 import "./explore-map.css";
 
 const Renderer = dynamic(() => import("./explore-map-renderer"), {
   ssr: false,
-  loading: MapLoading,
+  loading: ExploreMapLoading,
 });
 
 class MapBoundary extends Component<

@@ -45,7 +45,11 @@ export function ExplorerFooter({ children }: { children: ReactNode }) {
             className={styles.trigger}
             aria-label={t("title")}
           >
-            <DotsThreeCircleIcon className="size-6" aria-hidden="true" />
+            <DotsThreeCircleIcon
+              className="size-6"
+              weight="regular"
+              aria-hidden="true"
+            />
           </Button>
         }
       >

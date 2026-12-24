@@ -109,11 +109,15 @@ export function ListNameForm({
       <Input
         id={id}
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => {
+          setName(event.target.value);
+          if (error) setError(null);
+        }}
         disabled={busy || disabled}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
         autoComplete="off"
+        className="max-sm:h-11"
       />
       {error && (
         <p
@@ -130,7 +134,9 @@ export function ListNameForm({
       )}
       <Button
         type="submit"
-        className={inline ? "col-start-2 row-start-2" : undefined}
+        className={
+          inline ? "col-start-2 row-start-2 max-sm:min-h-11" : "max-sm:min-h-11"
+        }
         disabled={busy || disabled}
       >
         {t(busy ? "saving" : list ? "save" : "create")}

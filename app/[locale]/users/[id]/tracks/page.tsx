@@ -6,7 +6,10 @@ import { getTrackUploadResult } from "@/tracks/service";
 import { TrackUploadToast } from "@/components/track-upload-toast";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { ExplorePageContent } from "@/components/explore-page";
+import {
+  ExplorePageContent,
+  ExploreShellSkeleton,
+} from "@/components/explore-page";
 
 export async function generateMetadata() {
   const t = await getTranslations("Explore");
@@ -53,7 +56,7 @@ export default async function CollectionPage({
       <Suspense fallback={null}>
         <UploadConfirmation params={params} searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<p role="status">{t("loading")}</p>}>
+      <Suspense fallback={<ExploreShellSkeleton label={t("loading")} />}>
         <ExplorePageContent params={params} />
       </Suspense>
     </>

@@ -1,13 +1,17 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import type { TrackListSummary, TrackListErrorCode } from "@/tracks/list-types";
+import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogTitle,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "./ui/dialog";
 import { ListNameForm } from "./list-name-form";
 import { listError, listRequest } from "./list-request";
@@ -46,6 +50,7 @@ export function ListActions({
       <Button
         variant="outline"
         size="sm"
+        className="max-sm:min-h-11"
         onClick={() => {
           setError(null);
           setMode("rename");
@@ -54,8 +59,9 @@ export function ListActions({
         {t("rename")}
       </Button>
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive max-sm:min-h-11"
         onClick={() => {
           setError(null);
           setMode("delete");
@@ -71,14 +77,16 @@ export function ListActions({
         }}
       >
         <DialogContent closeButtonProps={{ disabled: busy }}>
-          <DialogTitle>
-            {t(mode === "delete" ? "deleteTitle" : "renameTitle", {
-              name: list.name,
-            })}
-          </DialogTitle>
-          <DialogDescription>
-            {t(mode === "delete" ? "deleteDescription" : "renameDescription")}
-          </DialogDescription>
+          <DialogHeader>
+            <DialogTitle>
+              {t(mode === "delete" ? "deleteTitle" : "renameTitle", {
+                name: list.name,
+              })}
+            </DialogTitle>
+            <DialogDescription>
+              {t(mode === "delete" ? "deleteDescription" : "renameDescription")}
+            </DialogDescription>
+          </DialogHeader>
           {mode === "rename" ? (
             <ListNameForm
               list={list}
@@ -92,13 +100,15 @@ export function ListActions({
           ) : (
             <>
               {error && (
-                <p role="alert" className="text-destructive">
-                  {t(`errors.${error}`)}
-                </p>
+                <Alert variant="destructive">
+                  <WarningCircleIcon aria-hidden="true" />
+                  <AlertDescription>{t(`errors.${error}`)}</AlertDescription>
+                </Alert>
               )}
-              <div className="flex flex-wrap gap-2">
+              <DialogFooter>
                 <Button
                   variant="outline"
+                  className="max-sm:min-h-11"
                   disabled={busy}
                   onClick={() => setMode(null)}
                 >
@@ -106,6 +116,7 @@ export function ListActions({
                 </Button>
                 <Button
                   variant="destructive"
+                  className="max-sm:min-h-11"
                   disabled={busy}
                   onClick={async () => {
                     const controller = new AbortController();
@@ -134,7 +145,7 @@ export function ListActions({
                 >
                   {t(busy ? "saving" : "deleteList")}
                 </Button>
-              </div>
+              </DialogFooter>
             </>
           )}
         </DialogContent>

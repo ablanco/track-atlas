@@ -138,10 +138,11 @@ type AuthControlProps = {
 
 export function AuthControl(props: AuthControlProps) {
   const pathname = usePathname();
-  return <AuthControlState key={pathname} {...props} />;
+  return <AuthControlState key={pathname} pathname={pathname} {...props} />;
 }
 
 function AuthControlState({
+  pathname,
   status,
   userName,
   userId,
@@ -150,7 +151,7 @@ function AuthControlState({
   locale,
   labels,
   compactGuestOnMobile = false,
-}: AuthControlProps) {
+}: AuthControlProps & { pathname: string }) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [open, setOpen] = useState(false);
   const [previousStatus, setPreviousStatus] = useState(status);
@@ -184,16 +185,23 @@ function AuthControlState({
     lastStatus.current = status;
   }, [status]);
 
+  const isRouteActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
+  const itemClass = (active: boolean) =>
+    active
+      ? "min-h-11 bg-accent/60 font-medium text-accent-foreground"
+      : "min-h-11";
+
   if (status === "unavailable")
     return (
-      <div className="flex max-w-60 items-center gap-2 text-xs text-muted-foreground">
+      <div className="flex max-w-60 items-center gap-2 text-xs text-current/85">
         <span role="status">{labels.unavailable}</span>
         <Button
           type="button"
           variant="link"
           disabled={retrying}
           onClick={() => startRetry(() => retryAuth())}
-          className="min-h-11 px-0"
+          className="min-h-11 px-0 text-current underline"
         >
           {labels.retry}
         </Button>
@@ -211,8 +219,14 @@ function AuthControlState({
           >
             {admin && labels.administration && (
               <DropdownMenuItem
-                render={<Link href="/admin" prefetch={false} />}
-                className="min-h-11"
+                render={
+                  <Link
+                    href="/admin"
+                    prefetch={false}
+                    aria-current={isRouteActive("/admin") ? "page" : undefined}
+                  />
+                }
+                className={itemClass(isRouteActive("/admin"))}
               >
                 {labels.administration}
               </DropdownMenuItem>
@@ -220,38 +234,72 @@ function AuthControlState({
             {userId && (
               <DropdownMenuItem
                 render={
-                  <Link href={`/users/${userId}/tracks`} prefetch={false} />
+                  <Link
+                    href={`/users/${userId}/tracks`}
+                    prefetch={false}
+                    aria-current={
+                      isRouteActive(`/users/${userId}/tracks`)
+                        ? "page"
+                        : undefined
+                    }
+                  />
                 }
-                className="min-h-11"
+                className={itemClass(isRouteActive(`/users/${userId}/tracks`))}
               >
                 {labels.myTracks}
               </DropdownMenuItem>
             )}
             {labels.following && (
               <DropdownMenuItem
-                render={<Link href="/following" prefetch={false} />}
-                className="min-h-11"
+                render={
+                  <Link
+                    href="/following"
+                    prefetch={false}
+                    aria-current={
+                      isRouteActive("/following") ? "page" : undefined
+                    }
+                  />
+                }
+                className={itemClass(isRouteActive("/following"))}
               >
                 {labels.following}
               </DropdownMenuItem>
             )}
             {labels.myLists && (
               <DropdownMenuItem
-                render={<Link href="/lists" prefetch={false} />}
-                className="min-h-11"
+                render={
+                  <Link
+                    href="/lists"
+                    prefetch={false}
+                    aria-current={isRouteActive("/lists") ? "page" : undefined}
+                  />
+                }
+                className={itemClass(isRouteActive("/lists"))}
               >
                 {labels.myLists}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem
-              render={<Link href="/tracks/upload" />}
-              className="min-h-11"
+              render={
+                <Link
+                  href="/tracks/upload"
+                  aria-current={
+                    isRouteActive("/tracks/upload") ? "page" : undefined
+                  }
+                />
+              }
+              className={itemClass(isRouteActive("/tracks/upload"))}
             >
               {labels.uploadTrack}
             </DropdownMenuItem>
             <DropdownMenuItem
-              render={<Link href="/settings" />}
-              className="min-h-11"
+              render={
+                <Link
+                  href="/settings"
+                  aria-current={isRouteActive("/settings") ? "page" : undefined}
+                />
+              }
+              className={itemClass(isRouteActive("/settings"))}
             >
               {labels.settings}
             </DropdownMenuItem>

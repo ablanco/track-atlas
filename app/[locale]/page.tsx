@@ -97,7 +97,7 @@ export default async function Home() {
             <p className={styles.lead}>{t("description")}</p>
             {actions}
             <p className={styles.freeNote}>
-              <CheckCircleIcon size={17} aria-hidden="true" focusable="false" />
+              <CheckCircleIcon size={16} aria-hidden="true" focusable="false" />
               {t("freeNote")}
             </p>
           </div>
@@ -155,7 +155,7 @@ export default async function Home() {
             <Link href="/tracks" className={styles.textLink}>
               {t("search.try")}{" "}
               <ArrowUpRightIcon
-                size={20}
+                size={18}
                 aria-hidden="true"
                 focusable="false"
               />
@@ -268,7 +268,7 @@ export default async function Home() {
             className={styles.textLink}
           >
             {t("upload")}{" "}
-            <ArrowUpRightIcon size={20} aria-hidden="true" focusable="false" />
+            <ArrowUpRightIcon size={18} aria-hidden="true" focusable="false" />
           </Link>
           <p className={styles.disclosure}>{t("collection.notice")}</p>
         </div>

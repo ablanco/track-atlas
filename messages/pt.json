@@ -77,7 +77,7 @@
     "dark": "Mudar para tema escuro"
   },
   "Home": {
-    "eyebrow": "VÁ UM POUCO MAIS",
+    "eyebrow": "Vá um pouco mais",
     "title": "Encontre o seu caminho.",
     "highlight": "Faça dele uma aventura.",
     "description": "Há percursos incríveis à sua espera. Encontre os que seguem na sua direção, explore os detalhes e leve consigo as suas próprias aventuras.",
@@ -88,13 +88,13 @@
     "navActivities": "Atividades",
     "menu": "Nesta página",
     "mapLabel": "Mapa topográfico ilustrativo com percursos de amostra e uma área de pesquisa",
-    "sample": "PRÉ-VISUALIZAÇÃO DO PRODUTO · TRILHAS DE AMOSTRA",
+    "sample": "Pré-visualização do produto · Trilhas de amostra",
     "sampleName": "O caminho panorâmico",
     "sampleActivity": "Caminhadas · 12,4 km",
     "sampleMetric": "Amplitude de altitude · 420 m",
     "sampleMatch": "Encontre percursos em sua direção",
     "search": {
-      "eyebrow": "MENOS ROLAGEM. MAIS EXPLORAÇÃO.",
+      "eyebrow": "Menos rolagem. Mais exploração.",
       "title": "Pesquise com sentido",
       "highlight": "de orientação.",
       "description": "Um lugar é apenas o começo. Pesquise no mapa, trace sua direção e encontre percursos adequadas ao seu tipo de dia.",
@@ -117,7 +117,7 @@
       "matches": "{count} percursos de exemplo"
     },
     "activities": {
-      "eyebrow": "SEU RITMO. SEU TERRENO.",
+      "eyebrow": "Seu ritmo. Seu terreno.",
       "title": "Um atlas.",
       "highlight": "Tantos caminhos a seguir.",
       "description": "De um passeio tranquilo a uma volta pela lama, encontre percursos para a sua forma preferida de explorar o ar livre.",
@@ -130,7 +130,7 @@
       "other": "Algo diferente? Explorar outras atividades"
     },
     "collection": {
-      "eyebrow": "BOAS VIAGENS MERECEM UM LAR",
+      "eyebrow": "Boas viagens merecem um lar",
       "title": "Mantenha os rastros.",
       "highlight": "Compartilhe as possibilidades.",
       "description": "Carregue o seu GPX, reveja os detalhes e construa um atlas à sua medida.",
@@ -143,7 +143,7 @@
       "notice": "Uma conta gratuita e um e-mail confirmado são necessários para fazer o upload."
     },
     "openSource": {
-      "eyebrow": "DESENVOLVIDO À VISTA DE TODOS",
+      "eyebrow": "Desenvolvido à vista de todos",
       "title": "Grátis para usar.",
       "highlight": "Código aberto.",
       "description": "Explore percursos públicos sem conta. Crie uma conta gratuita para carregar os seus. Tem curiosidade sobre o funcionamento? O código também está disponível para explorar.",
@@ -151,7 +151,7 @@
       "link": "Ver no GitHub"
     },
     "final": {
-      "eyebrow": "LÁ COMEÇA AQUI",
+      "eyebrow": "Lá começa aqui",
       "title": "Sua próxima aventura",
       "highlight": "tem um ponto de partida.",
       "description": "Encontre um percurso que o inspire. Ou partilhe um que valha a pena seguir."
@@ -235,14 +235,14 @@
       "removeError": "Não foi possível remover sua foto. Por favor, tente novamente.",
       "empty": "Nenhum avatar enviado",
       "imageAlt": "Seu avatar salvo",
-      "imageUnavailable": "Não foi possível carregar seu avatar salvo.",
+      "imageUnavailable": "Não conseguimos carregar o seu avatar guardado.",
       "submit": "Carregar avatar",
       "pending": "A carregar avatar…",
       "success": "Avatar salvo.",
       "errors": {
         "invalidFile": "Escolha uma imagem válida e não animada.",
         "tooLarge": "Escolha uma imagem com no máximo 5 MiB.",
-        "quotaExceeded": "Seu limite de armazenamento de ficheiros foi atingido.",
+        "quotaExceeded": "Atingiu o seu limite de armazenamento de ficheiros.",
         "unauthorized": "Sua sessão não é mais válida. Faça login novamente para enviar um avatar.",
         "unavailable": "Não foi possível enviar seu avatar. Por favor, tente novamente."
       }
@@ -335,6 +335,12 @@
     "language": "Idioma",
     "skip": "Saltar para o conteúdo",
     "explore": "Explorar percursos"
+  },
+  "NotFound": {
+    "title": "Página não encontrada",
+    "description": "Esta página não existe ou foi movida.",
+    "explore": "Explorar percursos",
+    "home": "Ir para a página inicial"
   },
   "Metadata": {
     "title": "Track Atlas – Encontre o seu caminho. Continue a viagem.",
@@ -545,8 +551,8 @@
       "unauthorized": "Sua sessão expirou. Faça login novamente usando o menu e tente novamente.",
       "emailUnconfirmed": "Confirme seu e-mail nas configurações da conta antes de tentar novamente.",
       "invalidMetadata": "Verifique os metadados e limites de campo necessários.",
-      "invalidRequest": "A solicitação de upload não pôde ser aceita. Verifique o formulário e tente novamente.",
-      "forbidden": "A solicitação de upload não pôde ser autorizada. Atualize esta página e tente novamente.",
+      "invalidRequest": "Não conseguimos aceitar o seu pedido de carregamento. Verifique o formulário e tente novamente.",
+      "forbidden": "Não conseguimos autorizar o seu pedido de carregamento. Atualize esta página e tente novamente.",
       "processingTimeout": "O processamento demorou muito. Seu formulário é mantido; tente novamente.",
       "invalidFile": "Escolha um ficheiro GPX UTF-8 válido.",
       "unsupportedStructure": "Use um ficheiro GPX contendo percursos e segmentos gravados. As rotas não são suportadas, mesmo ao longo dos trilhos.",
@@ -555,7 +561,7 @@
       "conflict": "Esta solicitação tem uma carga útil diferente. Altere um campo ou selecione o ficheiro novamente para iniciar uma nova solicitação.",
       "processing": "Este upload ainda está em processamento. Aguarde um pouco e tente novamente sem alterar o formulário.",
       "unavailable": "O upload está temporariamente indisponível. Seu formulário é mantido; tente novamente.",
-      "quotaExceeded": "A cota de ficheiros da sua conta foi atingida.",
+      "quotaExceeded": "Atingiu a cota de ficheiros da sua conta.",
       "invalidSegment": "Cada segmento deve conter pelo menos dois pontos e ter comprimento positivo.",
       "invalidSegmentNumber": "O segmento {segment} deve conter pelo menos dois pontos e ter comprimento positivo. Verifique o ficheiro GPX e tente novamente.",
       "tooManySegments": "O ficheiro GPX excede o limite de 100 segmentos.",
@@ -802,7 +808,7 @@
       "track_comment_replies": "Respostas do proprietário"
     },
     "fields": {
-      "id": "identificação",
+      "id": "ID",
       "first_name": "Primeiro nome",
       "last_name": "Sobrenome",
       "display_name": "Nome de exibição",
@@ -823,7 +829,7 @@
       "status": "Estado",
       "byte_size": "Tamanho de bytes",
       "content_type": "Tipo de conteúdo",
-      "sha256": "Sha256",
+      "sha256": "SHA-256",
       "avatar_128_bytes": "Avatar 128 bytes",
       "avatar_24_bytes": "Avatar 24 bytes",
       "delete_after": "Eliminar depois",
@@ -1497,7 +1503,7 @@
     "page": "Página {page} de {pages}",
     "follow": "Seguir",
     "following": "A seguir",
-    "changeFailed": "Não foi possível alterar o seguimento. Tente novamente."
+    "changeFailed": "Não conseguimos atualizar o seguimento. Tente novamente."
   },
   "DigestPreferences": {
     "title": "Resumo diário de tracks",

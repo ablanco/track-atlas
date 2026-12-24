@@ -10,6 +10,9 @@
   border-bottom: 1px solid var(--border);
   padding: 12px;
 }
+.header > a {
+  border-radius: var(--radius-sm);
+}
 .header > a > svg {
   width: 48px;
   height: 48px;
@@ -18,12 +21,21 @@
   .header {
     padding: 24px 32px;
   }
+  .header:has(
+    ~ [data-page-content] main[data-home]:not([style*="display: none"])
+  ) {
+    padding-inline: max(32px, calc((100vw - 1240px) / 2));
+  }
 }
 .header:has(
   ~ [data-page-content] main[data-home]:not([style*="display: none"])
 ) {
   background: var(--brand-navy);
   color: var(--brand-off-white);
+}
+.header:has(~ [data-page-content] main[data-home]:not([style*="display: none"]))
+  :focus-visible {
+  outline-color: var(--brand-orange);
 }
 .header:has(~ [data-page-content] main[data-home]:not([style*="display: none"]))
   > a
@@ -34,11 +46,17 @@
   min-width: 44px;
   min-height: 44px;
   justify-content: center;
-  padding-inline: 8px;
-  font-weight: 400;
+  padding-inline: 10px;
+  font-weight: 500;
 }
 .topLink:hover,
 .topLink:focus,
 .topLink[data-popup-open] {
   color: var(--foreground);
+}
+.topLink[aria-current="page"],
+.topLink[data-active] {
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: 600;
 }

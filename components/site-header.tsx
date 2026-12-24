@@ -1,7 +1,8 @@
 "use client";
+import { Suspense, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CompassIcon } from "@phosphor-icons/react/dist/csr/Compass";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import {
   NavigationMenu,
   NavigationMenuItem,
@@ -9,8 +10,31 @@ import {
   NavigationMenuList,
 } from "@/components/ui/navigation-menu";
 import { BrandMark } from "./brand-mark";
-import type { ReactNode } from "react";
 import styles from "./site-header.module.css";
+
+function ExploreNavLink({ active }: { active: boolean }) {
+  const nav = useTranslations("Navigation");
+  return (
+    <NavigationMenuLink
+      active={active}
+      aria-current={active ? "page" : undefined}
+      render={<Link href="/tracks" />}
+      className={styles.topLink}
+    >
+      <CompassIcon aria-hidden="true" className="size-4 shrink-0" />
+      <span className="sr-only sm:not-sr-only">{nav("explore")}</span>
+    </NavigationMenuLink>
+  );
+}
+
+function ActiveExploreNavLink() {
+  const pathname = usePathname();
+  const isExplore =
+    (pathname === "/tracks" || pathname.startsWith("/tracks/")) &&
+    pathname !== "/tracks/upload" &&
+    !pathname.startsWith("/tracks/upload/");
+  return <ExploreNavLink active={isExplore} />;
+}
 
 export function SiteHeader({ children }: { children: ReactNode }) {
   const nav = useTranslations("Navigation");
@@ -28,13 +52,9 @@ export function SiteHeader({ children }: { children: ReactNode }) {
         <NavigationMenu aria-label={nav("menu")} className="shrink-0">
           <NavigationMenuList>
             <NavigationMenuItem>
-              <NavigationMenuLink
-                render={<Link href="/tracks" />}
-                className={styles.topLink}
-              >
-                <CompassIcon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="sr-only sm:not-sr-only">{nav("explore")}</span>
-              </NavigationMenuLink>
+              <Suspense fallback={<ExploreNavLink active={false} />}>
+                <ActiveExploreNavLink />
+              </Suspense>
             </NavigationMenuItem>
           </NavigationMenuList>
         </NavigationMenu>

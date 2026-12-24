@@ -22,7 +22,19 @@
   --text-5xl--line-height: 1.1;
 }
 
+:root {
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-floating: 20;
+  --z-sidebar: 30;
+  --z-overlay: 40;
+  --z-popover: 50;
+  --z-toast: 60;
+  --z-skip: 100;
+}
+
 @theme inline {
+  --font-heading: var(--font-sans);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }

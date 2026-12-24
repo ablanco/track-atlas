@@ -77,7 +77,7 @@
     "dark": "Switch to dark theme"
   },
   "Home": {
-    "eyebrow": "GO A LITTLE FURTHER",
+    "eyebrow": "Go a little further",
     "title": "Find your way.",
     "highlight": "Make it an adventure.",
     "description": "Great tracks are out there. Find the ones heading your way, take a closer look, and bring your own journeys along.",
@@ -88,13 +88,13 @@
     "navActivities": "Activities",
     "menu": "On this page",
     "mapLabel": "Illustrative topographic map with sample tracks and a search area",
-    "sample": "PRODUCT PREVIEW · SAMPLE TRACKS",
+    "sample": "Product preview · Sample tracks",
     "sampleName": "The scenic way round",
     "sampleActivity": "Hiking · 12.4 km",
     "sampleMetric": "Elevation range · 420 m",
     "sampleMatch": "Find tracks heading your way",
     "search": {
-      "eyebrow": "LESS SCROLLING. MORE EXPLORING.",
+      "eyebrow": "Less scrolling. More exploring.",
       "title": "Search with a sense",
       "highlight": "of direction.",
       "description": "A place is just the beginning. Search the map, draw your direction, and find tracks that fit your kind of day.",
@@ -117,7 +117,7 @@
       "matches": "{count} sample tracks"
     },
     "activities": {
-      "eyebrow": "YOUR PACE. YOUR TERRAIN.",
+      "eyebrow": "Your pace. Your terrain.",
       "title": "One atlas.",
       "highlight": "So many ways to go.",
       "description": "From a quiet walk to a muddy ride, find tracks for the way you love to get outside.",
@@ -130,7 +130,7 @@
       "other": "Something different? Explore other activities"
     },
     "collection": {
-      "eyebrow": "GOOD JOURNEYS DESERVE A HOME",
+      "eyebrow": "Good journeys deserve a home",
       "title": "Keep the tracks.",
       "highlight": "Share the possibilities.",
       "description": "Upload your GPX, revisit the details, and build an atlas that feels like yours.",
@@ -143,7 +143,7 @@
       "notice": "A free account and confirmed email are required to upload."
     },
     "openSource": {
-      "eyebrow": "BUILT IN THE OPEN",
+      "eyebrow": "Built in the open",
       "title": "Free to use.",
       "highlight": "Open source.",
       "description": "Explore public tracks without an account. Create a free account to upload your own. Curious about what’s under the hood? The code is yours to explore, too.",
@@ -151,7 +151,7 @@
       "link": "View on GitHub"
     },
     "final": {
-      "eyebrow": "OUT THERE STARTS HERE",
+      "eyebrow": "Out there starts here",
       "title": "Your next adventure",
       "highlight": "has a starting point.",
       "description": "Find a track that calls to you. Or share one worth following."
@@ -172,12 +172,12 @@
     "email": "Email",
     "password": "Password",
     "pending": "Logging in…",
-    "signupPrompt": "Don't have an account?",
+    "signupPrompt": "Don’t have an account?",
     "signup": "Create an account",
     "check": "Please check the highlighted fields.",
     "captcha": "Please complete verification and try again. If it cannot load, enable JavaScript and reload the page.",
     "invalidCredentials": "The email or password is incorrect.",
-    "unavailable": "We couldn't complete this action right now. Please try again.",
+    "unavailable": "We couldn’t complete this action right now. Please try again.",
     "errors": {
       "required": "This field is required.",
       "invalid": "Please enter a valid value.",
@@ -195,7 +195,7 @@
     "loading": "Loading settings…",
     "common": {
       "check": "Please check the highlighted fields.",
-      "unavailable": "We couldn't complete this action right now. Please try again.",
+      "unavailable": "We couldn’t complete this action right now. Please try again.",
       "unauthorized": "Your session has expired or is no longer valid. Return to the homepage to log in again.",
       "goHome": "Go to homepage",
       "close": "Close",
@@ -232,19 +232,19 @@
       "remove": "Remove photo",
       "removing": "Removing photo…",
       "removed": "Photo removed.",
-      "removeError": "We couldn't remove your photo. Please try again.",
+      "removeError": "We couldn’t remove your photo. Please try again.",
       "empty": "No avatar uploaded",
       "imageAlt": "Your saved avatar",
-      "imageUnavailable": "Your saved avatar could not be loaded.",
+      "imageUnavailable": "We couldn’t load your saved avatar.",
       "submit": "Upload avatar",
       "pending": "Uploading avatar…",
       "success": "Avatar saved.",
       "errors": {
         "invalidFile": "Choose a valid, non-animated image.",
         "tooLarge": "Choose an image no larger than 5 MiB.",
-        "quotaExceeded": "Your file storage limit has been reached.",
+        "quotaExceeded": "You’ve reached your file storage limit.",
         "unauthorized": "Your session is no longer valid. Log in again to upload an avatar.",
-        "unavailable": "We couldn't upload your avatar. Please try again."
+        "unavailable": "We couldn’t upload your avatar. Please try again."
       }
     },
     "password": {
@@ -284,7 +284,7 @@
     }
   },
   "Signup": {
-    "alreadySignedIn": "You're already signed in. Log out to create a different account.",
+    "alreadySignedIn": "You’re already signed in. Log out to create a different account.",
     "goHome": "Go to homepage",
     "title": "Create your account",
     "description": "Join Track Atlas. Create an account with your email and password.",
@@ -294,8 +294,8 @@
     "pending": "Creating account…",
     "loading": "Loading signup…",
     "check": "Please check the highlighted fields.",
-    "unavailable": "We couldn't create your account right now. Please try again.",
-    "afterSignup": "You'll be signed in and taken to the homepage.",
+    "unavailable": "We couldn’t create your account right now. Please try again.",
+    "afterSignup": "You’ll be signed in and taken to the homepage.",
     "passwordHint": "Maximum 1,024 UTF-8 bytes. Spaces are preserved.",
     "captcha": "Please complete verification and try again. If it cannot load, enable JavaScript and reload the page.",
     "fields": {
@@ -317,7 +317,7 @@
       "stale": "The documents have changed. Reload this page, read the linked documents and accept again.",
       "weak": "Choose a stronger password. Use several unrelated words or a password manager."
     },
-    "afterSignupUpload": "You'll be signed in and taken to upload. Confirm your email to continue.",
+    "afterSignupUpload": "You’ll be signed in and taken to upload. Confirm your email to continue.",
     "termsAcceptance": "I accept the <document>Terms and Conditions</document>",
     "privacyAcknowledgment": "I have read the <document>Privacy Policy</document>",
     "birthdayFormat": "mm/dd/yyyy",
@@ -335,6 +335,12 @@
     "language": "Language",
     "skip": "Skip to content",
     "explore": "Explore tracks"
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "This page doesn’t exist or may have moved.",
+    "explore": "Explore tracks",
+    "home": "Go to homepage"
   },
   "Metadata": {
     "title": "Track Atlas — Find your way. Keep the journey.",
@@ -545,8 +551,8 @@
       "unauthorized": "Your session expired. Sign in again using the menu, then retry.",
       "emailUnconfirmed": "Confirm your email in account settings before retrying.",
       "invalidMetadata": "Check the required metadata and field limits.",
-      "invalidRequest": "The upload request could not be accepted. Check the form and try again.",
-      "forbidden": "The upload request could not be authorized. Reload this page and try again.",
+      "invalidRequest": "We couldn’t accept your upload request. Check the form and try again.",
+      "forbidden": "We couldn’t authorize your upload request. Reload this page and try again.",
       "processingTimeout": "Processing took too long. Your form is retained; try again.",
       "invalidFile": "Choose a valid UTF-8 GPX file.",
       "unsupportedStructure": "Use a GPX file containing recorded tracks and segments. Routes are not supported, even alongside tracks.",
@@ -555,7 +561,7 @@
       "conflict": "This request has a different payload. Change a field or select the file again to start a new request.",
       "processing": "This upload is still processing. Wait briefly, then retry without changing the form.",
       "unavailable": "Upload is temporarily unavailable. Your form is retained; try again.",
-      "quotaExceeded": "Your account file quota has been reached.",
+      "quotaExceeded": "You’ve reached your account file quota.",
       "invalidSegment": "Every segment must contain at least two points and have positive length.",
       "invalidSegmentNumber": "Segment {segment} must contain at least two points and have positive length. Check the GPX file and try again.",
       "tooManySegments": "The GPX file exceeds the limit of 100 segments.",
@@ -802,33 +808,33 @@
       "track_comment_replies": "Owner replies"
     },
     "fields": {
-      "id": "Id",
+      "id": "ID",
       "first_name": "First name",
       "last_name": "Last name",
       "display_name": "Display name",
       "email": "Email",
       "date_of_birth": "Date of birth",
-      "avatar_file_id": "Avatar file id",
+      "avatar_file_id": "Avatar file ID",
       "active": "Active",
       "admin": "Admin",
       "email_confirmed": "Email confirmed",
       "created_at": "Created at",
       "updated_at": "Updated at",
-      "user_id": "User id",
+      "user_id": "User ID",
       "expires_at": "Expires at",
       "purpose": "Purpose",
       "consumed_at": "Consumed at",
       "revoked_at": "Revoked at",
-      "owner_id": "Owner id",
+      "owner_id": "Owner ID",
       "status": "Status",
       "byte_size": "Byte size",
       "content_type": "Content type",
-      "sha256": "Sha256",
+      "sha256": "SHA-256",
       "avatar_128_bytes": "Avatar 128 bytes",
       "avatar_24_bytes": "Avatar 24 bytes",
       "delete_after": "Delete after",
-      "original_file_id": "Original file id",
-      "request_id": "Request id",
+      "original_file_id": "Original file ID",
+      "request_id": "Request ID",
       "name": "Name",
       "description": "Description",
       "activity": "Activity",
@@ -846,7 +852,7 @@
       "max_elevation_meters": "Max elevation meters",
       "elevation_sample_count": "Elevation sample count",
       "version": "Version",
-      "track_id": "Track id",
+      "track_id": "Track ID",
       "ordinal": "Position",
       "label": "Label",
       "normalized_key": "Normalized key",
@@ -855,7 +861,7 @@
       "state": "State",
       "key": "Key",
       "normalized_name": "Normalized name",
-      "list_id": "List id",
+      "list_id": "List ID",
       "membership_count": "Membership count",
       "tags": "Tags",
       "sample_count": "Sample count",
@@ -865,10 +871,10 @@
       "size": "Size",
       "format": "Format",
       "popularity": "Popularity",
-      "voter_id": "Voter id",
+      "voter_id": "Voter ID",
       "direction": "Vote direction",
-      "author_id": "Author id",
-      "comment_id": "Comment id",
+      "author_id": "Author ID",
+      "comment_id": "Comment ID",
       "text": "Text"
     },
     "errors": {
@@ -1497,7 +1503,7 @@
     "page": "Page {page} of {pages}",
     "follow": "Follow",
     "following": "Following",
-    "changeFailed": "Following could not be changed. Please try again."
+    "changeFailed": "We couldn’t update following. Please try again."
   },
   "DigestPreferences": {
     "title": "Daily track digest",
@@ -1527,6 +1533,6 @@
     "confirm": "Confirm opt-out",
     "done": "Digest emails stopped.",
     "invalid": "This link is invalid, expired or already used.",
-    "settings": "Sign in to Settings"
+    "settings": "Log in to settings"
   }
 }

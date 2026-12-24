@@ -45,7 +45,7 @@ export function PreviewMap({ mode = "arrow" }: { mode?: Mode }) {
         stroke="var(--water)"
         strokeWidth="35"
       />
-      <g fill="none" stroke="#fff" strokeWidth="3" opacity=".55">
+      <g fill="none" stroke="var(--map-road)" strokeWidth="3">
         <path d="M0 150 Q170 100 290 200 T640 320" />
         <path d="M110 0 Q200 160 160 270 T190 460" />
         <path d="M0 360 Q160 260 340 320 T640 410" />
@@ -57,66 +57,68 @@ export function PreviewMap({ mode = "arrow" }: { mode?: Mode }) {
           width="410"
           height="295"
           rx="10"
-          fill="#f36b2b"
-          fillOpacity=".09"
-          stroke="#c64a0c"
+          fill="var(--brand-orange)"
+          fillOpacity=".12"
+          stroke="var(--map-track-secondary)"
           strokeWidth="3"
           strokeDasharray="9 7"
         />
       ) : (
         <path
           d="M140 335 L490 130"
-          stroke="#f36b2b"
+          stroke="var(--brand-orange)"
           strokeWidth="80"
-          opacity=".18"
+          opacity=".2"
           strokeLinecap="round"
         />
       )}
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path
           d="M110 335 Q170 315 185 245 T315 200 Q360 185 380 140 T505 105"
-          stroke="white"
+          stroke="var(--map-track-outline)"
           strokeWidth="10"
         />
         <path
           d="M110 335 Q170 315 185 245 T315 200 Q360 185 380 140 T505 105"
-          stroke="#137b69"
+          stroke="var(--map-track-primary)"
           strokeWidth="5"
         />
         <path
           d="M510 185 Q430 200 420 265 T290 300 Q245 305 230 365"
-          stroke="white"
+          stroke="var(--map-track-outline)"
           strokeWidth="9"
+          opacity={mode === "arrow" ? ".45" : "1"}
         />
         <path
           d="M510 185 Q430 200 420 265 T290 300 Q245 305 230 365"
-          stroke="#073b53"
+          stroke="var(--map-track-tertiary)"
           strokeWidth="4"
-          opacity={mode === "arrow" ? ".22" : "1"}
+          opacity={mode === "arrow" ? ".25" : "1"}
         />
         <path
           d="M65 95 Q160 55 215 105 T310 90"
-          stroke="white"
+          stroke="var(--map-track-outline)"
           strokeWidth="8"
+          opacity={mode === "viewport" ? "1" : ".45"}
         />
         <path
           d="M65 95 Q160 55 215 105 T310 90"
-          stroke="#0d5f66"
+          stroke="var(--map-track-quaternary)"
           strokeWidth="4"
-          opacity={mode === "viewport" ? "1" : ".22"}
+          opacity={mode === "viewport" ? "1" : ".25"}
         />
         {mode !== "viewport" && (
           <>
             <path
               d="M140 335 L490 130"
-              stroke="#a63b0a"
+              stroke="var(--map-track-secondary)"
               strokeWidth="4"
               strokeDasharray="9 7"
             />
             {mode === "arrow" && (
               <path
                 d="M459 131 L490 130 L477 158"
-                stroke="#a63b0a"
+                stroke="var(--map-track-secondary)"
                 strokeWidth="5"
               />
             )}
@@ -133,14 +135,14 @@ export function PreviewMap({ mode = "arrow" }: { mode?: Mode }) {
             cx={p.x}
             cy={p.y}
             r="14"
-            fill="#073b53"
-            stroke="white"
+            fill="var(--primary)"
+            stroke="var(--map-track-outline)"
             strokeWidth="3"
           />
           <text
             x={p.x}
             y={p.y + 4}
-            fill="white"
+            fill="var(--primary-foreground)"
             fontSize="12"
             fontWeight="700"
             textAnchor="middle"

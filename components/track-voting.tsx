@@ -65,7 +65,11 @@ export function TrackPopularity() {
   const { state } = useVoting();
   const locale = useLocale();
   return (
-    <span data-testid="vote-popularity" aria-live="polite">
+    <span
+      data-testid="vote-popularity"
+      aria-live="polite"
+      className="tabular-nums"
+    >
       {new Intl.NumberFormat(locale).format(state.popularity)}
     </span>
   );
@@ -128,7 +132,10 @@ export function TrackVoting() {
       {state.needsConfirmation && (
         <p className="text-sm text-muted-foreground">
           {t("confirm")}{" "}
-          <Link href="/settings" className="underline underline-offset-4">
+          <Link
+            href="/settings"
+            className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
+          >
             {t("settings")}
           </Link>
         </p>

@@ -1,16 +1,19 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { PhotoDraftController } from "./use-photo-drafts";
 export type { PhotoDraft } from "@/tracks/photo-drafts";
 import { useTranslations } from "next-intl";
-import { ArrowFatLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowFatLeft";
-import { ArrowFatRightIcon } from "@phosphor-icons/react/dist/csr/ArrowFatRight";
-import { ArrowFatUpIcon } from "@phosphor-icons/react/dist/csr/ArrowFatUp";
-import { ArrowFatDownIcon } from "@phosphor-icons/react/dist/csr/ArrowFatDown";
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
+import { ArrowUpIcon } from "@phosphor-icons/react/dist/csr/ArrowUp";
+import { ArrowDownIcon } from "@phosphor-icons/react/dist/csr/ArrowDown";
 import { TrashIcon } from "@phosphor-icons/react/dist/csr/Trash";
+import { UploadSimpleIcon } from "@phosphor-icons/react/dist/csr/UploadSimple";
+import { cn } from "cn";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Progress } from "./ui/progress";
 export function PhotoPicker({
   photos,
   disabled = false,
@@ -19,7 +22,9 @@ export function PhotoPicker({
   disabled?: boolean;
 }) {
   const t = useTranslations("Photos");
+  const headingId = useId();
   const drag = useRef<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
   const { draft, rows: value } = photos;
   useEffect(
     () => () => {
@@ -35,11 +40,19 @@ export function PhotoPicker({
   }
   return (
     <section
-      aria-label={t("title")}
+      aria-labelledby={headingId}
       className="space-y-3"
-      onDragOver={(e) => e.preventDefault()}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!disabled && !drag.current) setDragOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setDragOver(false);
+      }}
       onDrop={(e) => {
         e.preventDefault();
+        setDragOver(false);
         if (disabled) return;
         if (drag.current) {
           drag.current = null;
@@ -48,14 +61,31 @@ export function PhotoPicker({
         select(e.dataTransfer.files);
       }}
     >
-      <h2 className="text-xl font-semibold">{t("title")}</h2>
-      <label className="block rounded-md border border-dashed p-4">
-        {t("picker")}
+      <h2
+        id={headingId}
+        className="text-xl font-semibold tracking-tight text-balance"
+      >
+        {t("title")}
+      </h2>
+      <label
+        className={cn(
+          "flex flex-col gap-3 rounded-lg border border-dashed p-4 transition-colors duration-200 ease-out hover:border-primary/60 hover:bg-muted/40",
+          dragOver && !disabled && "border-primary bg-accent/40",
+        )}
+      >
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <UploadSimpleIcon
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+          {t("picker")}
+        </span>
         <Input
           type="file"
           multiple
           accept="image/jpeg,image/png,image/webp,image/avif"
           disabled={disabled || value.length >= 20}
+          className="min-h-11"
           onChange={(e) => {
             select(e.target.files);
             e.target.value = "";
@@ -71,12 +101,14 @@ export function PhotoPicker({
               draggable={!disabled}
               onDragEnd={() => {
                 drag.current = null;
+                setDragOver(false);
               }}
               onDragStart={() => {
                 if (!disabled) drag.current = photo.key;
               }}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
+                setDragOver(false);
                 if (disabled) {
                   e.preventDefault();
                   e.stopPropagation();
@@ -89,34 +121,46 @@ export function PhotoPicker({
                   drag.current = null;
                 }
               }}
-              className="flex flex-col gap-2 rounded-md border p-3"
+              className="flex flex-col gap-2.5 rounded-xl border border-border/60 bg-card p-3.5 shadow-xs"
             >
               <img
                 src={photo.preview}
-                alt=""
-                className="h-32 w-full object-contain"
+                alt={photo.caption || `${t("title")} ${index + 1}`}
+                className="h-32 w-full rounded-lg bg-muted/20 object-contain"
               />
               <label className="grid gap-1">
-                {t("caption")}
+                <span className="text-sm font-medium">{t("caption")}</span>
                 <Input
                   disabled={disabled}
                   maxLength={500}
                   value={photo.caption}
+                  className="min-h-11"
                   onChange={(e) =>
                     !disabled && draft.caption(photo.key, e.target.value)
                   }
                 />
               </label>
               {photo.status !== "ready" && (
-                <p role="status">
-                  {t(photo.expired ? "expired" : photo.status)} {photo.progress}
-                  %
-                </p>
+                <div className="space-y-1.5">
+                  {(photo.status === "queued" ||
+                    photo.status === "uploading") && (
+                    <Progress value={photo.progress} aria-hidden="true" />
+                  )}
+                  <p
+                    role="status"
+                    className="text-xs text-muted-foreground tabular-nums"
+                  >
+                    {t(photo.expired ? "expired" : photo.status)}{" "}
+                    {photo.progress}%
+                  </p>
+                </div>
               )}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
                 {photo.status === "failed" && (
                   <Button
                     type="button"
+                    variant="outline"
+                    className="min-h-11"
                     disabled={disabled}
                     onClick={() => {
                       if (disabled) return;
@@ -128,15 +172,17 @@ export function PhotoPicker({
                 )}
                 <Button
                   type="button"
+                  variant="outline"
+                  className="min-h-11"
                   disabled={disabled || index === 0}
                   onClick={() => move(photo.key, index - 1)}
                 >
-                  <ArrowFatLeftIcon
+                  <ArrowLeftIcon
                     aria-hidden="true"
                     className="hidden sm:block"
                     data-icon="inline-start"
                   />
-                  <ArrowFatUpIcon
+                  <ArrowUpIcon
                     aria-hidden="true"
                     className="sm:hidden"
                     data-icon="inline-start"
@@ -145,16 +191,18 @@ export function PhotoPicker({
                 </Button>
                 <Button
                   type="button"
+                  variant="outline"
+                  className="min-h-11"
                   disabled={disabled || index === value.length - 1}
                   onClick={() => move(photo.key, index + 1)}
                 >
                   {t("down")}
-                  <ArrowFatRightIcon
+                  <ArrowRightIcon
                     aria-hidden="true"
                     className="hidden sm:block"
                     data-icon="inline-end"
                   />
-                  <ArrowFatDownIcon
+                  <ArrowDownIcon
                     aria-hidden="true"
                     className="sm:hidden"
                     data-icon="inline-end"
@@ -162,6 +210,8 @@ export function PhotoPicker({
                 </Button>
                 <Button
                   type="button"
+                  variant="destructive"
+                  className="min-h-11"
                   disabled={disabled}
                   onClick={() => {
                     if (disabled) return;

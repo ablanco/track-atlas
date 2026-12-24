@@ -25,7 +25,7 @@ export function WeatherDays({
   const t = useTranslations("Auth");
   const [selected, setSelected] = useState<string | null>(null);
   return (
-    <ul className="grid w-full grid-cols-1 gap-2 p-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6">
+    <ul className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6">
       {days.map((day) => (
         <li key={day.key} className="min-w-0">
           <Popover
@@ -40,18 +40,26 @@ export function WeatherDays({
               render={
                 <Button
                   variant="outline"
-                  className="relative h-auto w-full justify-start gap-3 px-3 py-2.5 text-left"
+                  className="relative h-auto min-h-11 w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-left"
                 />
               }
             >
               {day.summary}
             </PopoverTrigger>
-            <PopoverContent className="w-[40rem]">
+            <PopoverContent className="w-[min(40rem,calc(100vw-2rem))] rounded-xl">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <PopoverTitle className="font-semibold">
+                <PopoverTitle className="font-semibold tracking-tight text-balance">
                   {day.label}
                 </PopoverTitle>
-                <PopoverClose render={<Button variant="ghost" size="icon" />}>
+                <PopoverClose
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0"
+                    />
+                  }
+                >
                   <XIcon aria-hidden="true" />
                   <span className="sr-only">{t("close")}</span>
                 </PopoverClose>

@@ -135,40 +135,42 @@ export default function TrackMapRenderer({ id }: { id: string }) {
   return (
     <div
       ref={container}
-      className="track-map relative h-[28rem] w-full overflow-hidden rounded-md border bg-background"
+      className="track-map relative h-[24rem] w-full overflow-hidden rounded-xl border border-border/60 bg-background sm:h-[28rem] lg:h-[32rem]"
       aria-busy={!loaded || switching}
       onWheelCapture={() => map.current?.getMap().cooperativeGestures.disable()}
       onWheel={() => map.current?.getMap().cooperativeGestures.enable()}
     >
-      <label className="absolute top-2 left-2 z-10 max-w-[calc(100%-5rem)] rounded-md bg-background p-2 text-sm shadow">
-        <span className="sr-only">{t("basemap")}</span>
-        <select
-          className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          value={basemap}
-          disabled={!loaded}
-          onChange={(event) => {
-            const next = event.target.value;
-            if (!isBasemap(next)) return;
-            lifecycle.select(next);
-          }}
-        >
-          <option value="street">{t("street")}</option>
-          <option value="outdoor">{t("outdoor")}</option>
-          <option value="dark">{t("dark")}</option>
-          <option value="topographic">{t("topographic")}</option>
-          {process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN && (
-            <option value="satellite">{t("satellite")}</option>
-          )}
-        </select>
-      </label>
-      {(!loaded || switching) && (
-        <p
-          role="status"
-          className="absolute top-28 left-2 z-10 bg-background p-2"
-        >
-          {t("loading")}
-        </p>
-      )}
+      <div className="pointer-events-none absolute top-2 left-2 z-(--z-sticky) flex max-w-[calc(100%-5rem)] flex-col items-start gap-2">
+        <label className="pointer-events-auto max-w-full rounded-lg border border-border/80 bg-popover/95 p-1.5 text-sm shadow-sm backdrop-blur-xs">
+          <span className="sr-only">{t("basemap")}</span>
+          <select
+            className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground outline-none transition-colors duration-200 ease-out hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            value={basemap}
+            disabled={!loaded}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (!isBasemap(next)) return;
+              lifecycle.select(next);
+            }}
+          >
+            <option value="street">{t("street")}</option>
+            <option value="outdoor">{t("outdoor")}</option>
+            <option value="dark">{t("dark")}</option>
+            <option value="topographic">{t("topographic")}</option>
+            {process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN && (
+              <option value="satellite">{t("satellite")}</option>
+            )}
+          </select>
+        </label>
+        {(!loaded || switching) && (
+          <p
+            role="status"
+            className="pointer-events-auto rounded-lg border border-border/80 bg-popover/95 px-3 py-1.5 text-xs font-medium text-popover-foreground shadow-sm backdrop-blur-xs"
+          >
+            {t("loading")}
+          </p>
+        )}
+      </div>
       <Map
         ref={map}
         initialViewState={{
@@ -241,8 +243,7 @@ export default function TrackMapRenderer({ id }: { id: string }) {
               const badge = (
                 <span
                   aria-hidden="true"
-                  className="flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-full border-2 bg-background p-1 text-xs font-semibold shadow"
-                  style={{ color: colors.path, borderColor: colors.path }}
+                  className="flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-full border-2 border-(--recorded-path) bg-(--recorded-path-outline) p-1 text-xs font-semibold text-(--recorded-path) shadow-sm"
                 >
                   {endpoints.some((endpoint) => endpoint.kind !== "end") && (
                     <PlayIcon className="size-5 shrink-0" aria-hidden="true" />
@@ -254,7 +255,7 @@ export default function TrackMapRenderer({ id }: { id: string }) {
                     />
                   )}
                   {!singleSegment && (
-                    <span>
+                    <span className="tabular-nums">
                       {endpoints[0].segment}
                       {endpoints.length > 1 ? "+" : ""}
                     </span>
@@ -267,7 +268,7 @@ export default function TrackMapRenderer({ id }: { id: string }) {
                   longitude={position[0]}
                   latitude={position[1]}
                   anchor="bottom"
-                  className="has-[details[open]]:z-10"
+                  className="has-[details[open]]:z-(--z-sticky)"
                 >
                   {singleSegment ? (
                     <div
@@ -290,12 +291,12 @@ export default function TrackMapRenderer({ id }: { id: string }) {
                     >
                       <summary
                         aria-label={labels.join("; ")}
-                        className="flex size-11 cursor-pointer list-none items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+                        className="flex size-11 cursor-pointer list-none items-center justify-center rounded-md transition-transform duration-200 ease-out hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
                       >
                         {badge}
                       </summary>
                       <ul
-                        className="absolute bottom-full left-1/2 z-10 max-h-48 w-max max-w-52 -translate-x-1/2 overflow-y-auto rounded-md bg-background px-2 py-1 text-xs text-foreground shadow"
+                        className="absolute bottom-full left-1/2 z-(--z-sticky) max-h-48 w-max max-w-52 -translate-x-1/2 overflow-y-auto rounded-lg border border-border/80 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-sm backdrop-blur-xs"
                         tabIndex={0}
                       >
                         {labels.map((label) => (
@@ -312,7 +313,7 @@ export default function TrackMapRenderer({ id }: { id: string }) {
         <AttributionControl compact={false} />
       </Map>
       <div
-        className="absolute top-2 right-2 flex flex-col gap-1 rounded-md bg-background p-1 shadow"
+        className="absolute top-2 right-2 z-(--z-sticky) flex flex-col gap-1 rounded-lg border border-border/80 bg-popover/95 p-1 shadow-sm backdrop-blur-xs"
         role="group"
         aria-label={t("controls")}
       >
@@ -379,7 +380,7 @@ export default function TrackMapRenderer({ id }: { id: string }) {
         />
       )}
       {path.polar && (
-        <p className="absolute bottom-10 left-2 max-w-[70%] bg-background p-2 text-xs">
+        <p className="absolute right-2 bottom-10 z-(--z-sticky) max-w-[70%] rounded-lg border border-border/80 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-sm backdrop-blur-xs">
           {t("polar")}
         </p>
       )}

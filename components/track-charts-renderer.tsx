@@ -79,14 +79,17 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
   return (
     <section aria-labelledby={headingId} className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id={headingId} className="text-xl font-semibold">
+        <h2
+          id={headingId}
+          className="text-xl font-semibold tracking-tight text-balance"
+        >
           {chart.name}
         </h2>
         <details className="max-w-prose text-sm text-muted-foreground">
-          <summary className="min-h-11 cursor-pointer rounded-md py-3 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+          <summary className="min-h-11 cursor-pointer rounded-md py-3 underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             {chart.helpLabel}
           </summary>
-          <div className="space-y-2 pb-3">
+          <div className="space-y-2 pb-3 text-pretty">
             {chart.help.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
@@ -94,10 +97,12 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
         </details>
       </div>
       {chart.notice && (
-        <p className="text-sm text-muted-foreground">{chart.notice}</p>
+        <p className="max-w-prose text-sm text-pretty text-muted-foreground">
+          {chart.notice}
+        </p>
       )}
       {!available ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-prose text-sm text-pretty text-muted-foreground">
           {recordingAvailable ? chart.sectionUnavailable : chart.unavailable}
         </p>
       ) : (
@@ -105,7 +110,7 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
           role="group"
           aria-label={`${chart.name}. ${chart.distanceAxis} (${chart.distanceUnit}); ${chart.valueAxis} (${chart.unit}).`}
           config={{ value: { label: chart.valueAxis, color: chart.color } }}
-          className="h-72 w-full min-w-0 [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-ring"
+          className="aspect-auto h-72 w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:tabular-nums [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-ring"
         >
           <LineChart
             data={points}
@@ -147,6 +152,7 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
                 <ChartTooltipContent
                   role="status"
                   aria-live="polite"
+                  className="tabular-nums"
                   labelFormatter={(_, payload) =>
                     `${chart.distanceAxis}: ${fullNumber.format(Number(payload[0]?.payload.distanceMeters) / 1000)} ${chart.distanceUnit}`
                   }
@@ -208,9 +214,13 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
         </ChartContainer>
       )}
       {boundaries.length > 0 && (
-        <div className="text-sm text-muted-foreground">
+        <div className="max-w-prose text-sm text-pretty text-muted-foreground">
           <p>{chart.boundaryExplanation}</p>
-          <ul className={available ? "sr-only" : "list-inside list-disc"}>
+          <ul
+            className={
+              available ? "sr-only" : "list-inside list-disc tabular-nums"
+            }
+          >
             {boundaries.map((boundary) => (
               <li key={boundary.segment}>
                 {chart.boundaryLabel} {number.format(boundary.segment)}:{" "}
@@ -299,7 +309,7 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
         </div>
       )}
       {chart.downsampled && (
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-prose text-sm text-pretty text-muted-foreground">
           {chart.downsampledNotice}
         </p>
       )}

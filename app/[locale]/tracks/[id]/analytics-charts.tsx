@@ -5,6 +5,7 @@ import { SESSION_COOKIE_NAME } from "@/auth/session";
 import { getTrackSamples } from "@/tracks/service";
 import { prepareTrackCharts } from "@/tracks/chart-data";
 import { TrackCharts } from "@/components/track-charts";
+import { Button } from "@/components/ui/button";
 
 /** Independent streamed visualization: never blocks details or the download. */
 export async function AnalyticsCharts({
@@ -31,11 +32,20 @@ export async function AnalyticsCharts({
   }
   if (!series)
     return (
-      <div role="status" className="space-y-2 text-sm text-muted-foreground">
-        <p>{t("chartFailure")}</p>
-        <a className="inline-block min-h-11 py-3 underline" href="">
+      <div
+        role="status"
+        className="space-y-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+      >
+        <p className="max-w-prose text-pretty">{t("chartFailure")}</p>
+        <Button
+          render={<a href="" />}
+          nativeButton={false}
+          role="link"
+          variant="outline"
+          className="min-h-11"
+        >
           {t("chartRetry")}
-        </a>
+        </Button>
       </div>
     );
 

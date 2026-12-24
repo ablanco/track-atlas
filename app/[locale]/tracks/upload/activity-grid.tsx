@@ -39,7 +39,7 @@ export function ActivityGrid({
             key={activity}
             value={activity}
             aria-invalid={invalid}
-            className="relative flex min-h-28 min-w-0 cursor-pointer flex-col items-center justify-center gap-3 rounded-md border border-input px-3 py-4 text-center text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:border-primary data-checked:bg-accent data-checked:text-accent-foreground data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50 aria-invalid:border-destructive"
+            className="group relative flex min-h-28 min-w-0 cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-input px-3 py-4 text-center text-sm text-foreground outline-none transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-muted active:scale-[0.98] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:border-primary data-checked:bg-accent data-checked:text-accent-foreground data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50 aria-invalid:border-destructive"
           >
             <ActivityIcon activity={activity} size="lg" />
             <span className="break-words">{t(`activities.${activity}`)}</span>

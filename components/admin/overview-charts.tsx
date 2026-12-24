@@ -31,13 +31,18 @@ export function AdminOverviewCharts({ days }: { days: AdminOverviewDay[] }) {
         <section
           key={metric}
           aria-labelledby={`${id}-${metric}`}
-          className="min-w-0 space-y-4 rounded-xl border bg-card p-5 shadow-sm"
+          className="min-w-0 space-y-4 rounded-xl border border-border/60 bg-card p-5 shadow-xs"
         >
           <div className="space-y-2">
-            <h2 id={`${id}-${metric}`} className="text-lg font-semibold">
+            <h2
+              id={`${id}-${metric}`}
+              className="text-lg font-semibold tracking-tight text-balance"
+            >
               {t(metric)}
             </h2>
-            <p className="text-sm text-muted-foreground">{t("description")}</p>
+            <p className="max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
+              {t("description")}
+            </p>
           </div>
           <ChartContainer
             role="group"
@@ -48,7 +53,7 @@ export function AdminOverviewCharts({ days }: { days: AdminOverviewDay[] }) {
                 color: `var(--chart-${index + 1})`,
               },
             }}
-            className="h-72 w-full min-w-0 [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-ring"
+            className="h-72 w-full min-w-0 [&_.recharts-cartesian-axis-tick-value]:tabular-nums [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-ring"
           >
             <LineChart
               accessibilityLayer

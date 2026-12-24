@@ -60,12 +60,17 @@ export function DeactivateAccount({
   };
   return (
     <section className="py-7">
-      <h2 className="text-xl font-semibold">{labels.title}</h2>
-      <p className="mt-2 text-sm text-muted-foreground">{labels.description}</p>
+      <h2 className="text-xl font-semibold tracking-tight">{labels.title}</h2>
+      <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
+        {labels.description}
+      </p>
       {state.deactivated ? (
         <Alert ref={alert} tabIndex={-1} role="status" className="mt-5">
           {labels.completed}{" "}
-          <Link href="/" className="font-semibold underline underline-offset-4">
+          <Link
+            href="/"
+            className="font-semibold underline underline-offset-4 transition-colors hover:text-foreground/80"
+          >
             {common.goHome}
           </Link>
         </Alert>
@@ -83,7 +88,10 @@ export function DeactivateAccount({
               {state.formError === "unauthorized" && (
                 <>
                   {" "}
-                  <Link href="/" className="underline underline-offset-4">
+                  <Link
+                    href="/"
+                    className="underline underline-offset-4 transition-colors hover:text-destructive/80"
+                  >
                     {common.goHome}
                   </Link>
                 </>
@@ -96,7 +104,7 @@ export function DeactivateAccount({
             disabled={pending}
             onClick={() => setOpen(true)}
             variant="destructive"
-            className="mt-5 min-h-11 disabled:cursor-wait"
+            className="mt-5 min-h-11"
           >
             {labels.submit}
           </Button>
@@ -125,13 +133,13 @@ export function DeactivateAccount({
         >
           <DialogTitle
             id={`${id}-title`}
-            className="pr-10 text-2xl font-semibold tracking-tight"
+            className="pr-10 text-2xl font-semibold tracking-tight text-balance"
           >
             {labels.confirmTitle}
           </DialogTitle>
           <DialogDescription
             id={`${id}-description`}
-            className="mt-3 text-sm text-muted-foreground"
+            className="mt-3 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground"
           >
             {labels.confirmDescription}
           </DialogDescription>
@@ -142,7 +150,7 @@ export function DeactivateAccount({
               disabled={pending}
               onClick={dismiss}
               variant="outline"
-              className="min-h-11 disabled:cursor-wait"
+              className="min-h-11"
             >
               {common.cancel}
             </Button>
@@ -155,7 +163,7 @@ export function DeactivateAccount({
                 startTransition(action);
               }}
               variant="destructive"
-              className="min-h-11 disabled:cursor-wait"
+              className="min-h-11"
             >
               {pending ? labels.pending : labels.submit}
             </Button>

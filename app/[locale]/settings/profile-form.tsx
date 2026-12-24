@@ -58,10 +58,12 @@ export function ProfileForm({
   }, [state, hasErrors]);
   return (
     <section className="border-b border-border py-7">
-      <h2 id={`${id}-title`} className="text-xl font-semibold">
+      <h2 id={`${id}-title`} className="text-xl font-semibold tracking-tight">
         {labels.title}
       </h2>
-      <p className="mt-2 text-sm text-muted-foreground">{labels.description}</p>
+      <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
+        {labels.description}
+      </p>
       <form
         action={action}
         aria-labelledby={`${id}-title`}
@@ -74,7 +76,10 @@ export function ProfileForm({
             {state.formError === "unauthorized" && (
               <>
                 {" "}
-                <Link href="/" className="underline underline-offset-4">
+                <Link
+                  href="/"
+                  className="underline underline-offset-4 transition-colors hover:text-destructive/80"
+                >
                   {common.goHome}
                 </Link>
               </>
@@ -161,7 +166,7 @@ export function ProfileForm({
                 >
                   <span
                     id={`${id}-email-confirmed`}
-                    className="whitespace-nowrap rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success"
+                    className="whitespace-nowrap rounded-md bg-success/10 px-2 py-0.5 text-xs font-medium tracking-wide text-success"
                   >
                     {emailLabels("confirmed")}
                   </span>
@@ -195,11 +200,15 @@ export function ProfileForm({
               {labels.dateOfBirthHint}
             </FieldDescription>
           </Field>
-          <Button type="submit" className="min-h-11 disabled:cursor-wait">
+          <Button type="submit" className="min-h-11">
             {pending ? labels.pending : labels.submit}
           </Button>
         </fieldset>
-        <Alert role="status" className=" empty:hidden">
+        <Alert
+          role="status"
+          variant={state.success && !pending ? "success" : "default"}
+          className="empty:hidden"
+        >
           {pending ? labels.pending : state.success ? labels.success : ""}
         </Alert>
       </form>

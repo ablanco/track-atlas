@@ -67,7 +67,11 @@ export function ConfirmationForm({
   const confirming = !completed && !error;
   return (
     <section aria-busy={pending || confirming}>
-      <h1 ref={result} tabIndex={-1} className="text-3xl font-semibold">
+      <h1
+        ref={result}
+        tabIndex={-1}
+        className="text-3xl font-semibold tracking-tight text-balance"
+      >
         {t(
           state.confirmed
             ? "confirmedTitle"
@@ -103,7 +107,7 @@ export function ConfirmationForm({
               : "/settings"
             : "/"
         }
-        className="mt-6 inline-block text-primary underline underline-offset-4"
+        className="mt-6 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
       >
         {t(
           completed && showAccountLink

@@ -26,13 +26,14 @@ export async function LegalDocumentPage({
   return (
     <main
       id="main-content"
-      className="mx-auto w-full max-w-3xl px-6 py-10 sm:py-16"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-3xl flex-1 px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-20"
     >
       <article>
-        <h1 className="text-3xl font-bold tracking-tight">
+        <h1 className="text-3xl font-semibold tracking-tight text-balance">
           {content("title")}
         </h1>
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-3 text-sm tabular-nums text-muted-foreground">
           {t("version", {
             version: revision.version,
             date: revision.effectiveDate,
@@ -40,13 +41,16 @@ export async function LegalDocumentPage({
         </p>
         <nav
           aria-label={t("contents")}
-          className="my-8 rounded-lg border bg-card p-5"
+          className="my-8 rounded-xl border border-border/60 bg-card p-5 shadow-xs"
         >
-          <ol className="list-inside list-decimal space-y-2">
+          <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground">
+            {t("contents")}
+          </p>
+          <ol className="list-decimal space-y-1 pl-5 tabular-nums">
             {Object.entries(sections).map(([id, section]) => (
               <li key={id}>
                 <a
-                  className="underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-primary"
                   href={`#${sectionPrefix}-${id}`}
                 >
                   {section.heading}
@@ -64,12 +68,15 @@ export async function LegalDocumentPage({
             >
               <h2
                 id={`${sectionPrefix}-${id}`}
-                className="scroll-mt-6 text-xl font-semibold"
+                className="scroll-mt-6 text-xl font-semibold tracking-tight text-balance"
               >
                 {section.heading}
               </h2>
               {Object.entries(section.paragraphs).map(([key, text]) => (
-                <p key={key} className="mt-3 leading-7">
+                <p
+                  key={key}
+                  className="mt-3 max-w-[65ch] leading-7 text-pretty"
+                >
                   {text}
                 </p>
               ))}
@@ -79,11 +86,11 @@ export async function LegalDocumentPage({
       </article>
       <nav
         aria-label={t("history")}
-        className="mt-8 space-y-3 border-t pt-5 text-sm"
+        className="mt-8 space-y-2 border-t pt-5 text-sm"
       >
         <p>
           <Link
-            className="underline underline-offset-4"
+            className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-primary"
             href={`/legal/${document}/${revision.version}`}
           >
             {t("permalink")}
@@ -92,19 +99,19 @@ export async function LegalDocumentPage({
         {version && (
           <p>
             <Link
-              className="underline underline-offset-4"
+              className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-primary"
               href={`/legal/${document}`}
             >
               {t("current")}
             </Link>
           </p>
         )}
-        <h2 className="font-semibold">{t("history")}</h2>
-        <ul className="flex flex-wrap gap-4">
+        <h2 className="pt-2 font-semibold tracking-tight">{t("history")}</h2>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
           {legalDocuments[document as LegalDocument].revisions.map((item) => (
             <li key={item.version}>
               <Link
-                className="underline underline-offset-4"
+                className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-primary"
                 href={`/legal/${document}/${item.version}`}
               >
                 {item.version}
@@ -115,10 +122,20 @@ export async function LegalDocumentPage({
       </nav>
       <nav
         aria-label={t("contact")}
-        className="mt-8 flex flex-wrap gap-4 border-t pt-5 text-sm underline underline-offset-4"
+        className="mt-8 flex flex-wrap gap-x-4 gap-y-1 border-t pt-5 text-sm"
       >
-        <a href="mailto:privacy@trackatlas.net">{t("contact")}</a>
-        <a href="https://www.aepd.es/">{t("authority")}</a>
+        <a
+          href="mailto:privacy@trackatlas.net"
+          className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-primary"
+        >
+          {t("contact")}
+        </a>
+        <a
+          href="https://www.aepd.es/"
+          className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-primary"
+        >
+          {t("authority")}
+        </a>
       </nav>
     </main>
   );

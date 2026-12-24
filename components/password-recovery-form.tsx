@@ -44,12 +44,15 @@ export function PasswordRecoveryForm({
   }, []);
   return (
     <>
-      <DialogTitle id={titleId} className="pr-10 text-2xl font-semibold">
+      <DialogTitle
+        id={titleId}
+        className="pr-10 text-2xl font-semibold tracking-tight text-balance"
+      >
         {t(state.requested ? "checkEmail" : "recoveryTitle")}
       </DialogTitle>
       <DialogDescription
         id={descriptionId}
-        className="mt-2 text-sm text-muted-foreground"
+        className="mt-2 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground"
       >
         {t(state.requested ? "checkSpam" : "recoveryDescription")}
       </DialogDescription>

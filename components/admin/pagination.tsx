@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { cn } from "cn";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -53,7 +54,10 @@ export function AdminPagination({
   const boundary = (disabled: boolean) => ({
     "aria-disabled": disabled || undefined,
     tabIndex: disabled ? -1 : undefined,
-    className: disabled ? "pointer-events-none opacity-50" : undefined,
+    className: cn(
+      "min-h-11 min-w-11 tabular-nums",
+      disabled && "pointer-events-none opacity-50",
+    ),
     onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
       if (disabled) event.preventDefault();
     },
@@ -64,7 +68,7 @@ export function AdminPagination({
       aria-label={t("paginationNavigation")}
       className="flex-col items-center gap-4 sm:flex-row sm:justify-between"
     >
-      <Field orientation="horizontal" className="w-auto">
+      <Field orientation="horizontal" className="w-auto flex-wrap">
         <FieldLabel htmlFor={pageSizeId} className="whitespace-nowrap">
           {t("pageSize")}
         </FieldLabel>
@@ -74,24 +78,28 @@ export function AdminPagination({
             if (value) onPageSizeChange(Number(value));
           }}
         >
-          <SelectTrigger id={pageSizeId} className="w-20" size="sm">
+          <SelectTrigger id={pageSizeId} className="min-h-11 w-20 tabular-nums">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {[25, 50, 100].map((size) => (
-              <SelectItem key={size} value={String(size)}>
+              <SelectItem
+                key={size}
+                value={String(size)}
+                className="tabular-nums"
+              >
                 {size}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         {totalRecords !== undefined && (
-          <span className="whitespace-nowrap text-sm text-muted-foreground">
+          <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
             {t("totalRecords", { total: totalRecords })}
           </span>
         )}
       </Field>
-      <PaginationContent className="flex-wrap">
+      <PaginationContent className="flex-wrap justify-center">
         <PaginationItem>
           <PaginationPrevious
             prefetch={false}
@@ -110,6 +118,7 @@ export function AdminPagination({
               href={pageHref(value)}
               isActive={page === value}
               aria-label={t("goToPage", { page: value })}
+              className="min-h-11 min-w-11 tabular-nums"
             >
               {new Intl.NumberFormat(locale).format(value)}
             </PaginationLink>

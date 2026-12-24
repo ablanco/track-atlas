@@ -145,7 +145,7 @@ export function AvatarForm({
 
   return (
     <section className="border-b border-border py-7">
-      <h2 id={`${id}-title`} className="text-xl font-semibold">
+      <h2 id={`${id}-title`} className="text-xl font-semibold tracking-tight">
         {labels.title}
       </h2>
       <div className="mt-4 flex items-center">
@@ -182,7 +182,11 @@ export function AvatarForm({
             )}
           <AvatarFallback
             render={<p role="status" />}
-            className="rounded-none bg-transparent text-left"
+            className={
+              avatarFileId && avatarHasVersions
+                ? "rounded-none bg-transparent text-left text-sm text-destructive"
+                : "rounded-none bg-transparent text-left text-sm text-muted-foreground"
+            }
           >
             {avatarFileId && avatarHasVersions
               ? labels.imageUnavailable
@@ -260,7 +264,7 @@ export function AvatarForm({
             </Button>
           )}
         </div>
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground empty:hidden">
           {state.kind === "uploading"
             ? labels.pending
             : state.kind === "removing"

@@ -10,8 +10,8 @@
   bottom: max(1.5rem, env(safe-area-inset-bottom));
   left: max(1rem, env(safe-area-inset-left));
   z-index: var(--z-floating);
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 50%;
   box-shadow: 0 4px 12px rgb(var(--shadow-color) / 0.22);
 }

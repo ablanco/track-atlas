@@ -1,8 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Popover } from "@base-ui/react/popover";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Link } from "@/i18n/navigation";
 
 /** Hover/focus names on desktop; tap to reveal them on touch screens. */
@@ -19,8 +23,8 @@ export function ExploreEntryHint({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         openOnHover
         delay={150}
         closeDelay={100}
@@ -43,28 +47,26 @@ export function ExploreEntryHint({
         }
       >
         {children}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner side="top" sideOffset={6} className="z-50">
-          <Popover.Popup
-            initialFocus={false}
-            aria-label={label}
-            className="max-w-[calc(100vw-2rem)] rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        sideOffset={6}
+        initialFocus={false}
+        aria-label={label}
+        className="w-auto max-w-[calc(100vw-2rem)] px-3 py-2 text-sm"
+      >
+        {href ? (
+          <Link
+            href={href}
+            prefetch={false}
+            className="break-words underline underline-offset-4"
           >
-            {href ? (
-              <Link
-                href={href}
-                prefetch={false}
-                className="break-words underline underline-offset-4"
-              >
-                {label}
-              </Link>
-            ) : (
-              label
-            )}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

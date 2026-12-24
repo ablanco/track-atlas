@@ -2,6 +2,7 @@
 
 import {
   Fragment,
+  type CSSProperties,
   type ReactNode,
   useCallback,
   useEffect,
@@ -466,7 +467,6 @@ export default function ExploreMapRenderer({
     <div
       ref={container}
       className="track-map relative h-full min-h-80 w-full overflow-hidden bg-background"
-      aria-label={t("title")}
       onKeyDownCapture={(event) => {
         if (event.key !== "Escape") {
           setKeyboardPlacement(true);
@@ -696,13 +696,13 @@ export default function ExploreMapRenderer({
                       >
                         <span
                           aria-hidden="true"
-                          className="rounded-full border-2 border-primary bg-background px-2 py-1 text-xs font-bold text-foreground"
+                          className="inline-flex items-center gap-0.5 rounded-full border-2 border-primary bg-background px-2 py-0.5 text-xs font-bold text-foreground shadow-sm"
                         >
                           {i ? "B" : "A"}
                           {i === 1 && mode === "arrow" && (
                             <ArrowUpIcon
                               aria-hidden="true"
-                              className="inline size-5"
+                              className="size-3.5"
                               style={{
                                 transform: `rotate(${geometry.finalAzimuth}deg)`,
                               }}
@@ -734,7 +734,7 @@ export default function ExploreMapRenderer({
           >
             <span
               aria-hidden="true"
-              className="rounded-full border-2 bg-background px-2 text-foreground"
+              className="inline-flex items-center rounded-full border-2 border-primary bg-background px-2 py-0.5 text-xs font-bold text-foreground shadow-sm"
             >
               A
             </span>
@@ -798,15 +798,12 @@ export default function ExploreMapRenderer({
                     <button
                       type="button"
                       disabled={!!placement}
-                      className="flex size-8 items-center justify-center rounded-full border-2 bg-background shadow focus-visible:outline-2 focus-visible:outline-ring"
-                      style={{
-                        color,
-                        borderColor: color,
-                        outline:
-                          selected || highlighted
-                            ? `3px solid ${color}`
-                            : undefined,
-                      }}
+                      className={`relative flex size-8 items-center justify-center rounded-full border-2 border-(--marker-color) bg-background text-(--marker-color) shadow-sm transition-transform duration-200 ease-out enabled:hover:scale-110 enabled:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring after:absolute after:-inset-1.5 ${
+                        selected || highlighted
+                          ? "ring-3 ring-(--marker-color)"
+                          : ""
+                      }`}
+                      style={{ "--marker-color": color } as CSSProperties}
                       aria-pressed={selected}
                       aria-label={`${t("select", { name: track.name })}: ${shared(endpoint)}`}
                       onClick={(event) => {
@@ -837,11 +834,11 @@ export default function ExploreMapRenderer({
           <Alert
             variant="info"
             role="status"
-            className="absolute bottom-[var(--explorer-footer-clearance,0.5rem)] left-2 z-40 w-fit max-w-[calc(100%-1rem)] shadow-md"
+            className="absolute bottom-[var(--explorer-footer-clearance,0.5rem)] left-2 z-(--z-sticky) w-fit max-w-[calc(100%-1rem)] shadow-md"
           >
             <InfoIcon aria-hidden="true" />
             <AlertDescription className="space-y-2 [&_p:not(:last-child)]:mb-0">
-              <p>
+              <p className="text-pretty">
                 {spatialText(
                   keyboardPlacement
                     ? placement.start
@@ -888,7 +885,7 @@ export default function ExploreMapRenderer({
           </Alert>
         </>
       )}
-      <div className="absolute top-2 left-2 max-h-[calc(100%-7rem)] max-w-[calc(100%-5rem)] space-y-2 overflow-y-auto rounded-md bg-background p-2 text-sm shadow">
+      <div className="absolute top-2 left-2 z-(--z-sticky) max-h-[calc(100%-7rem)] max-w-[calc(100%-5rem)] space-y-2 overflow-y-auto rounded-lg border border-border/80 bg-popover/95 p-2 text-sm text-popover-foreground shadow-sm backdrop-blur-xs">
         <Select<Basemap>
           value={basemap}
           onValueChange={(value) => {
@@ -896,7 +893,10 @@ export default function ExploreMapRenderer({
             lifecycle.select(value);
           }}
         >
-          <SelectTrigger className="w-full" aria-label={shared("basemap")}>
+          <SelectTrigger
+            className="w-full max-sm:min-h-11"
+            aria-label={shared("basemap")}
+          >
             <SelectValue>{shared(basemap)}</SelectValue>
           </SelectTrigger>
           <SelectContent align="start" alignItemWithTrigger={false}>
@@ -910,6 +910,11 @@ export default function ExploreMapRenderer({
           </SelectContent>
         </Select>
         {controls}
+        {(!loaded || switching) && basemapFailed === null && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {shared("loading")}
+          </p>
+        )}
         {tracks.length > 0 &&
           tracks.every((track) => track.shown === false) && (
             <p role="status" className="max-w-72 text-sm text-muted-foreground">
@@ -920,7 +925,7 @@ export default function ExploreMapRenderer({
       <div
         role="group"
         aria-label={shared("controls")}
-        className="absolute top-2 right-2 flex flex-col gap-1 rounded-md bg-background p-1 shadow"
+        className="absolute top-2 right-2 z-(--z-sticky) flex flex-col gap-1 rounded-lg border border-border/80 bg-popover/95 p-1 text-popover-foreground shadow-sm backdrop-blur-xs"
       >
         <Button
           size="icon"
@@ -962,31 +967,23 @@ export default function ExploreMapRenderer({
           <CrosshairIcon aria-hidden="true" />
         </Button>
       </div>
-      {(!loaded || switching) && basemapFailed === null && (
-        <p
-          role="status"
-          className="absolute top-24 left-2 bg-background p-2 text-sm"
-        >
-          {shared("loading")}
-        </p>
-      )}
       {basemapFailed !== null && (
         <MapErrorToast key={basemapFailed} message={t("basemapFailure")} />
       )}
       {(page.polar || drawingGeometry?.polar) && (
-        <p className="absolute bottom-[max(2.5rem,var(--explorer-footer-clearance,0px))] left-2 max-w-[70%] bg-background p-2 text-xs">
+        <p className="absolute bottom-[max(2.5rem,var(--explorer-footer-clearance,0px))] left-2 z-(--z-sticky) max-w-[70%] rounded-md border border-border/80 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-sm backdrop-blur-xs">
           {shared("polar")}
         </p>
       )}
-      <details className="absolute bottom-6 right-2 max-w-[70%] rounded-md bg-background text-xs shadow open:z-30 lg:bottom-10 lg:p-2">
+      <details className="absolute bottom-6 right-2 z-(--z-sticky) max-w-[70%] rounded-lg border border-border/80 bg-popover/95 text-xs text-popover-foreground shadow-sm backdrop-blur-xs open:z-(--z-floating) lg:bottom-10 lg:p-2">
         <summary
           aria-label={shared("help")}
-          className="min-h-8 cursor-pointer px-2 py-1.5 lg:px-0"
+          className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-2.5 py-1.5 transition-colors duration-200 hover:bg-muted/60 lg:min-h-8 lg:px-1"
         >
           <span className="lg:hidden">{shared("helpCompact")}</span>
           <span className="hidden lg:inline">{shared("help")}</span>
         </summary>
-        <div className="space-y-2 px-2 pb-2 lg:p-0">
+        <div className="space-y-2 px-2.5 pb-2.5 text-pretty lg:p-0">
           <p>{shared("privacy")}</p>
           <p>{shared("interaction")}</p>
         </div>

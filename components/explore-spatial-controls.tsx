@@ -2,13 +2,13 @@
 
 import { useId, useState } from "react";
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/csr/ArrowDown";
-import { Tooltip } from "@base-ui/react/tooltip";
 import { QuestionIcon } from "@phosphor-icons/react/dist/csr/Question";
 import { LineVerticalIcon } from "@phosphor-icons/react/dist/csr/LineVertical";
 import { useTranslations } from "next-intl";
 import type { ExploreDrawing, ExploreViewport } from "@/tracks/explore-types";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 /** Compact controls shared by the map panel and its failure fallback. */
 export function ExploreSpatialControls({
@@ -33,7 +33,6 @@ export function ExploreSpatialControls({
 }) {
   const t = useTranslations("ExploreSpatial");
   const corridorErrorId = useId();
-  const [helpOpen, setHelpOpen] = useState(false);
   const committed = drawing?.corridorKm ?? null;
   const [width, setWidth] = useState({
     committed,
@@ -60,6 +59,7 @@ export function ExploreSpatialControls({
         <label className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
+            className="size-4 shrink-0 rounded border-input accent-primary"
             checked={!!viewport}
             disabled={disabled || (!viewport && !currentViewport)}
             onChange={(e) =>
@@ -91,13 +91,11 @@ export function ExploreSpatialControls({
             )}
           </Button>
         ))}
-        <Tooltip.Root open={helpOpen} onOpenChange={setHelpOpen}>
-          <Tooltip.Trigger
-            delay={150}
-            closeOnClick={false}
-            onClick={() => setHelpOpen(true)}
+        <Popover>
+          <PopoverTrigger
             render={
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 className="ml-auto size-11 text-muted-foreground"
@@ -106,21 +104,22 @@ export function ExploreSpatialControls({
             }
           >
             <QuestionIcon aria-hidden="true" className="size-5" />
-          </Tooltip.Trigger>
-          <Tooltip.Portal>
-            <Tooltip.Positioner side="right" sideOffset={8} className="z-50">
-              <Tooltip.Popup className="max-w-[min(20rem,calc(100vw-2rem))] rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md">
-                {t("approximation")}
-              </Tooltip.Popup>
-            </Tooltip.Positioner>
-          </Tooltip.Portal>
-        </Tooltip.Root>
+          </PopoverTrigger>
+          <PopoverContent
+            side="right"
+            sideOffset={8}
+            aria-label={t("help")}
+            className="w-auto max-w-[min(20rem,calc(100vw-2rem))] px-3 py-2 text-sm text-pretty"
+          >
+            {t("approximation")}
+          </PopoverContent>
+        </Popover>
         {drawing && (
           <>
             <label className="flex items-center gap-2">
               {t("corridor")}
               <Input
-                className="min-h-11 w-24"
+                className="min-h-11 w-24 tabular-nums"
                 disabled={disabled}
                 type="number"
                 min="0.1"

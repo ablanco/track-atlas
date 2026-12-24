@@ -3,9 +3,11 @@ import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { FollowState } from "@/following/types";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { UserPlusIcon } from "@phosphor-icons/react/dist/csr/UserPlus";
 import { UserCheckIcon } from "@phosphor-icons/react/dist/csr/UserCheck";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { LoginModal, type AuthLabels } from "./auth-control";
 import { usePrivateFollowing } from "./use-private-following";
 
@@ -46,13 +48,14 @@ export function FollowControl({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <p className="min-w-0 text-2xl break-words font-medium">
+        <p className="min-w-0 text-2xl font-medium tracking-tight text-balance break-words">
           {uploaderName}
         </p>
         <Button
           ref={trigger}
           type="button"
-          variant="outline"
+          variant={data?.following ? "secondary" : "outline"}
+          className="max-sm:min-h-11"
           disabled={
             pending || loading || (!!data && !data.following && !data.eligible)
           }
@@ -75,25 +78,37 @@ export function FollowControl({
         </Button>
       </div>
       {error === "unavailable" && (
-        <p role="alert" className="text-sm text-destructive">
-          {t("changeFailed")}{" "}
-          <Button
-            variant="outline"
-            disabled={pending}
-            onClick={resource.reload}
-          >
-            {t("retry")}
-          </Button>
-        </p>
+        <Alert variant="destructive">
+          <WarningCircleIcon aria-hidden="true" />
+          <AlertDescription className="space-y-2">
+            <p>{t("changeFailed")}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-sm:min-h-11"
+              disabled={pending}
+              onClick={resource.reload}
+            >
+              {t("retry")}
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
-      <p id={`${id}-notice`} className="max-w-lg text-sm text-muted-foreground">
+      <p
+        id={`${id}-notice`}
+        className="max-w-lg text-sm text-pretty text-muted-foreground"
+      >
         {t("description")}{" "}
-        <Link href="/settings" className="underline underline-offset-4">
+        <Link
+          href="/settings"
+          className="underline underline-offset-4 transition-colors duration-200 hover:text-foreground"
+        >
           {t("settings")}
         </Link>
       </p>
       {data?.emailConfirmed === false && (
-        <p className="max-w-lg text-sm text-muted-foreground">
+        <p className="max-w-lg text-sm text-pretty text-muted-foreground">
           {t("confirmation")}
         </p>
       )}

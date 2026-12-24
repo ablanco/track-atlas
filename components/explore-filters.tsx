@@ -1,8 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Popover } from "@base-ui/react/popover";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -47,8 +52,8 @@ function RangeFilter({
       </fieldset>
     );
   return (
-    <Popover.Root>
-      <Popover.Trigger
+    <Popover>
+      <PopoverTrigger
         render={
           <Button
             type="button"
@@ -65,18 +70,14 @@ function RangeFilter({
           />
         )}
         <CaretDownIcon aria-hidden="true" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner sideOffset={8} align="start" className="z-50">
-          <Popover.Popup className="w-80 max-w-[calc(100vw-2rem)] rounded-lg border bg-popover p-4 text-popover-foreground shadow-md">
-            <Popover.Title className="mb-3 text-sm font-medium">
-              {label}
-            </Popover.Title>
-            {children}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={8}>
+        <PopoverTitle className="mb-3 text-sm font-semibold tracking-tight">
+          {label}
+        </PopoverTitle>
+        {children}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -90,6 +91,7 @@ export function ExploreFilters({
 }: Props) {
   const t = useTranslations("Explore");
   const tracks = useTranslations("Tracks");
+  const isDrawer = layout === "drawer";
   const params = new URLSearchParams(query);
   const maxDistance = Math.max(0.1, Math.ceil(bounds.maxDistanceKm * 10) / 10);
   const maxElevation = Math.max(1, Math.ceil(bounds.maxElevationRangeMeters));
@@ -136,6 +138,7 @@ export function ExploreFilters({
         type="number"
         min={0}
         step={step}
+        className={isDrawer ? "min-h-11 tabular-nums" : "tabular-nums"}
         aria-label={label}
         defaultValue={params.get(key) ?? ""}
         placeholder={t("unlimited")}
@@ -164,10 +167,13 @@ export function ExploreFilters({
           })
         }
       >
-        <SelectTrigger aria-label={tracks("activity")}>
+        <SelectTrigger
+          aria-label={tracks("activity")}
+          className={isDrawer ? "min-h-11 w-full" : undefined}
+        >
           {tracks("activity")}
           {params.getAll("activity").length > 0 && (
-            <span className="rounded bg-muted px-1 text-xs">
+            <span className="rounded bg-muted px-1 text-xs tabular-nums">
               {params.getAll("activity").length}
             </span>
           )}
@@ -198,6 +204,9 @@ export function ExploreFilters({
             <Button
               type="button"
               size="sm"
+              className={
+                isDrawer ? "min-h-11 min-w-11 tabular-nums" : "tabular-nums"
+              }
               variant={
                 params.getAll("difficulty").includes(String(value))
                   ? "secondary"
@@ -222,6 +231,7 @@ export function ExploreFilters({
                 type="button"
                 key={value}
                 size="sm"
+                className={isDrawer ? "min-h-11" : undefined}
                 variant={
                   (params.get("visibility") ?? "all") === value
                     ? "secondary"
@@ -239,7 +249,7 @@ export function ExploreFilters({
         </fieldset>
       )}
       <RangeFilter
-        inline={layout === "drawer"}
+        inline={isDrawer}
         label={t("distance")}
         active={params.has("minDistance") || params.has("maxDistance")}
         disabled={disabled}
@@ -259,7 +269,7 @@ export function ExploreFilters({
         </div>
       </RangeFilter>
       <RangeFilter
-        inline={layout === "drawer"}
+        inline={isDrawer}
         label={t("elevation")}
         active={params.has("maxElevationRange")}
         disabled={disabled}
@@ -279,14 +289,14 @@ export function ExploreFilters({
           }
         />
         {numeric("maxElevationRange", t("maxElevation"), 1)}
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-xs text-pretty text-muted-foreground">
           {t("elevationHint")}
         </p>
       </RangeFilter>
       <Button
         type="button"
         variant="outline"
-        className="shrink-0"
+        className={isDrawer ? "min-h-11 shrink-0" : "shrink-0"}
         disabled={disabled}
         onClick={() =>
           onChange((next) => {

@@ -79,15 +79,21 @@ export async function TrackWeather({ id }: { id: string }) {
         hourCycle: "h23",
       })
     : null;
+  const headingId = `track-${id}-${locale}-weather`;
   return (
     <section
-      aria-label={t("title")}
-      className="min-w-0 space-y-4 rounded-md border bg-muted/30 p-4"
+      aria-labelledby={headingId}
+      className="min-w-0 space-y-4 rounded-xl border border-border/60 bg-card p-5 shadow-xs"
     >
-      <h2 className="text-xl font-semibold">{t("title")}</h2>
+      <h2
+        id={headingId}
+        className="text-xl font-semibold tracking-tight text-balance"
+      >
+        {t("title")}
+      </h2>
       {forecast && date ? (
         <>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-pretty text-muted-foreground tabular-nums">
             {t("selectDay")}{" "}
             {t("updated", { time: date.format(new Date(forecast.updatedAt)) })}
           </p>
@@ -123,10 +129,12 @@ export async function TrackWeather({ id }: { id: string }) {
                       {t(`conditions.${representative.condition}`)}
                     </span>
                     <span className="flex flex-col gap-0.5">
-                      <span className="text-xs">
+                      <span className="text-xs font-medium text-muted-foreground tabular-nums">
                         {dayLabel!.format(new Date(periods[0].time))}
                       </span>
-                      <span>{temperature}</span>
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {temperature}
+                      </span>
                     </span>
                   </>
                 ),
@@ -141,11 +149,11 @@ export async function TrackWeather({ id }: { id: string }) {
                       return (
                         <li
                           key={period.time}
-                          className="min-w-0 space-y-2 rounded-md border bg-background p-3 text-sm"
+                          className="min-w-0 space-y-2 rounded-lg border border-border/50 bg-muted/30 p-3.5 text-sm"
                         >
                           <time
                             dateTime={period.time}
-                            className="block font-medium"
+                            className="block font-medium tabular-nums"
                           >
                             {date.format(new Date(period.time))}
                           </time>
@@ -156,12 +164,12 @@ export async function TrackWeather({ id }: { id: string }) {
                             />
                             {t(`conditions.${period.condition}`)}
                           </p>
-                          <dl className="space-y-1">
+                          <dl className="space-y-1 tabular-nums">
                             <div>
                               <dt className="inline text-muted-foreground">
                                 {t("temperature")}:{" "}
                               </dt>
-                              <dd className="inline">
+                              <dd className="inline font-medium">
                                 {value(period.temperature, "°C")}
                               </dd>
                             </div>
@@ -169,7 +177,7 @@ export async function TrackWeather({ id }: { id: string }) {
                               <dt className="inline text-muted-foreground">
                                 {t("wind")}:{" "}
                               </dt>
-                              <dd className="inline">
+                              <dd className="inline font-medium">
                                 {value(period.wind, "km/h")}
                               </dd>
                             </div>
@@ -177,7 +185,7 @@ export async function TrackWeather({ id }: { id: string }) {
                               <dt className="inline text-muted-foreground">
                                 {t("precipitation")}:{" "}
                               </dt>
-                              <dd className="inline">
+                              <dd className="inline font-medium">
                                 {period.precipitation === null
                                   ? t("missing")
                                   : t("rainPeriod", {
@@ -199,18 +207,23 @@ export async function TrackWeather({ id }: { id: string }) {
           />
         </>
       ) : (
-        <p role="status">{t("unavailable")}</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("unavailable")}
+        </p>
       )}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-baseline lg:justify-between">
         <p className="text-xs text-muted-foreground lg:whitespace-nowrap">
           {t("source")}{" "}
-          <a href="https://www.met.no/" className="underline">
+          <a
+            href="https://www.met.no/"
+            className="underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
+          >
             MET Norway
           </a>{" "}
           ·{" "}
           <a
             href="https://creativecommons.org/licenses/by/4.0/"
-            className="underline"
+            className="underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
           >
             CC BY 4.0
           </a>
@@ -219,21 +232,21 @@ export async function TrackWeather({ id }: { id: string }) {
           {t("timezoneSource")}{" "}
           <a
             href="https://github.com/evansiroky/timezone-boundary-builder"
-            className="underline"
+            className="underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
           >
             timezone-boundary-builder
           </a>
           {" · "}
           <a
             href="https://www.openstreetmap.org/copyright"
-            className="underline"
+            className="underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
           >
             © OpenStreetMap contributors
           </a>
           {" · "}
           <a
             href="https://opendatacommons.org/licenses/odbl/1-0/"
-            className="underline"
+            className="underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
           >
             ODbL
           </a>

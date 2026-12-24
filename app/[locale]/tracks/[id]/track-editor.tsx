@@ -266,7 +266,7 @@ export function TrackEditor({
           role="alert"
           className={
             message
-              ? "rounded-md border border-destructive p-4 text-destructive"
+              ? "rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               : "sr-only"
           }
         >
@@ -298,7 +298,10 @@ export function TrackEditor({
           </DialogTitle>
           <DialogDescription>{t("edit.deleteDescription")}</DialogDescription>
           {deleteOpen && message && (
-            <p role="alert" className="text-destructive">
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+            >
               {message}
             </p>
           )}
@@ -309,6 +312,7 @@ export function TrackEditor({
               disabled={pending}
               data-delete-cancel
               onClick={() => setDeleteOpen(false)}
+              className="min-h-11"
             >
               {t("edit.cancel")}
             </Button>
@@ -317,6 +321,7 @@ export function TrackEditor({
               variant="destructive"
               disabled={pending}
               onClick={() => void mutate(true)}
+              className="min-h-11"
             >
               {t(pending ? "edit.deleting" : "edit.deletePermanently")}
             </Button>
@@ -407,10 +412,16 @@ export function TrackPhotosSection() {
 export function TrackTagsSection() {
   const e = useEditor();
   const t = useTranslations("Tracks");
+  const headingId = useId();
   if (!e.editing && e.saved.tags.length === 0) return null;
   return (
-    <section aria-label={t("tags")} className="space-y-3">
-      <h2 className="text-xl font-semibold">{t("tags")}</h2>
+    <section aria-labelledby={headingId} className="space-y-3">
+      <h2
+        id={headingId}
+        className="text-xl font-semibold tracking-tight text-balance"
+      >
+        {t("tags")}
+      </h2>
       <TrackEditField field="tags" />
     </section>
   );
@@ -442,7 +453,7 @@ export function TrackEditField({ field }: { field: Field }) {
           <ul className="flex flex-wrap gap-2">
             {e.saved.tags.map((tag) => (
               <li
-                className="max-w-full rounded-md bg-muted px-3 py-2 text-sm break-words"
+                className="max-w-full rounded-md border border-border/40 bg-muted/60 px-3 py-1.5 text-sm font-medium break-words"
                 key={tag}
               >
                 {tag}
@@ -463,9 +474,10 @@ export function TrackEditField({ field }: { field: Field }) {
   };
   const label = t(field);
   const selectClass =
-    "min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+    "min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground outline-none transition-colors duration-200 ease-out hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  const Wrapper = field === "name" ? "span" : "div";
   return (
-    <span className="block space-y-2 text-base font-normal tracking-normal">
+    <Wrapper className="block space-y-2 text-base font-normal tracking-normal">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
@@ -535,7 +547,7 @@ export function TrackEditField({ field }: { field: Field }) {
           ? t(field === "tags" ? "tagInvalid" : "invalid")
           : null}
       </span>
-    </span>
+    </Wrapper>
   );
 }
 function TagsInput({ id }: { id: string }) {
@@ -559,8 +571,8 @@ function TagsInput({ id }: { id: string }) {
     input.current?.focus();
   }
   return (
-    <span className="block space-y-2">
-      <span className="flex gap-2">
+    <div className="space-y-2">
+      <div className="flex gap-2">
         <Input
           ref={input}
           id={id}
@@ -589,41 +601,43 @@ function TagsInput({ id }: { id: string }) {
         >
           {t("add")}
         </Button>
-      </span>
-      <span
+      </div>
+      <p
         id={`${id}-draft-error`}
         role="status"
-        className="block text-sm text-destructive"
+        className="text-sm text-destructive"
       >
         {error}
-      </span>
-      <span className="flex flex-wrap gap-2">
-        {e.draft.tags.map((tag) => (
-          <span
-            key={tag}
-            className="inline-flex max-w-full items-center rounded-md bg-muted pl-3 text-sm"
-          >
-            <span className="min-w-0 break-words">{tag}</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="min-h-11 min-w-11"
-              disabled={e.pending}
-              aria-label={t("remove", { tag })}
-              onClick={() =>
-                e.change(
-                  "tags",
-                  e.draft.tags.filter((value) => value !== tag),
-                )
-              }
+      </p>
+      {e.draft.tags.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {e.draft.tags.map((tag) => (
+            <li
+              key={tag}
+              className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/40 bg-muted/60 pl-3 text-sm font-medium"
             >
-              <XIcon aria-hidden="true" />
-            </Button>
-          </span>
-        ))}
-      </span>
-    </span>
+              <span className="min-w-0 break-words">{tag}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="min-h-11 min-w-11"
+                disabled={e.pending}
+                aria-label={t("remove", { tag })}
+                onClick={() =>
+                  e.change(
+                    "tags",
+                    e.draft.tags.filter((value) => value !== tag),
+                  )
+                }
+              >
+                <XIcon aria-hidden="true" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

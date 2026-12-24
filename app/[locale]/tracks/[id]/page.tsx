@@ -20,12 +20,14 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { PencilLineIcon } from "@phosphor-icons/react/dist/ssr/PencilLine";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr/DownloadSimple";
 import { getDb } from "@/db";
 import { getCurrentUser, SESSION_COOKIE_NAME } from "@/auth/session";
 import { getTrack } from "@/tracks/service";
 import { AnalyticsCharts } from "./analytics-charts";
+import { ChartsSkeleton } from "@/components/track-charts";
 import { TrackMap } from "@/components/track-map";
 import {
   formatTrackDistance,
@@ -33,8 +35,10 @@ import {
   formatRecordedDuration,
 } from "@/tracks/format";
 import { Link } from "@/i18n/navigation";
+import { Alert } from "@/components/ui/alert";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AuthControl } from "@/components/auth-control";
 import { getAuthLabels } from "@/components/auth-labels";
 import {
@@ -46,6 +50,56 @@ import {
   TrackTagsSection,
   TrackPhotosSection,
 } from "./track-editor";
+
+function WeatherSkeleton({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      className="space-y-4 rounded-xl border border-border/60 bg-card p-5 shadow-xs"
+    >
+      <span className="sr-only">{label}</span>
+      <Skeleton className="h-6 w-48" aria-hidden="true" />
+      <div
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        aria-hidden="true"
+      >
+        {[0, 1, 2, 3].map((index) => (
+          <Skeleton key={index} className="h-24 rounded-lg" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TrackDetailsSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" className="space-y-8">
+      <span className="sr-only">{label}</span>
+      <div className="space-y-3" aria-hidden="true">
+        <Skeleton className="h-5 w-32" />
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-10 rounded-lg" />
+          <Skeleton className="h-9 w-72 max-w-full" />
+        </div>
+      </div>
+      <div
+        className="grid grid-cols-2 gap-5 rounded-xl border border-border/60 bg-card p-5 shadow-xs sm:grid-cols-3 lg:grid-cols-6"
+        aria-hidden="true"
+      >
+        {[0, 1, 2, 3, 4, 5].map((index) => (
+          <div key={index} className="space-y-2">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-6 w-24" />
+          </div>
+        ))}
+      </div>
+      <Skeleton
+        className="h-[24rem] w-full rounded-xl sm:h-[28rem] lg:h-[32rem]"
+        aria-hidden="true"
+      />
+    </div>
+  );
+}
 
 // React memoization shares the same request-specific result (including failures)
 // between metadata and content, without caching sessions across requests.
@@ -88,6 +142,7 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
   const t = await getTranslations("Tracks");
+  const nav = await getTranslations("Navigation");
   const locale = await getLocale();
   let track;
   let user;
@@ -97,12 +152,12 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
   } catch (error) {
     unstable_rethrow(error);
     return (
-      <p
-        role="alert"
-        className="rounded-md border border-destructive p-4 text-destructive"
+      <Alert
+        variant="destructive"
+        className="border-destructive/40 bg-destructive/5"
       >
         {t("detailsUnavailable")}
-      </p>
+      </Alert>
     );
   }
   if (!track || !votes) notFound();
@@ -171,30 +226,41 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
         tags: track.tags,
         visibility: track.visibility,
       }}
-      collectionHref={user ? `/users/${user.userId}/tracks` : "/explore"}
+      collectionHref={user ? `/users/${user.userId}/tracks` : "/tracks"}
     >
       <TrackVotingProvider key={randomUUID()} id={track.id} initial={votes}>
         <article className="min-w-0 space-y-8">
           <TrackStructuredData id={id} locale={locale} />
-          <header className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-              <TrackActivity />
-              <h1 className="min-w-0 break-words text-3xl font-semibold tracking-tight">
-                <TrackEditField field="name" />
-              </h1>
-            </div>
-          </header>
+          <div className="space-y-3">
+            <Link
+              href="/tracks"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors duration-200 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <ArrowLeftIcon size={16} aria-hidden="true" focusable="false" />
+              {nav("explore")}
+            </Link>
+            <header className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+                <TrackActivity />
+                <h1 className="min-w-0 break-words text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+                  <TrackEditField field="name" />
+                </h1>
+              </div>
+            </header>
+          </div>
           <section
             aria-label={t("analytics.title")}
             className="min-w-0 space-y-8"
           >
             <dl
               aria-label={t("mainStats")}
-              className="grid grid-cols-2 gap-5 rounded-md border bg-muted/30 p-5 sm:grid-cols-3 lg:grid-cols-6"
+              className="grid grid-cols-2 gap-5 rounded-xl border border-border/60 bg-card p-5 shadow-xs sm:grid-cols-3 lg:grid-cols-6"
             >
               {stats.map(([label, value]) => (
                 <div key={label} className="min-w-0">
-                  <dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dt className="text-sm font-medium text-muted-foreground">
+                    {label}
+                  </dt>
                   <dd className="mt-1 break-words text-lg font-semibold tabular-nums">
                     {label === t("difficulty") ? (
                       <TrackEditField field="difficulty" />
@@ -213,9 +279,11 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
             <TrackMap id={track.id}>
               <aside
                 aria-label={t("tools")}
-                className="min-w-0 space-y-3 rounded-md border bg-muted/30 p-3 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:py-2 [&_button]:whitespace-normal [&_button[aria-haspopup=dialog]]:w-full [&_a[download]]:max-w-full [&_a[download]]:whitespace-normal"
+                className="min-w-0 space-y-3 rounded-xl border border-border/60 bg-card p-4 shadow-xs [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:py-2 [&_button]:whitespace-normal [&_button[aria-haspopup=dialog]]:w-full [&_a[download]]:max-w-full [&_a[download]]:whitespace-normal"
               >
-                <h2 className="text-lg font-semibold">{t("tools")}</h2>
+                <h2 className="text-lg font-semibold tracking-tight text-balance">
+                  {t("tools")}
+                </h2>
                 <TrackEditControls />
                 {user ? (
                   <Button
@@ -285,20 +353,25 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
             {/* Keep login-modal isolation markers off deferred chart roots. */}
             <div className="contents">
               <Suspense
-                fallback={<p role="status">{t("analytics.loadingCharts")}</p>}
+                fallback={
+                  <ChartsSkeleton label={t("analytics.loadingCharts")} />
+                }
               >
                 <AnalyticsCharts id={id} elevationNotice={elevationNotice} />
               </Suspense>
             </div>
           </section>
-          <Suspense fallback={<p role="status">{t("weather.loading")}</p>}>
+          <Suspense fallback={<WeatherSkeleton label={t("weather.loading")} />}>
             <TrackWeather id={id} />
           </Suspense>
           <section aria-labelledby={descriptionHeading} className="space-y-3">
-            <h2 id={descriptionHeading} className="text-xl font-semibold">
+            <h2
+              id={descriptionHeading}
+              className="text-xl font-semibold tracking-tight text-balance"
+            >
               {t("description")}
             </h2>
-            <div className="break-words whitespace-pre-wrap">
+            <div className="max-w-[65ch] break-words whitespace-pre-wrap leading-relaxed text-pretty">
               <TrackEditField field="description" />
             </div>
           </section>
@@ -307,14 +380,17 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
             aria-labelledby={metadataHeading}
             className="space-y-5 border-t pt-6"
           >
-            <h2 id={metadataHeading} className="text-xl font-semibold">
+            <h2
+              id={metadataHeading}
+              className="text-xl font-semibold tracking-tight text-balance"
+            >
               {t("metadata")}
             </h2>
             <section
               aria-label={t("owner")}
               className="flex items-center gap-5"
             >
-              <Avatar className="size-32" aria-hidden="true">
+              <Avatar className="size-32 shrink-0" aria-hidden="true">
                 <AvatarImage
                   src={`/api/tracks/${track.id}/avatar`}
                   alt=""
@@ -332,7 +408,9 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <h3 className="text-sm text-muted-foreground">{t("owner")}</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  {t("owner")}
+                </h3>
                 {user?.userId !== track.ownerId ? (
                   <FollowControl
                     key={`${track.ownerId}:${user?.userId ?? "guest"}`}
@@ -350,8 +428,10 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
             <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {entries.map(([label, value]) => (
                 <div key={label} className="min-w-0">
-                  <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 break-words font-medium">
+                  <dt className="text-sm font-medium text-muted-foreground">
+                    {label}
+                  </dt>
+                  <dd className="mt-1 break-words font-medium tabular-nums">
                     {label === t("activity") ? (
                       <TrackEditField field="activity" />
                     ) : label === t("visibility") ? (
@@ -364,10 +444,10 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
               ))}
             </dl>
             <details className="max-w-prose text-sm text-muted-foreground">
-              <summary className="min-h-11 cursor-pointer rounded-md py-3 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+              <summary className="min-h-11 cursor-pointer rounded-md py-3 underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 {t("metadataHelp")}
               </summary>
-              <div className="space-y-2 pb-3">
+              <div className="space-y-2 pb-3 text-pretty">
                 <p>{t("difficultyHint")}</p>
                 <p>{t("analytics.durationHint")}</p>
                 <p>
@@ -387,7 +467,7 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
           />
           <Link
             href="/tracks/upload"
-            className="inline-block py-3 text-sm underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("back")}
           </Link>
@@ -406,9 +486,9 @@ export default async function DetailsPage({
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-6xl flex-1 px-5 py-12 sm:px-8 sm:py-16"
+      className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-16 sm:px-8 sm:pt-12 sm:pb-20"
     >
-      <Suspense fallback={<p role="status">{t("loading")}</p>}>
+      <Suspense fallback={<TrackDetailsSkeleton label={t("loading")} />}>
         <TrackDetails params={params} />
       </Suspense>
     </main>

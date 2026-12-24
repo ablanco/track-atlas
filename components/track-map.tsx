@@ -38,14 +38,17 @@ export function TrackMap({
   return (
     <section aria-labelledby={headingId} className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id={headingId} className="text-xl font-semibold">
+        <h2
+          id={headingId}
+          className="text-xl font-semibold tracking-tight text-balance"
+        >
           {t("title")}
         </h2>
         <details className="max-w-prose text-sm text-muted-foreground">
-          <summary className="min-h-11 cursor-pointer rounded-md py-3 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+          <summary className="min-h-11 cursor-pointer rounded-md py-3 underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             {t("help")}
           </summary>
-          <div className="space-y-2 pb-3">
+          <div className="space-y-2 pb-3 text-pretty">
             <p>{t("privacy")}</p>
             <p>{t("interaction")}</p>
           </div>

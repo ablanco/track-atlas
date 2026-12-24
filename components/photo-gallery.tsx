@@ -1,8 +1,9 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HandSwipeLeftIcon } from "@phosphor-icons/react/dist/csr/HandSwipeLeft";
+import { cn } from "cn";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,7 @@ export function PhotoGallery({
   photos: PhotoDraft[];
 }) {
   const t = useTranslations("Photos");
+  const headingId = useId();
   const [selected, setSelected] = useState<number | null>(null);
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
@@ -41,32 +43,46 @@ export function PhotoGallery({
   const src = (id: string, size: string, format: string) =>
     `/api/tracks/${trackId}/photos/${id}?size=${size}&format=${format}`;
   return (
-    <section aria-label={t("title")} className="space-y-3">
-      <h2 className="text-xl font-semibold">{t("title")}</h2>
+    <section aria-labelledby={headingId} className="space-y-3">
+      <h2
+        id={headingId}
+        className="text-xl font-semibold tracking-tight text-balance"
+      >
+        {t("title")}
+      </h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {photos.slice(0, 5).map((photo, i) => (
-          <button
-            key={photo.id}
-            type="button"
-            className="relative min-h-32 overflow-hidden rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-            onClick={() => {
-              setCurrent(i);
-              setSelected(i);
-            }}
-            aria-label={`${t("title")} ${i + 1} / ${photos.length}`}
-          >
-            <img
-              className="h-32 w-full object-cover"
-              src={src(photo.id, "thumbnail", "webp")}
-              alt={photo.caption}
-            />
-            {i === 4 && photos.length > 5 && (
-              <span className="absolute inset-0 grid place-items-center bg-black/50 text-2xl text-white">
-                +{photos.length - 5}
-              </span>
-            )}
-          </button>
-        ))}
+        {photos.slice(0, 5).map((photo, i) => {
+          const featured = i === 0 && photos.length >= 3;
+          return (
+            <button
+              key={photo.id}
+              type="button"
+              className={cn(
+                "group relative min-h-32 overflow-hidden rounded-lg transition-transform duration-200 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                featured && "col-span-2 min-h-44 sm:col-span-1 sm:min-h-32",
+              )}
+              onClick={() => {
+                setCurrent(i);
+                setSelected(i);
+              }}
+              aria-label={`${t("title")} ${i + 1} / ${photos.length}`}
+            >
+              <img
+                className={cn(
+                  "w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105",
+                  featured ? "h-44 sm:h-32" : "h-32",
+                )}
+                src={src(photo.id, "thumbnail", "webp")}
+                alt={photo.caption}
+              />
+              {i === 4 && photos.length > 5 && (
+                <span className="absolute inset-0 grid place-items-center bg-[#071f2b]/75 text-2xl font-semibold text-white tabular-nums backdrop-blur-[2px] transition-colors duration-200 ease-out group-hover:bg-[#071f2b]/65">
+                  +{photos.length - 5}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
       <Dialog
         open={selected !== null}
@@ -111,6 +127,7 @@ export function PhotoGallery({
                         photo={photo}
                         index={i}
                         total={photos.length}
+                        fallbackAlt={`${t("title")} ${i + 1} / ${photos.length}`}
                         src={src}
                       />
                     )}
@@ -118,12 +135,14 @@ export function PhotoGallery({
                 ))}
               </CarouselContent>
               <CarouselPrevious
+                size="icon"
                 aria-label={t("previous")}
-                className="left-4 hidden sm:inline-flex"
+                className="left-4 hidden size-11 sm:inline-flex"
               />
               <CarouselNext
+                size="icon"
                 aria-label={t("next")}
-                className="right-4 hidden sm:inline-flex"
+                className="right-4 hidden size-11 sm:inline-flex"
               />
               {photos.length > 1 && (
                 <p className="mt-4 flex shrink-0 items-center justify-center gap-2 px-4 text-sm text-muted-foreground sm:hidden">
@@ -145,11 +164,13 @@ function PhotoSlide({
   photo,
   index,
   total,
+  fallbackAlt,
   src,
 }: {
   photo: PhotoDraft;
   index: number;
   total: number;
+  fallbackAlt: string;
   src: (id: string, size: string, format: string) => string;
 }) {
   return (
@@ -160,17 +181,17 @@ function PhotoSlide({
         <img
           loading="lazy"
           src={src(photo.id, "large", "jpeg")}
-          alt={photo.caption}
+          alt={photo.caption || fallbackAlt}
           className="block h-full w-full object-contain"
         />
       </picture>
-      <figcaption className="px-4 text-center whitespace-pre-wrap">
+      <figcaption className="mx-auto max-w-[65ch] px-4 text-center text-sm whitespace-pre-wrap">
         {photo.caption && (
-          <span className="block max-h-[20dvh] overflow-y-auto wrap-anywhere">
+          <span className="block max-h-[20dvh] overflow-y-auto text-pretty text-foreground wrap-anywhere">
             {photo.caption}
           </span>
         )}
-        <span className="block">
+        <span className="mt-1 block text-xs font-medium text-muted-foreground tabular-nums">
           {index + 1} / {total}
         </span>
       </figcaption>

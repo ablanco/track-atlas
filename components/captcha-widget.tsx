@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AltchaWidgetElement } from "altcha";
 import type {} from "altcha/types/react";
+import { Alert } from "@/components/ui/alert";
 
 const subscribe = () => () => {};
 const clientReady = () => true;
@@ -62,23 +63,15 @@ export function CaptchaWidget({
             serverVerificationFields: false,
             serverVerificationTimeZone: false,
           })}
-          style={{
-            "--altcha-color-base": "var(--card)",
-            "--altcha-color-base-content": "var(--foreground)",
-            "--altcha-color-primary": "var(--primary)",
-            "--altcha-color-primary-content": "var(--primary-foreground)",
-            "--altcha-color-neutral": "var(--border)",
-            "--altcha-color-neutral-content": "var(--foreground)",
-          }}
         />
       )}
       {failed && (
-        <p role="alert" className="mt-2 text-sm">
+        <Alert role="alert" variant="destructive" className="mt-2">
           {unavailable}
-        </p>
+        </Alert>
       )}
       <noscript>
-        <p className="mt-2 text-sm">{unavailable}</p>
+        <p className="mt-2 text-sm text-destructive">{unavailable}</p>
       </noscript>
     </div>
   );

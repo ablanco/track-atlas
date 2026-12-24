@@ -7,6 +7,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
@@ -32,7 +34,7 @@ export function DigestPreferences() {
   const [attempt, setAttempt] = useState(0);
   const read = useRef<AbortController | null>(null);
   const write = useRef<AbortController | null>(null);
-  const alert = useRef<HTMLParagraphElement>(null);
+  const alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (error) alert.current?.focus({ preventScroll: true });
   }, [error]);
@@ -147,10 +149,12 @@ export function DigestPreferences() {
   }
   return (
     <section className="border-b border-border py-7">
-      <h2 id={`${id}-title`} className="text-xl font-semibold">
+      <h2 id={`${id}-title`} className="text-xl font-semibold tracking-tight">
         {t("title")}
       </h2>
-      <p className="mt-2 text-sm text-muted-foreground">{t("description")}</p>
+      <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
+        {t("description")}
+      </p>
       <form
         aria-labelledby={`${id}-title`}
         aria-busy={pending}
@@ -161,22 +165,20 @@ export function DigestPreferences() {
         className="mt-5 space-y-5"
       >
         {error && (
-          <p
-            ref={alert}
-            role="alert"
-            tabIndex={-1}
-            className="text-sm text-destructive"
-          >
+          <Alert ref={alert} role="alert" tabIndex={-1} variant="destructive">
             {t(error)}
             {error === "unauthorized" && (
               <>
                 {" "}
-                <Link href="/" className="underline underline-offset-4">
+                <Link
+                  href="/"
+                  className="underline underline-offset-4 transition-colors hover:text-destructive/80"
+                >
                   {t("home")}
                 </Link>
               </>
             )}
-          </p>
+          </Alert>
         )}
         {data ? (
           <>
@@ -228,9 +230,9 @@ export function DigestPreferences() {
               </Button>
             </fieldset>
             {saved && (
-              <p role="status" className="text-sm text-success">
+              <Alert role="status" variant="success">
                 {t("saved")}
-              </p>
+              </Alert>
             )}
           </>
         ) : error ? (
@@ -238,6 +240,7 @@ export function DigestPreferences() {
             <Button
               type="button"
               variant="outline"
+              className="min-h-11"
               onClick={() => {
                 setError(null);
                 setAttempt((value) => value + 1);
@@ -247,9 +250,18 @@ export function DigestPreferences() {
             </Button>
           )
         ) : (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("loading")}
-          </p>
+          <div role="status" aria-live="polite" className="space-y-5">
+            <span className="sr-only">{t("loading")}</span>
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-6 w-11 rounded-full" />
+              <Skeleton className="h-5 w-48" />
+            </div>
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-11 w-full" />
+            </div>
+            <Skeleton className="h-11 w-32" />
+          </div>
         )}
       </form>
     </section>

@@ -2,6 +2,7 @@ import { localizedAlternates } from "@/i18n/locales";
 import { legalDocuments } from "@/legal/documents";
 import { Suspense } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -42,10 +43,12 @@ async function GuestForm({ searchParams }: { searchParams: SignupQuery }) {
   if (user)
     return (
       <div className="mt-7 space-y-4">
-        <p role="status">{t("alreadySignedIn")}</p>
+        <p role="status" className="max-w-[65ch] text-pretty leading-relaxed">
+          {t("alreadySignedIn")}
+        </p>
         <Link
           href="/"
-          className="font-semibold text-foreground underline underline-offset-4"
+          className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
         >
           {t("goHome")}
         </Link>
@@ -103,15 +106,36 @@ export default async function SignupPage({
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-lg flex-1 px-5 py-12 sm:px-8 sm:py-16"
+      className="mx-auto w-full max-w-lg flex-1 px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-20"
     >
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-      <p className="mt-3 text-sm text-muted-foreground">{t("required")}</p>
+      <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        {t("title")}
+      </h1>
+      <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
+        {t("required")}
+      </p>
       <Suspense
         fallback={
-          <p role="status" className="mt-7 text-sm text-muted-foreground">
-            {t("loading")}
-          </p>
+          <div role="status" className="mt-7 space-y-5">
+            <span className="sr-only">{t("loading")}</span>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+            </div>
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+            ))}
+            <Skeleton className="h-11 w-full" />
+          </div>
         }
       >
         <GuestForm searchParams={searchParams} />

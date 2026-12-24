@@ -3,6 +3,7 @@ import { DigestPreferences } from "./digest-preferences";
 import { DiscussionPreferences } from "./discussion-preferences";
 import { Suspense } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
@@ -175,15 +176,38 @@ export default async function SettingsPage() {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-2xl flex-1 px-5 py-12 sm:px-8 sm:py-16"
+      className="mx-auto w-full max-w-2xl flex-1 px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-20"
     >
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-      <p className="mt-3 text-sm text-muted-foreground">{t("description")}</p>
+      <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        {t("title")}
+      </h1>
+      <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
+        {t("description")}
+      </p>
       <Suspense
         fallback={
-          <p role="status" className="mt-7 text-sm text-muted-foreground">
-            {t("loading")}
-          </p>
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-7 divide-y divide-border"
+          >
+            <span className="sr-only">{t("loading")}</span>
+            <div className="space-y-5 py-7">
+              <Skeleton className="h-7 w-40" />
+              <Skeleton className="h-4 w-3/4" />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+              <Skeleton className="h-11 w-full" />
+              <Skeleton className="h-11 w-32" />
+            </div>
+            <div className="space-y-4 py-7">
+              <Skeleton className="h-7 w-32" />
+              <Skeleton className="h-11 w-full" />
+              <Skeleton className="h-11 w-36" />
+            </div>
+          </div>
         }
       >
         <AuthenticatedSettings />

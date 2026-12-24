@@ -5,6 +5,7 @@ import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Alert } from "@/components/ui/alert";
 import { useActionState, useEffect, useId, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { resetPasswordFromLink } from "../email-actions";
 import type { ResetLinkActionState } from "@/auth/account-email-action";
 import { AccountAccessButton } from "@/components/account-access-button";
@@ -71,7 +72,11 @@ export function ResetForm({
   const invalid = state.formError === "invalid" || status === "invalid";
   return (
     <>
-      <h1 ref={title} tabIndex={-1} className="text-3xl font-semibold">
+      <h1
+        ref={title}
+        tabIndex={-1}
+        className="text-3xl font-semibold tracking-tight text-balance"
+      >
         {t(
           state.completed
             ? "completedTitle"
@@ -82,7 +87,7 @@ export function ResetForm({
                 : "resetTitle",
         )}
       </h1>
-      <p className="mt-4 text-sm text-muted-foreground">
+      <p className="mt-4 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
         {t(
           state.completed
             ? "completedDescription"
@@ -148,7 +153,14 @@ export function ResetForm({
             {t(pending ? "pending" : "savePassword")}
           </Button>
         </form>
-      ) : null}
+      ) : (
+        <Link
+          href="/"
+          className="mt-6 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
+        >
+          {t("home")}
+        </Link>
+      )}
     </>
   );
 }

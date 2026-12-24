@@ -92,10 +92,12 @@ export function PasswordForm({
   };
   return (
     <section className="border-b border-border py-7">
-      <h2 id={`${id}-title`} className="text-xl font-semibold">
+      <h2 id={`${id}-title`} className="text-xl font-semibold tracking-tight">
         {labels.title}
       </h2>
-      <p className="mt-2 text-sm text-muted-foreground">{labels.description}</p>
+      <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
+        {labels.description}
+      </p>
       <form
         ref={form}
         aria-labelledby={`${id}-title`}
@@ -135,7 +137,10 @@ export function PasswordForm({
             {formError === "unauthorized" && (
               <>
                 {" "}
-                <Link href="/" className="underline underline-offset-4">
+                <Link
+                  href="/"
+                  className="underline underline-offset-4 transition-colors hover:text-destructive/80"
+                >
                   {common.goHome}
                 </Link>
               </>
@@ -171,15 +176,19 @@ export function PasswordForm({
             );
           })}
           <FieldDescription id={`${id}-hint`}>{labels.hint}</FieldDescription>
-          <Button
-            ref={trigger}
-            type="submit"
-            className="min-h-11 disabled:cursor-wait"
-          >
+          <Button ref={trigger} type="submit" className="min-h-11">
             {labels.submit}
           </Button>
         </fieldset>
-        <Alert role="status" className=" empty:hidden">
+        <Alert
+          role="status"
+          variant={
+            state.success && localErrors === null && !open && !pending
+              ? "success"
+              : "default"
+          }
+          className="empty:hidden"
+        >
           {pending
             ? labels.pending
             : state.success && localErrors === null && !open
@@ -207,13 +216,13 @@ export function PasswordForm({
         >
           <DialogTitle
             id={`${id}-confirm-title`}
-            className="pr-10 text-2xl font-semibold tracking-tight"
+            className="pr-10 text-2xl font-semibold tracking-tight text-balance"
           >
             {labels.confirmTitle}
           </DialogTitle>
           <DialogDescription
             id={`${id}-confirm-description`}
-            className="mt-3 text-sm text-muted-foreground"
+            className="mt-3 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground"
           >
             {labels.confirmDescription}
           </DialogDescription>
@@ -224,7 +233,7 @@ export function PasswordForm({
               disabled={pending}
               onClick={dismiss}
               variant="outline"
-              className="min-h-11 disabled:cursor-wait"
+              className="min-h-11"
             >
               {common.cancel}
             </Button>
@@ -237,7 +246,7 @@ export function PasswordForm({
                 snapshot.current = null;
                 startTransition(() => action(submitted));
               }}
-              className="min-h-11 disabled:cursor-wait"
+              className="min-h-11"
             >
               {pending ? labels.pending : labels.submit}
             </Button>

@@ -361,9 +361,14 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
               </Suspense>
             </div>
           </section>
-          <Suspense fallback={<WeatherSkeleton label={t("weather.loading")} />}>
-            <TrackWeather id={id} />
-          </Suspense>
+          {/* Keep modal isolation markers off deferred weather roots. */}
+          <div className="contents">
+            <Suspense
+              fallback={<WeatherSkeleton label={t("weather.loading")} />}
+            >
+              <TrackWeather id={id} />
+            </Suspense>
+          </div>
           <section aria-labelledby={descriptionHeading} className="space-y-3">
             <h2
               id={descriptionHeading}

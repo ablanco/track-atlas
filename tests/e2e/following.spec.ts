@@ -381,7 +381,7 @@ test("details pending and failed follow/unfollow retain the last confirmed state
     page
       .getByRole("main")
       .getByRole("alert")
-      .filter({ hasText: "could not be changed" }),
+      .filter({ hasText: "We couldn’t update following" }),
   ).toBeVisible();
   await expect(follow).toHaveAttribute("aria-pressed", "false");
   failed = false;

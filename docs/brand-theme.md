@@ -42,8 +42,11 @@ Status: approved and implemented.
   orange for interval-average speed, and distinguishable brand-derived chart
   colors in administration. Adjust brightness for dark mode.
 - Recolor the decorative homepage map using navy, green, teal, orange, and
-  off-white, with theme variants that distinguish land, water, contours, and
-  routes.
+  off-white, with theme variants that distinguish land, water, contours, roads,
+  and routes.
+- Tint elevation shadows (`--shadow-*`), modal/drawer backdrops (`--overlay`),
+  and informational surfaces (`--info*`) toward the Deep Navy hue rather than
+  using neutral gray or pure black.
 
 ## Verification
 

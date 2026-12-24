@@ -123,22 +123,33 @@ of every route or every possible pending/error state; unused drawer/rail primiti
 are audited in source. Native operating-system select/file dialogs are outside
 the computed-style browser seam.
 
-`app/globals.css` owns the Track Atlas brand light/dark semantic colors and radius
-scale. Navy, green, teal, orange, off-white, and white anchors feed readable
-light and navy-tinted dark treatments; routine hover surfaces use subtle teal
-tints, while orange highlights remain restrained. Elevation and speed have
-independent green/orange chart tokens, with brand-derived administration series.
-`components/brand-mark.tsx` renders the approved compact SVG artwork inline in
-the header, preserving its geometry with brand-token fills and a theme-aware
-outline; application controls continue to use Phosphor icons. See
-[brand theme](../brand-theme.md) for the agreed color roles. The
-Tailwind dark variant follows `data-theme`, matching the existing provider rather
-than introducing a second class-based theme. `styles/tokens.css` retains spacing,
-typography and content width; `styles/themes.css` supplies the map
-illustration palette and stable recorded-path overlay tokens. Components use semantic colors, including `foreground` for
-body text and `primary` for actions. Global styles include visible keyboard focus
-and reduced-motion handling. `components.json` configures the Base UI Vega preset
-and Phosphor icons; generated icon imports must still follow the per-icon import
+`app/globals.css` owns the Track Atlas brand light/dark semantic colors, radius
+scale, navy-tinted shadow scale (`--shadow-color`, `--shadow-2xs` through
+`--shadow-xl`), and navy-tinted modal/drawer overlay token (`--overlay`). Navy,
+green, teal, orange, off-white, and white anchors feed readable light and
+navy-tinted dark treatments; routine hover surfaces use subtle teal tints, while
+orange highlights remain restrained, and `--info*` tints align to the navy hue.
+Elevation and speed have independent green/orange chart tokens, with
+brand-derived administration series; `components/ui/chart.tsx` scopes dark chart
+tokens to `[data-theme="dark"]`. `components/brand-mark.tsx` renders the
+approved compact SVG artwork inline in the header, preserving its geometry with
+brand-token fills and a theme-aware outline; application controls continue to
+use Phosphor icons. See [brand theme](../brand-theme.md) for the agreed color
+roles. The Tailwind dark variant follows `data-theme`, matching the existing
+provider rather than introducing a second class-based theme. `styles/tokens.css`
+retains spacing, typography, content width, and the semantic z-index scale
+(`--z-base`, `--z-sticky`, `--z-floating`, `--z-sidebar`, `--z-overlay`,
+`--z-popover`, `--z-toast`, `--z-skip`). `styles/themes.css` supplies the map
+illustration palette (including theme-aware road and tertiary/quaternary preview
+track tokens) and stable recorded-path overlay tokens. Components use semantic
+colors, including `foreground` for body text and `primary` for actions. Global
+styles include visible keyboard focus (overridden to `--brand-orange` on the
+dark navy homepage header so light-mode focus remains visible), `scroll-behavior:
+smooth` paired with `data-scroll-behavior="smooth"` on `<html>` (reset to `auto`
+under `prefers-reduced-motion`), GPU-only `transform`/`opacity` and color
+transitions with active press feedback, and globally scoped `altcha-widget`
+token bindings. `components.json` configures the Base UI Vega preset and
+Phosphor icons; generated icon imports must still follow the per-icon import
 convention.
 
 `next-themes` applies `data-theme` to the document and stores the preference under
@@ -153,6 +164,25 @@ hydration but prevents remounting it on client navigation. Preserve and recheck
 this behavior when upgrading the dependency.
 
 Icons use individual Phosphor imports appropriate to Server or Client Components.
+Shared interactive surfaces reuse `components/ui/` primitives — including
+`Drawer`, `Popover`, `Pagination`, `Alert`, `Dialog`, and `Skeleton` — across
+explorer filters, bookmark pickers, lists, following, track details, uploads,
+settings, and administration (keeping native `<select>` in administration per
+`docs/architecture/administration.md`). Active navigation links mark the current
+route with `aria-current="page"` inside `<Suspense>` boundaries so Cache
+Components prerendering remains intact, while keeping resting transparent button
+surfaces on the homepage and signup header. Route and section Suspense fallbacks
+render layout-matching `Skeleton` placeholders with `role="status"` and
+`sr-only` loading labels; deferred Track details sections (`AnalyticsCharts` and
+`TrackWeather`) sit inside `display: contents` wrappers so Base UI overlay
+isolation markers do not mutate streaming roots before hydration. Numeric
+telemetry, counts, dates, coordinates, and admin tables use `tabular-nums`;
+headings use `tracking-tight` and `text-wrap: balance`, and long-form prose caps
+measure around `65ch` with `text-wrap: pretty`. Localized unknown paths under
+`/[locale]/[...rest]` render the branded `app/[locale]/not-found.tsx` view,
+matching the entity-level `not-found.tsx` pages for Tracks, Lists, and user
+collections while unsupported root locale prefixes still return HTTP 404 without
+redirect.
 All password fields use `components/password-input.tsx`: initially masked inputs
 using shadcn `InputGroupInput` with a localized `InputGroupButton` inside an
 inline-end `InputGroupAddon`, using Phosphor Eye/EyeClosed icons. The input group

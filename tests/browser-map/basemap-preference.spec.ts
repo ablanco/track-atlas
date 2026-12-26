@@ -44,6 +44,7 @@ for (const locale of ["en", "es"]) {
         exact: true,
       });
       const displayed = selector.locator('[data-slot="select-value"]');
+      const street = locale === "en" ? "Street" : "Callejero";
       const outdoor = locale === "en" ? "Outdoors" : "Aire libre";
       const dark = locale === "en" ? "Dark" : "Oscuro";
       await expect(displayed).toHaveText(
@@ -65,19 +66,18 @@ for (const locale of ["en", "es"]) {
       await page
         .getByRole("button", { name: "Toggle details", exact: true })
         .click();
-      await expect(selector).toHaveValue(
-        initialTheme === "dark" ? "outdoor" : "dark",
+      await expect(displayed).toHaveText(
+        initialTheme === "dark" ? outdoor : dark,
       );
       await expect(selector).toBeEnabled();
-      await selector.selectOption("street");
+      await selector.click();
+      await page.getByRole("option", { name: street, exact: true }).click();
       await page.getByRole("button", { name: "Dark", exact: true }).click();
-      await expect(selector).toHaveValue("street");
+      await expect(displayed).toHaveText(street);
       await page
         .getByRole("button", { name: "Toggle details", exact: true })
         .click();
-      await expect(displayed).toHaveText(
-        locale === "en" ? "Street" : "Callejero",
-      );
+      await expect(displayed).toHaveText(street);
       await selector.click();
       await page.getByRole("option", { name: dark, exact: true }).click();
       await page.getByRole("button", { name: "Light", exact: true }).click();
@@ -92,7 +92,9 @@ for (const locale of ["en", "es"]) {
       await page
         .getByRole("button", { name: "Toggle details", exact: true })
         .click();
-      await expect(reloaded).toHaveValue("dark");
+      await expect(reloaded.locator('[data-slot="select-value"]')).toHaveText(
+        "Dark",
+      );
       await expect(page.locator('[aria-busy="false"]')).toBeVisible();
       expect(
         await page.evaluate(() => localStorage.getItem("track-atlas-basemap")),

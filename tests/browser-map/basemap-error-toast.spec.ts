@@ -52,17 +52,12 @@ for (const [locale, messages] of Object.entries({ en, es, fr, pt, de, it })) {
           name: messages.Tracks.map.basemap,
           exact: true,
         });
-        const choose = async (value: string, label: string) => {
+        const choose = async (label: string) => {
           await expect(selector).toBeEnabled();
-          if (details) await selector.selectOption(value);
-          else {
-            await selector.click();
-            await page
-              .getByRole("option", { name: label, exact: true })
-              .click();
-          }
+          await selector.click();
+          await page.getByRole("option", { name: label, exact: true }).click();
         };
-        await choose("topographic", messages.Tracks.map.topographic);
+        await choose(messages.Tracks.map.topographic);
         const notification = page.locator('[data-slot="toast"]');
         const message = details
           ? messages.Tracks.map.topographicFailure
@@ -78,8 +73,8 @@ for (const [locale, messages] of Object.entries({ en, es, fr, pt, de, it })) {
         await expect(selector).toBeEnabled();
         await notification.locator('[data-slot="toast-close"]').click();
         await expect(notification).toHaveCount(0);
-        await choose("street", messages.Tracks.map.street);
-        await choose("topographic", messages.Tracks.map.topographic);
+        await choose(messages.Tracks.map.street);
+        await choose(messages.Tracks.map.topographic);
         await expect(notification).toHaveCount(1);
         await expect(notification).toContainText(message);
         expect(errors).toEqual([]);

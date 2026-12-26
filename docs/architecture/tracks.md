@@ -408,7 +408,9 @@ original downloads are unchanged. Mercator clips polar latitudes beyond 85.05°;
 a localized notice explains this without changing the source latitudes.
 
 The **Outdoors** basemap uses an independently authored vector style
-from `tracks/outdoor-style.ts`. A native selector with a screen-reader-only **Basemap** label also
+from `tracks/outdoor-style.ts`. A shared shadcn `Select` control matching the
+explorer basemap switcher—with an accessible **Basemap** label and fullscreen
+portal containment so its options stay visible while `:fullscreen`—also
 offers **Street**, using OpenFreeMap's hosted Liberty style, and **Topographic**, the
 restored OpenTopoMap raster style in `tracks/topographic-style.ts`. Outdoors uses OpenFreeMap's `/planet` TileJSON and fonts, with a distinct `outdoor`
 source ID for error isolation. Its curated layers emphasize wood/grass/water,

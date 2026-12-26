@@ -2927,6 +2927,15 @@ for (const locale of ["en", "es"]) {
   });
 }
 
+async function selectEditorOption(
+  page: Page,
+  trigger: import("@playwright/test").Locator,
+  label: string,
+) {
+  await trigger.click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+}
+
 for (const locale of ["en", "es"] as const) {
   for (const theme of ["light", "dark"] as const) {
     test(`${locale} ${theme} owners edit tracks in place and confirm permanent deletion`, async ({
@@ -2935,6 +2944,7 @@ for (const locale of ["en", "es"] as const) {
       browser,
       baseURL,
     }) => {
+      test.setTimeout(60_000);
       const en = locale === "en";
       const t = (en ? enMessages : esMessages).Tracks;
       if (theme === "dark")
@@ -2995,12 +3005,33 @@ for (const locale of ["en", "es"] as const) {
       await expect(edit).toBeVisible();
       await edit.click();
       const name = page.getByRole("textbox", { name: t.name, exact: true });
+      const cancel = page.getByRole("button", {
+        name: t.edit.cancel,
+        exact: true,
+      });
       await expect(name).toBeFocused();
       await name.fill("Unsaved draft");
-      page.once("dialog", (dialog) => dialog.dismiss());
-      await page
-        .getByRole("button", { name: t.edit.cancel, exact: true })
+      await cancel.click();
+      const discardDialog = page.getByRole("dialog");
+      await expect(discardDialog.getByRole("heading")).toHaveText(
+        t.edit.discard,
+      );
+      await expect(
+        discardDialog.getByRole("button", {
+          name: t.edit.keepEditing,
+          exact: true,
+        }),
+      ).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(discardDialog).toHaveCount(0);
+      await expect(cancel).toBeFocused();
+      await expect(name).toHaveValue("Unsaved draft");
+      await cancel.click();
+      await discardDialog
+        .getByRole("button", { name: t.edit.keepEditing, exact: true })
         .click();
+      await expect(discardDialog).toHaveCount(0);
+      await expect(cancel).toBeFocused();
       await expect(name).toHaveValue("Unsaved draft");
       page.once("dialog", (dialog) => dialog.dismiss());
       await page.getByRole("link", { name: t.back, exact: true }).click();
@@ -3023,14 +3054,24 @@ for (const locale of ["en", "es"] as const) {
       await expect(name).toHaveCount(0);
       await edit.click();
       await expect(name).toHaveValue("Editable ridge");
+      await cancel.click();
+      await expect(discardDialog).toHaveCount(0);
+      await expect(edit).toBeFocused();
+      await edit.click();
+      await expect(name).toHaveValue("Editable ridge");
       await name.fill("Another unsaved draft");
-      page.once("dialog", (dialog) => dialog.accept());
-      await page
-        .getByRole("button", { name: t.edit.cancel, exact: true })
+      await cancel.click();
+      await expect(discardDialog.getByRole("heading")).toHaveText(
+        t.edit.discard,
+      );
+      await discardDialog
+        .getByRole("button", { name: t.edit.discardConfirm, exact: true })
         .click();
+      await expect(discardDialog).toHaveCount(0);
       await expect(
         page.getByRole("heading", { name: "Editable ridge", exact: true }),
       ).toBeVisible();
+      await expect(edit).toBeFocused();
       await edit.click();
       await name.fill("");
       await page
@@ -3041,15 +3082,21 @@ for (const locale of ["en", "es"] as const) {
       await page
         .getByRole("textbox", { name: t.description, exact: true })
         .fill("Updated description\n<script>plain text</script>");
-      await page
-        .getByRole("combobox", { name: t.activity, exact: true })
-        .selectOption("walking");
-      await page
-        .getByRole("combobox", { name: t.difficulty, exact: true })
-        .selectOption("5");
-      await page
-        .getByRole("combobox", { name: t.visibility, exact: true })
-        .selectOption("private");
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.activity, exact: true }),
+        t.activities.walking,
+      );
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.difficulty, exact: true }),
+        "5",
+      );
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.visibility, exact: true }),
+        t.private,
+      );
       await expect(page.getByText(t.edit.privateWarning)).toBeVisible();
       await page
         .getByRole("button", {
@@ -3120,9 +3167,11 @@ for (const locale of ["en", "es"] as const) {
       await expect(edit).toBeFocused();
       await page.unroute(`**/api/tracks/${id}`);
       await edit.click();
-      await page
-        .getByRole("combobox", { name: t.visibility, exact: true })
-        .selectOption("public");
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.visibility, exact: true }),
+        t.public,
+      );
       await expect(page.getByText(t.publicWarning)).toBeVisible();
       await name.fill("Uncommitted name");
       await page.setViewportSize({ width: 390, height: 844 });
@@ -3409,9 +3458,12 @@ for (const locale of ["en", "es"] as const) {
         }),
       ).toHaveCount(0);
       await editorCaptions.first().fill("Discarded caption");
-      page.once("dialog", (dialog) => dialog.accept());
       await page
         .getByRole("button", { name: edits.cancel, exact: true })
+        .click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: edits.discardConfirm, exact: true })
         .click();
       await page
         .getByRole("button", { name: edits.start, exact: true })
@@ -4535,9 +4587,11 @@ for (const locale of ["en", "es"] as const) {
       await page
         .getByRole("textbox", { name: t.name, exact: true })
         .fill("Independent valley");
-      await page
-        .getByRole("combobox", { name: t.visibility, exact: true })
-        .selectOption("private");
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.visibility, exact: true }),
+        t.private,
+      );
       await page
         .getByRole("button", { name: t.edit.save, exact: true })
         .click();
@@ -5079,11 +5133,12 @@ for (const locale of ["en", "es"] as const) {
       exact: true,
     });
     await expect(share).toHaveCount(0);
+    const t = (en ? enMessages : esMessages).Tracks;
     await edit.click();
     const visibility = page.getByLabel(en ? "Visibility" : "Visibilidad", {
       exact: true,
     });
-    await visibility.selectOption("public");
+    await selectEditorOption(page, visibility, t.public);
     await expect(share).toHaveCount(0);
     await page
       .getByRole("button", {
@@ -5096,7 +5151,7 @@ for (const locale of ["en", "es"] as const) {
     await page
       .getByLabel(en ? "Name" : "Nombre", { exact: true })
       .fill("Unsaved ridge");
-    await visibility.selectOption("private");
+    await selectEditorOption(page, visibility, t.private);
     await share.click();
     expect(
       await page.evaluate(
@@ -5106,7 +5161,7 @@ for (const locale of ["en", "es"] as const) {
       title: "Analytics fixture",
       url: `${baseURL}/${locale}/tracks/${id}`,
     });
-    await visibility.selectOption("public");
+    await selectEditorOption(page, visibility, t.public);
     await page
       .getByRole("button", {
         name: en ? "Save changes" : "Guardar cambios",
@@ -5124,7 +5179,7 @@ for (const locale of ["en", "es"] as const) {
       url: `${baseURL}/${locale}/tracks/${id}`,
     });
     await edit.click();
-    await visibility.selectOption("private");
+    await selectEditorOption(page, visibility, t.private);
     await page
       .getByRole("button", {
         name: en ? "Save changes" : "Guardar cambios",
@@ -5133,10 +5188,15 @@ for (const locale of ["en", "es"] as const) {
       .click();
     await expect(share).toHaveCount(0);
     await edit.click();
-    await visibility.selectOption("public");
+    await selectEditorOption(page, visibility, t.public);
     await page
       .getByRole("button", { name: en ? "Cancel" : "Cancelar", exact: true })
       .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: t.edit.discardConfirm, exact: true })
+      .click();
+    await expect(edit).toBeVisible();
     await expect(share).toHaveCount(0);
   });
 }

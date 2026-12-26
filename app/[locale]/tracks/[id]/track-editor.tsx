@@ -40,8 +40,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
+  DialogHeader,
   DialogTitle,
   DialogDescription,
   DialogFooter,
@@ -73,6 +81,7 @@ type Editor = {
   showDelete: () => void;
   formId: string;
   editRef: RefCallback<HTMLButtonElement>;
+  cancelRef: RefCallback<HTMLButtonElement>;
 };
 const Context = createContext<Editor | null>(null);
 function useEditor() {
@@ -110,10 +119,14 @@ export function TrackEditor({
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
   const [tagDraft, setTagDraft] = useState("");
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const busy = useRef(false);
   const alert = useRef<HTMLDivElement>(null);
   const focusEdit = useRef(false);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
   const dirty =
     editing &&
     (photos.dirty ||
@@ -121,6 +134,7 @@ export function TrackEditor({
       !!tagDraft.trim());
   const discard = useCallback(() => {
     photos.draft.reset();
+    setDiscardOpen(false);
     setEditing(false);
     setTagDraft("");
     setErrors({});
@@ -220,10 +234,14 @@ export function TrackEditor({
     setTagDraft,
     formId,
     editRef: (button) => {
+      editButtonRef.current = button;
       if (button && focusEdit.current && !button.disabled) {
         button.focus();
         focusEdit.current = false;
       }
+    },
+    cancelRef: (button) => {
+      cancelRef.current = button;
     },
     change: (key, value) => {
       setDraft((old) => ({ ...old, [key]: value }));
@@ -239,10 +257,12 @@ export function TrackEditor({
       setErrors({});
     },
     cancel: () => {
-      if (!dirty || window.confirm(t("edit.discard"))) {
+      if (!dirty) {
         allowNavigation();
         discard();
         focusEdit.current = true;
+      } else {
+        setDiscardOpen(true);
       }
     },
     showDelete: () => {
@@ -278,6 +298,52 @@ export function TrackEditor({
         )}
         {children}
       </div>
+      <Dialog
+        open={discardOpen}
+        onOpenChange={(open) => {
+          if (!pending) setDiscardOpen(open);
+        }}
+      >
+        <DialogContent
+          showCloseButton={!pending}
+          initialFocus={(type) =>
+            type === "touch" ? false : keepEditingRef.current
+          }
+          finalFocus={() => cancelRef.current ?? editButtonRef.current ?? false}
+        >
+          <DialogHeader>
+            <DialogTitle>{t("edit.discard")}</DialogTitle>
+            <DialogDescription>
+              {t("edit.discardDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              ref={keepEditingRef}
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => setDiscardOpen(false)}
+              className="min-h-11"
+            >
+              {t("edit.keepEditing")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={pending}
+              onClick={() => {
+                allowNavigation();
+                focusEdit.current = true;
+                discard();
+              }}
+              className="min-h-11"
+            >
+              {t("edit.discardConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={deleteOpen}
         onOpenChange={(open) => {
@@ -362,6 +428,7 @@ export function TrackEditControls() {
             </TooltipContent>
           </Tooltip>
           <Button
+            ref={(button) => e.cancelRef(button)}
             type="button"
             variant="outline"
             disabled={e.pending}
@@ -469,8 +536,23 @@ export function TrackEditField({ field }: { field: Field }) {
     "aria-describedby": `${id}-hint ${id}-error`,
   };
   const label = t(field);
-  const selectClass =
-    "min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground outline-none transition-colors duration-200 ease-out hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  const selectOptions =
+    field === "activity"
+      ? activityTypes.map((activity) => ({
+          value: activity,
+          label: t(`activities.${activity}`),
+        }))
+      : field === "difficulty"
+        ? ([1, 2, 3, 4, 5] as const).map((level) => ({
+            value: String(level),
+            label: String(level),
+          }))
+        : field === "visibility"
+          ? (["private", "public"] as const).map((visibility) => ({
+              value: visibility,
+              label: t(visibility),
+            }))
+          : [];
   const Wrapper = field === "name" ? "span" : "div";
   return (
     <Wrapper className="block space-y-2 text-base font-normal tracking-normal">
@@ -497,37 +579,35 @@ export function TrackEditField({ field }: { field: Field }) {
       ) : field === "tags" ? (
         <TagsInput id={id} />
       ) : (
-        <select
-          {...props}
-          className={selectClass}
-          value={e.draft[field]}
-          onChange={(event) => {
-            if (field === "difficulty")
-              e.change(field, Number(event.target.value));
+        <Select
+          value={String(e.draft[field])}
+          disabled={e.pending}
+          items={selectOptions}
+          onValueChange={(value) => {
+            if (value == null) return;
+            if (field === "difficulty") e.change(field, Number(value));
             else if (field === "activity")
-              e.change(field, event.target.value as TrackInput["activity"]);
-            else
-              e.change(field, event.target.value as TrackInput["visibility"]);
+              e.change(field, value as TrackInput["activity"]);
+            else e.change(field, value as TrackInput["visibility"]);
           }}
         >
-          {field === "activity"
-            ? activityTypes.map((activity) => (
-                <option key={activity} value={activity}>
-                  {t(`activities.${activity}`)}
-                </option>
-              ))
-            : field === "difficulty"
-              ? [1, 2, 3, 4, 5].map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))
-              : ["private", "public"].map((visibility) => (
-                  <option key={visibility} value={visibility}>
-                    {t(visibility)}
-                  </option>
-                ))}
-        </select>
+          <SelectTrigger
+            id={id}
+            aria-label={label}
+            aria-invalid={!!e.errors[field]}
+            aria-describedby={`${id}-hint ${id}-error`}
+            className="min-h-11 w-full"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="start" alignItemWithTrigger={false}>
+            {selectOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       )}
       <span id={`${id}-hint`} className="block text-sm text-muted-foreground">
         {field === "visibility"

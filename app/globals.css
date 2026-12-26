@@ -319,7 +319,10 @@ altcha-widget .altcha-checkbox-wrap:has(:disabled) label {
   }
 }
 
-/* Reserve the explorer's floating footer control across map overlays and toasts. */
+/* Lock explorer split-view shells to the dynamic viewport height without
+   hiding body overflow (so list error/sign-in fallbacks remain scrollable)
+   and reserve floating footer clearance across map overlays and toasts. */
 body:has([data-explorer-page]:not([style*="display: none"])) {
+  height: 100dvh;
   --explorer-footer-clearance: calc(5.25rem + env(safe-area-inset-bottom));
 }

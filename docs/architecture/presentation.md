@@ -68,6 +68,22 @@ reserve the remaining height for their map and independently scrolling results.
 The homepage adds marketing section links and uses a brand footer with language,
 theme, and GitHub controls.
 
+Viewport-height shells follow dynamic viewport units (`dvh`) so mobile browser
+toolbars do not jump or clip floating controls: `app/[locale]/layout.tsx` omits
+a fixed `h-full` on `<html>` and sizes `<body>` with `min-h-dvh flex flex-col`
+so standard routes fill short viewports while growing naturally on scrollable
+pages. Explorer routes (`/[locale]/tracks`, `/[locale]/users/[id]/tracks`, and
+`/[locale]/lists/[id]`) lock `body` to `height: 100dvh` in `app/globals.css`
+without setting `overflow: hidden` on `body`, allowing the explorer split view
+to bound internal scrolling and keep the floating footer and mobile Map/List
+pill within the dynamic viewport while private-list error/sign-in fallbacks
+remain scrollable. Shared overlays, dialogs, bottom drawers, explorer filter
+drawers, and the track photo lightbox also bound height with `dvh`
+(`min-h-dvh`, `100dvh`, `90dvh`, `85dvh`, `20dvh`). The desktop-only sticky
+administration sidebar (`components/admin/panel.tsx` and
+`components/ui/sidebar.tsx`) intentionally retains `svh` (`calc(100svh - 2rem)`
+/ `min-h-svh`) to avoid sticky-height jitter during vertical page scrolling.
+
 `components/ui/` contains the shadcn/ui Base UI Vega primitives used throughout
 existing pages: buttons, inputs, fields, alerts, avatars, dialogs, dropdown menus,
 and the theme switch. Forms retain React actions and existing server validation;
@@ -77,6 +93,31 @@ CAPTCHA remains the ALTCHA widget, with colors mapped to Vega tokens. Ordinary
 page structure and locale navigation retain semantic HTML. File inputs share a
 semantic-border vertical divider between the native file chooser button and the
 filename, including the avatar and Track upload pickers.
+
+### Avatar shape
+
+Track Atlas uses size-proportional rounded-square (squircle) avatars across
+`components/ui/avatar.tsx` rather than circles. Rounded-square corners align
+avatars with the application's geometric radius scale and visually distinguish
+user identities from circular cartographic map markers, waypoints, and the
+circular `BrandMark` emblem, while keeping the 128×128 Settings upload preview
+consistent with the Track details author portrait.
+
+- `Avatar` applies `rounded-md` (8px) for `sm` (24px: header account menu,
+  Track comments, and Explorer result-row uploaders), `rounded-lg` (10px) for
+  `default` (32px: Following list and Explorer collection headers), and
+  `rounded-xl` (14px) for `lg` (40px) as well as 128×128 portraits on Track
+  details and Settings.
+- `AvatarImage`, `AvatarFallback`, and `Avatar`'s subtle `::after` inner border
+  ring use `rounded-[inherit]` so caller overrides propagate cleanly; the
+  Settings preview keeps `bg-muted object-contain` for full-aspect upload
+  inspection and `rounded-none after:hidden` for empty/unavailable text states.
+- `AvatarGroupCount` mirrors `Avatar`'s size-proportional radii, while
+  `AvatarBadge` remains `rounded-full` as a status dot.
+- Matching avatar `Skeleton` placeholders (`rounded-md` at 24px in Track
+  comments, `rounded-lg` at 32px in Following and Explorer rows) and the small
+  `ExploreEntryHint` button wrapper (`rounded-lg`) follow the same rounded-square
+  geometry. Administration views render no visual avatars.
 
 ### Action cursors
 

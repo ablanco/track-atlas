@@ -181,6 +181,104 @@ for (const locale of ["en", "es"] as const)
     ).toEqual(bytes);
   });
 
+test("avatars render with size-proportional rounded-square corners across header and settings", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await authenticate(context, baseURL);
+  const labels = english.Settings.avatar;
+
+  async function readShape(selector: string) {
+    return page.locator(selector).evaluate((element) => {
+      const style = getComputedStyle(element);
+      const afterStyle = getComputedStyle(element, "::after");
+      const rect = element.getBoundingClientRect();
+      return {
+        width: rect.width,
+        height: rect.height,
+        radius: Number.parseFloat(style.borderTopLeftRadius),
+        afterRadius: Number.parseFloat(afterStyle.borderTopLeftRadius),
+        afterContent: afterStyle.content,
+        afterDisplay: afterStyle.display,
+      };
+    });
+  }
+
+  async function expectRoundedSquare(
+    avatarSelector: string,
+    innerSelector: string,
+    expectedRadiusPx: number,
+  ) {
+    const avatar = await readShape(avatarSelector);
+    const inner = await readShape(innerSelector);
+    expect(avatar.width).toBeGreaterThan(0);
+    expect(avatar.radius).toBeGreaterThan(0);
+    expect(avatar.radius).toBeLessThan(avatar.width / 2);
+    expect(avatar.radius).toBeCloseTo(expectedRadiusPx, 1);
+    expect(avatar.afterRadius).toBeCloseTo(avatar.radius, 1);
+    expect(inner.radius).toBeCloseTo(avatar.radius, 1);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/en/settings");
+  await expect(page.getByText(labels.empty, { exact: true })).toBeVisible();
+
+  // Header fallback avatar (size="sm" -> rounded-md = 8px, not circular)
+  await expect(
+    page.locator('header [data-slot="avatar-fallback"]'),
+  ).toBeVisible();
+  await expectRoundedSquare(
+    'header [data-slot="avatar"]',
+    'header [data-slot="avatar-fallback"]',
+    8,
+  );
+
+  // Settings empty state keeps rounded-none and hides the inner border ring
+  const emptySettings = await readShape('main [data-slot="avatar"]');
+  expect(emptySettings.radius).toBe(0);
+  expect(emptySettings.afterDisplay).toBe("none");
+
+  // Upload an avatar so both header image and 128px settings preview render
+  const bytes = await imageBytes("png");
+  const upload = await context.request.post("/api/files?purpose=avatar", {
+    data: bytes,
+    headers: {
+      origin: new URL(baseURL ?? "").origin,
+      "content-type": "image/png",
+    },
+  });
+  expect(upload.status()).toBe(201);
+
+  await page.reload();
+  await expect(
+    page.getByRole("img", { name: labels.imageAlt, exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('header [data-slot="avatar-image"]')).toBeVisible();
+
+  // Desktop header image avatar (size="sm" -> rounded-md = 8px)
+  await expectRoundedSquare(
+    'header [data-slot="avatar"]',
+    'header [data-slot="avatar-image"]',
+    8,
+  );
+
+  // Settings 128x128 preview avatar (rounded-xl = 14px, matching Track details)
+  await expectRoundedSquare(
+    'main [data-slot="avatar"]',
+    'main [data-slot="avatar-image"]',
+    14,
+  );
+
+  // Mobile header image avatar remains rounded-square inside the rounded-md trigger
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expectRoundedSquare(
+    'header [data-slot="avatar"]',
+    'header [data-slot="avatar-image"]',
+    8,
+  );
+});
+
 const cases = [
   { locale: "en", theme: "light", width: 1280 },
   { locale: "es", theme: "dark", width: 375 },

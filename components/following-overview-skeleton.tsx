@@ -18,7 +18,7 @@ export function FollowingOverviewSkeleton({
             className="flex flex-wrap items-center justify-between gap-3 p-4"
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Skeleton className="size-8 shrink-0 rounded-full" />
+              <Skeleton className="size-8 shrink-0 rounded-lg" />
               <Skeleton className="h-5 w-40" />
             </div>
             <Skeleton className="h-9 w-24" />

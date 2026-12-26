@@ -16,7 +16,7 @@ import Map, {
   type MapRef,
 } from "react-map-gl/maplibre";
 import { useTranslations } from "next-intl";
-import { isBasemap } from "./use-basemap";
+import type { Basemap } from "./use-basemap";
 import { useBasemapLifecycle } from "./use-basemap-lifecycle";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
 import { FlagCheckeredIcon } from "@phosphor-icons/react/dist/csr/FlagCheckered";
@@ -26,6 +26,13 @@ import { ArrowsOutIcon } from "@phosphor-icons/react/dist/csr/ArrowsOut";
 import { ArrowsInIcon } from "@phosphor-icons/react/dist/csr/ArrowsIn";
 import { CrosshairIcon } from "@phosphor-icons/react/dist/csr/Crosshair";
 import { Button } from "./ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
 import { TrackWaypoints } from "./track-waypoints";
 import type { TrackWaypoint } from "@/tracks/geometry";
 import { MapErrorToast } from "./map-error-toast";
@@ -141,27 +148,35 @@ export default function TrackMapRenderer({ id }: { id: string }) {
       onWheel={() => map.current?.getMap().cooperativeGestures.enable()}
     >
       <div className="pointer-events-none absolute top-2 left-2 z-(--z-sticky) flex max-w-[calc(100%-5rem)] flex-col items-start gap-2">
-        <label className="pointer-events-auto max-w-full rounded-lg border border-border/80 bg-popover/95 p-1.5 text-sm shadow-sm backdrop-blur-xs">
-          <span className="sr-only">{t("basemap")}</span>
-          <select
-            className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground outline-none transition-colors duration-200 ease-out hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        <div className="pointer-events-auto max-w-full rounded-lg border border-border/80 bg-popover/95 p-1.5 text-sm text-popover-foreground shadow-sm backdrop-blur-xs">
+          <Select<Basemap>
             value={basemap}
             disabled={!loaded}
-            onChange={(event) => {
-              const next = event.target.value;
-              if (!isBasemap(next)) return;
-              lifecycle.select(next);
+            onValueChange={(value) => {
+              if (value != null) lifecycle.select(value);
             }}
           >
-            <option value="street">{t("street")}</option>
-            <option value="outdoor">{t("outdoor")}</option>
-            <option value="dark">{t("dark")}</option>
-            <option value="topographic">{t("topographic")}</option>
-            {process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN && (
-              <option value="satellite">{t("satellite")}</option>
-            )}
-          </select>
-        </label>
+            <SelectTrigger
+              className="min-h-11 w-full"
+              aria-label={t("basemap")}
+            >
+              <SelectValue>{t(basemap)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent
+              align="start"
+              alignItemWithTrigger={false}
+              container={fullscreen ? container : undefined}
+            >
+              <SelectItem value="street">{t("street")}</SelectItem>
+              <SelectItem value="outdoor">{t("outdoor")}</SelectItem>
+              <SelectItem value="dark">{t("dark")}</SelectItem>
+              <SelectItem value="topographic">{t("topographic")}</SelectItem>
+              {process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN && (
+                <SelectItem value="satellite">{t("satellite")}</SelectItem>
+              )}
+            </SelectContent>
+          </Select>
+        </div>
         {(!loaded || switching) && (
           <p
             role="status"

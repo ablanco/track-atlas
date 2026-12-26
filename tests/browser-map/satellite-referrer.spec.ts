@@ -74,13 +74,8 @@ for (const details of [false, true]) {
       meta.content = "no-referrer";
       document.head.append(meta);
     });
-    if (details) await selector.selectOption("satellite");
-    else {
-      await selector.click();
-      await page
-        .getByRole("option", { name: "Satellite", exact: true })
-        .click();
-    }
+    await selector.click();
+    await page.getByRole("option", { name: "Satellite", exact: true }).click();
     await expect
       .poll(() => requests.filter((r) => r.kind === "tile").length)
       .toBeGreaterThan(0);

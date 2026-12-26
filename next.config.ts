@@ -28,6 +28,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
     agentUpgrade: "security",
+    globalNotFound: true,
   },
   serverExternalPackages: ["geo-tz"],
   cacheComponents: true,

@@ -85,11 +85,38 @@ test("explicit /en overrides Spanish cookie and browser preferences", async () =
   assert.match(await response.text(), /<html[^>]*lang="en"/);
 });
 
-test("unsupported /nl returns 404 without a locale redirect", async () => {
-  const response = await fetch(`${baseUrl}/nl`, { redirect: "manual" });
-  assert.equal(response.status, 404);
-  assert.equal(response.headers.get("location"), null);
-});
+for (const pathname of ["/nl", "/nl/tracks", "/pt-BR"]) {
+  test(`unsupported ${pathname} returns branded 404 without a locale redirect`, async () => {
+    const response = await fetch(`${baseUrl}${pathname}`, {
+      redirect: "manual",
+    });
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("location"), null);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+    const rawHtml = await response.text();
+    assert.doesNotMatch(rawHtml, /id="__next_error__"/);
+    assert.match(rawHtml, /<meta[^>]*name="robots"[^>]*noindex/i);
+    const html = renderedHtml(rawHtml);
+    assert.match(html, /Track Atlas/);
+    assert.match(html, /\b404\b/);
+    assert.match(html, /<a\b[^>]*href="\/en"/);
+    for (const [locale, label] of [
+      ["en", "English"],
+      ["es", "Español"],
+      ["fr", "Français"],
+      ["pt", "Português"],
+      ["de", "Deutsch"],
+      ["it", "Italiano"],
+    ]) {
+      assert.match(
+        html,
+        new RegExp(
+          `<a\\b[^>]*href="/${locale}"[^>]*lang="${locale}"[^>]*>${escapeHtml(label)}</a>`,
+        ),
+      );
+    }
+  });
+}
 
 test("/next.svg remains an unredirected SVG asset", async () => {
   const response = await fetch(`${baseUrl}/next.svg`, { redirect: "manual" });

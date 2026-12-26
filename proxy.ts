@@ -42,13 +42,24 @@ export default async function proxy(request: NextRequest) {
       return response;
     }
   }
-  // Let the locale layout reject unsupported language prefixes with a 404,
-  // rather than redirecting /nl to /en/nl.
+  // Let Next.js serve its standalone global 404 route directly (including when
+  // loopback host normalization re-enters proxy on --hostname 127.0.0.1).
+  if (path === "/_not-found") {
+    const response = NextResponse.next();
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
+  }
+  // Rewrite unsupported language prefixes to the standalone global 404 route
+  // so they return HTTP 404 with branded HTML instead of redirecting /nl to /en/nl.
+  // In Next.js 16.4.6 dev, /_not-found is omitted from appFiles and matches /[locale],
+  // whereas / has no root page.tsx and falls through directly to global-not-found.tsx.
   if (
     /^[a-z]{2}(?:-[a-zA-Z]{2})?$/.test(segment) &&
     !hasLocale(routing.locales, segment)
   ) {
-    const response = NextResponse.next();
+    const notFoundPath =
+      process.env.NODE_ENV === "development" ? "/" : "/_not-found";
+    const response = NextResponse.rewrite(new URL(notFoundPath, request.url));
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   }

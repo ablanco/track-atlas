@@ -375,7 +375,30 @@ for (const locale of ["en", "es"])
         exact: true,
       }),
     ).toBeVisible();
-    await login(page, email, locale, "violet otter brass lantern");
+    await recovery
+      .getByRole("main")
+      .getByRole("button", {
+        name: en ? "Log in" : "Iniciar sesión",
+        exact: true,
+      })
+      .click();
+    const postResetDialog = recovery.getByRole("dialog");
+    await postResetDialog.locator('[name="email"]').fill(email);
+    await postResetDialog
+      .locator('[name="password"]')
+      .fill("violet otter brass lantern");
+    proofs.add(await solveCaptcha(recovery, postResetDialog));
+    await postResetDialog
+      .getByRole("button", {
+        name: en ? "Log in" : "Iniciar sesión",
+        exact: true,
+      })
+      .click();
+    await expect(recovery).toHaveURL(new RegExp(`/${locale}$`));
+    await expect(recovery.getByRole("dialog")).toHaveCount(0);
+    await expect(
+      recovery.getByRole("button", { name: "Ada L.", exact: true }),
+    ).toBeVisible();
     await recovery.goto(link);
     await expect(
       recovery.getByRole("heading", {

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { handleLogin, type LoginDependencies } from "../../auth/login-action";
+import { locales } from "../../i18n/locales";
+import {
+  handleLogin,
+  shouldRedirectHomeAfterLogin,
+  type LoginDependencies,
+} from "../../auth/login-action";
 
 const form = () => {
   const f = new FormData();
@@ -117,5 +122,43 @@ test("credential failure never sets cookie and infrastructure failures are safe"
     );
     assert.equal(result.formError, "unavailable");
     assert.ok(!JSON.stringify(result).includes("private-"));
+  }
+});
+test("post-login homepage redirect matches localized password-reset paths only", () => {
+  for (const locale of locales) {
+    assert.equal(
+      shouldRedirectHomeAfterLogin(`/${locale}/reset-password`),
+      true,
+    );
+    assert.equal(
+      shouldRedirectHomeAfterLogin(`/${locale}/reset-password/`),
+      true,
+    );
+    assert.equal(
+      shouldRedirectHomeAfterLogin(`/${locale}/reset-password?token=abc`),
+      true,
+    );
+    assert.equal(
+      shouldRedirectHomeAfterLogin(`/${locale}/reset-password#main-content`),
+      true,
+    );
+  }
+  for (const input of [
+    null,
+    undefined,
+    "",
+    "/en",
+    "/en/signup",
+    "/en/confirm-email",
+    "/en/tracks?q=reset-password",
+    "/en/tracks/reset-password",
+    "/en/reset-password/extra",
+    "/xx/reset-password",
+    "https://evil.test/en/reset-password",
+    "//evil.test/en/reset-password",
+    "/en/reset-password%2f",
+    `/${"a".repeat(2050)}`,
+  ]) {
+    assert.equal(shouldRedirectHomeAfterLogin(input), false);
   }
 });

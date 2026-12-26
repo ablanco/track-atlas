@@ -1,4 +1,5 @@
 import "server-only";
+import { isSupportedLocale } from "../i18n/locales";
 import { routing } from "../i18n/routing";
 import {
   validateLogin,
@@ -21,6 +22,28 @@ export type LoginDependencies = {
   authenticate(input: LoginInput): Promise<LoginResult>;
   setSession(session: IssuedSession): Promise<void>;
 };
+
+export function shouldRedirectHomeAfterLogin(returnTo: unknown): boolean {
+  if (typeof returnTo !== "string" || returnTo.length > 2048) return false;
+  if (
+    !returnTo.startsWith("/") ||
+    returnTo.startsWith("//") ||
+    /[\\\u0000-\u0020\u007f]|%/i.test(returnTo.split("?")[0])
+  )
+    return false;
+  try {
+    const url = new URL(returnTo, "https://local.invalid");
+    if (url.origin !== "https://local.invalid") return false;
+    const segments = url.pathname.split("/");
+    return (
+      isSupportedLocale(segments[1]) &&
+      segments[2] === "reset-password" &&
+      (segments.length === 3 || (segments.length === 4 && segments[3] === ""))
+    );
+  } catch {
+    return false;
+  }
+}
 
 export async function handleLogin(
   locale: string,

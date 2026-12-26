@@ -1,14 +1,18 @@
 "use server";
 
 import { hasUploadIntent, UPLOAD_INTENT_COOKIE } from "@/auth/upload-intent";
-import { redirect } from "next/navigation";
+import { RedirectType, redirect } from "next/navigation";
 import { safeLegalDestination } from "@/legal/destination";
 import { findSessionUser } from "@/auth/session-store";
 import { cookies } from "next/headers";
 import { refresh } from "next/cache";
 import { getDb } from "@/db";
 import { getCaptchaSecret, verifyAuthCaptcha } from "@/auth/captcha";
-import { handleLogin, type LoginActionState } from "@/auth/login-action";
+import {
+  handleLogin,
+  shouldRedirectHomeAfterLogin,
+  type LoginActionState,
+} from "@/auth/login-action";
 import { loginUser } from "@/auth/login";
 import { handleLogout, type LogoutActionState } from "@/auth/logout-action";
 import { revokeSession, isSessionToken } from "@/auth/session-store";
@@ -54,6 +58,8 @@ export async function login(
         `/${locale}/accept-legal?returnTo=${encodeURIComponent(destination)}`,
       );
     }
+    if (shouldRedirectHomeAfterLogin(form.get("returnTo")))
+      redirect(`/${locale}`, RedirectType.replace);
   }
   return result;
 }

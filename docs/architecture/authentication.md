@@ -97,11 +97,14 @@ row before clearing the cookie; other sessions remain valid. Missing/malformed/
 already-revoked sessions are idempotent success. Database failure reports
 unavailable and preserves the cookie for retry rather than claiming revocation.
 
-Login/logout return structured state, not redirects or client-supplied return URLs.
+Login/logout return structured state, not client-supplied return URLs.
 Next.js cookie mutations rerender the current route in the same response, updating
 the header and current page eligibility. The client retains the URL and explicitly
 restores submitted scroll position after layout changes. On signup, successful
 login shows the authenticated notice on that same route; logout restores the form.
+Logging in from `/[locale]/reset-password` redirects to the localized homepage
+(replacing the reset route in history), unless pending legal acceptance takes
+precedence, in which case legal renewal returns to the localized homepage.
 Login/logout do not add browser-local auth storage or continuous cross-tab sync.
 Logging out on the protected settings route returns to the localized homepage.
 

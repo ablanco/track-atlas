@@ -689,7 +689,10 @@ Map marker glyphs are 24px within 32px circular backgrounds, leaving 4px of
 padding on each side while preserving the 44px activation target. Popup icons
 remain 20px.
 A coincident group uses its category icon only if every waypoint has the same
-category; mixed groups (including known plus generic) use MapPin. Every popup
+category; mixed groups (including known plus generic) use MapPin. Single-waypoint
+popups use the waypoint name (or localized fallback) as the dialog heading without
+repeating it in the body; coincident multi-waypoint popups head with the localized
+waypoint count and list each waypoint's name in source order. Every popup
 entry shows its own icon and localized category text in all six languages,
 alongside its original name/description. Category meaning does not depend on
 color. Coincident segment endpoints retain their localized start/end meanings

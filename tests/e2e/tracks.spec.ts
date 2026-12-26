@@ -6,6 +6,7 @@ import { Pool } from "pg";
 import sharp from "sharp";
 import { readFile } from "node:fs/promises";
 import type { BrowserContext, Page } from "@playwright/test";
+import { createTranslator } from "next-intl";
 import {
   stubBasemap,
   mapCoordinates,
@@ -5249,7 +5250,7 @@ for (const locale of ["en", "es"] as const) {
       await marker.focus();
       await page.keyboard.press("Enter");
       const popup = map.getByRole("dialog", {
-        name: en ? "Waypoints" : "Puntos de interés",
+        name: en ? "2 waypoints" : "2 puntos de interés",
         exact: true,
       });
       await expect(popup).toBeVisible();
@@ -5337,7 +5338,14 @@ for (const locale of ["en", "es"] as const) {
           .click();
       await expect(offPath).toBeInViewport();
       await offPath.click();
-      await expect(popup).toContainText("Off path");
+      const offPathPopup = map.getByRole("dialog", {
+        name: "Off path",
+        exact: true,
+      });
+      await expect(offPathPopup).toBeVisible();
+      await expect(
+        offPathPopup.getByText("Off path", { exact: true }),
+      ).toHaveCount(1);
       await page.keyboard.press("Escape");
       await map
         .getByRole("button", {
@@ -5396,7 +5404,7 @@ test("waypoints wrap at the dateline, paginate without losing coincident entries
   });
   await expect(marker).toBeVisible();
   await marker.click();
-  const popup = map.getByRole("dialog", { name: "Waypoints", exact: true });
+  const popup = map.getByRole("dialog", { name: "51 waypoints", exact: true });
   await expect(popup).toContainText("Point 1");
   await expect(popup).not.toContainText("Point 51");
   await popup.getByRole("button", { name: "Next waypoints" }).click();
@@ -5440,8 +5448,8 @@ test("waypoint location pages keep every marker reachable with bounded rendered 
   await expect(map.locator("[data-waypoint-marker]")).toHaveCount(1);
   await map.locator("[data-waypoint-marker]").click();
   await expect(
-    map.getByRole("dialog", { name: "Waypoints", exact: true }),
-  ).toContainText("Location 101");
+    map.getByRole("dialog", { name: "Location 101", exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await map.getByRole("button", { name: "Previous waypoints" }).click();
   await expect(map.locator("[data-waypoint-marker]")).toHaveCount(100);
@@ -5559,6 +5567,7 @@ for (const locale of locales) {
         await readFile(`messages/${locale}.json`, "utf8"),
       );
       const labels = messages.Tracks.map;
+      const t = createTranslator({ locale, messages, namespace: "Tracks.map" });
       await account(context, baseURL!);
       const bytes = await readFile("tests/fixtures/gpx/poi-categories.gpx");
       const id = await createAnalyticsTrack(context, baseURL!, bytes);
@@ -5584,8 +5593,9 @@ for (const locale of locales) {
       );
       await mixed.focus();
       await page.keyboard.press("Enter");
+      const groupHeading = t("waypointCount", { count: 2 });
       const popup = map.getByRole("dialog", {
-        name: labels.waypoints,
+        name: groupHeading,
         exact: true,
       });
       await expect(popup).toContainText(labels.categories.drinkingWater);
@@ -5650,15 +5660,22 @@ for (const locale of locales) {
         paths.add(icon);
         await marker.focus();
         await page.keyboard.press("Space");
-        await expect(popup).toBeVisible();
-        await expect(popup).toContainText(labels.categories[category]);
-        await expect(popup.locator("img, a, script")).toHaveCount(0);
+        const entryPopup = map.getByRole("dialog", {
+          name: name === "Roof" ? groupHeading : name,
+          exact: true,
+        });
+        await expect(entryPopup).toBeVisible();
+        await expect(entryPopup.getByText(name, { exact: true })).toHaveCount(
+          1,
+        );
+        await expect(entryPopup).toContainText(labels.categories[category]);
+        await expect(entryPopup.locator("img, a, script")).toHaveCount(0);
         if (category === "generic") {
           await expect(marker).toHaveAccessibleName(new RegExp(labels.end));
-          await expect(popup).toContainText(labels.end);
-          await expect(popup).toContainText("<script>plain text</script>");
+          await expect(entryPopup).toContainText(labels.end);
+          await expect(entryPopup).toContainText("<script>plain text</script>");
         }
-        await popup
+        await entryPopup
           .getByRole("button", { name: labels.closeWaypoints })
           .click();
         await expect(marker).toBeFocused();

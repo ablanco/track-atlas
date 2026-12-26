@@ -357,7 +357,6 @@
     },
     "map": {
       "waypoint": "Punto de interés",
-      "waypoints": "Puntos de interés",
       "waypointCount": "{count, plural, one {# punto de interés} other {# puntos de interés}}",
       "closeWaypoints": "Cerrar puntos de interés",
       "waypointPages": "Páginas de puntos de interés",

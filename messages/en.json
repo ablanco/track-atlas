@@ -357,7 +357,6 @@
     },
     "map": {
       "waypoint": "Waypoint",
-      "waypoints": "Waypoints",
       "waypointCount": "{count, plural, one {# waypoint} other {# waypoints}}",
       "closeWaypoints": "Close waypoints",
       "waypointPages": "Waypoint pages",

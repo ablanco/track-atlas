@@ -203,6 +203,8 @@ export function TrackWaypoints({
   const current = selected
     ? visible.find((group) => group.key === selected)
     : undefined;
+  const single =
+    current?.waypoints.length === 1 ? current.waypoints[0] : undefined;
   const close = () => {
     setSelected(null);
     trigger.current?.focus({ preventScroll: true });
@@ -285,9 +287,11 @@ export function TrackWaypoints({
           <div className="flex items-center justify-between gap-2">
             <h3
               id={headingId}
-              className="text-sm font-semibold tracking-tight text-balance"
+              className="min-w-0 text-sm font-semibold tracking-tight text-balance whitespace-pre-wrap wrap-anywhere"
             >
-              {t("waypoints")}
+              {single
+                ? single.name || t("waypoint")
+                : t("waypointCount", { count: current.waypoints.length })}
             </h3>
             <Button
               size="icon"
@@ -306,24 +310,39 @@ export function TrackWaypoints({
               ))}
             </ul>
           )}
-          <ol start={popupPage * popupPageSize + 1} className="space-y-3">
-            {current.waypoints
-              .slice(popupPage * popupPageSize, (popupPage + 1) * popupPageSize)
-              .map((waypoint, index) => (
-                <li key={index} className="whitespace-pre-wrap wrap-anywhere">
-                  <p className="font-semibold">
-                    {waypoint.name || t("waypoint")}
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <WaypointIcon category={waypoint.category} size={20} />
-                    {t(`categories.${waypoint.category}`)}
-                  </p>
-                  {waypoint.description && (
-                    <p className="text-pretty">{waypoint.description}</p>
-                  )}
-                </li>
-              ))}
-          </ol>
+          {single ? (
+            <div className="space-y-1 whitespace-pre-wrap wrap-anywhere">
+              <p className="flex items-center gap-2">
+                <WaypointIcon category={single.category} size={20} />
+                {t(`categories.${single.category}`)}
+              </p>
+              {single.description && (
+                <p className="text-pretty">{single.description}</p>
+              )}
+            </div>
+          ) : (
+            <ol start={popupPage * popupPageSize + 1} className="space-y-3">
+              {current.waypoints
+                .slice(
+                  popupPage * popupPageSize,
+                  (popupPage + 1) * popupPageSize,
+                )
+                .map((waypoint, index) => (
+                  <li key={index} className="whitespace-pre-wrap wrap-anywhere">
+                    <p className="font-semibold">
+                      {waypoint.name || t("waypoint")}
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <WaypointIcon category={waypoint.category} size={20} />
+                      {t(`categories.${waypoint.category}`)}
+                    </p>
+                    {waypoint.description && (
+                      <p className="text-pretty">{waypoint.description}</p>
+                    )}
+                  </li>
+                ))}
+            </ol>
+          )}
           {current.waypoints.length > popupPageSize && (
             <WaypointPages
               page={popupPage}

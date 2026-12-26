@@ -357,7 +357,6 @@
     },
     "map": {
       "waypoint": "Punto di passaggio",
-      "waypoints": "Waypoint",
       "waypointCount": "{count, plural, one {# punto di passaggio} other {# punti di passaggio}}",
       "closeWaypoints": "Chiudi i punti di passaggio",
       "waypointPages": "Pagine dei punti di passaggio",

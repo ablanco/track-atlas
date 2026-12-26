@@ -357,7 +357,6 @@
     },
     "map": {
       "waypoint": "Point de cheminement",
-      "waypoints": "Points de cheminement",
       "waypointCount": "{count, plural, one {# point de passage} other {# points de passage}}",
       "closeWaypoints": "Fermer les waypoints",
       "waypointPages": "Pages de points de cheminement",

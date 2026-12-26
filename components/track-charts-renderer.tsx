@@ -24,7 +24,6 @@ import {
   PaginationButton,
   PaginationEllipsis,
 } from "@/components/ui/pagination";
-import { Button } from "@/components/ui/button";
 import {
   getChartSection,
   type ChartPoint,
@@ -50,7 +49,7 @@ export type TrackChart = {
   downsampledNotice: string;
   previous: string;
   next: string;
-  sectionLabel: string;
+  paginationLabel: string;
   notice: string | null;
   helpLabel: string;
   help: string[];
@@ -231,8 +230,8 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
           </ul>
         </div>
       )}
-      {sections > 1 && chart.key === "speed" && (
-        <Pagination aria-label={t("speedPagination")}>
+      {sections > 1 && (
+        <Pagination aria-label={chart.paginationLabel}>
           <PaginationContent className="flex-wrap justify-center gap-0 sm:gap-1">
             <PaginationItem>
               <PaginationButton
@@ -281,32 +280,6 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
             </PaginationItem>
           </PaginationContent>
         </Pagination>
-      )}
-      {sections > 1 && chart.key !== "speed" && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            disabled={!ready || section === 0}
-            onClick={() => setSection((current) => current - 1)}
-          >
-            {chart.previous}
-          </Button>
-          <p role="status" className="text-sm tabular-nums">
-            {chart.sectionLabel} {number.format(section + 1)} /{" "}
-            {number.format(sections)}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            disabled={!ready || section + 1 === sections}
-            onClick={() => setSection((current) => current + 1)}
-          >
-            {chart.next}
-          </Button>
-        </div>
       )}
       {chart.downsampled && (
         <p className="max-w-prose text-sm text-pretty text-muted-foreground">

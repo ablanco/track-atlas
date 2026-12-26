@@ -2403,20 +2403,27 @@ test("fragmented 100,000-point elevation remains inspectable in bounded sections
   const elevation = page.getByRole("region", {
     name: "Elevation by recorded distance",
   });
-  const nextSection = elevation.getByRole("button", { name: "Next section" });
+  const nav = elevation.getByRole("navigation", {
+    name: "Elevation chart sections",
+    exact: true,
+  });
+  const nextSection = nav.getByRole("button", {
+    name: "Next section",
+    exact: true,
+  });
   await expect(nextSection).toBeVisible();
   // Server-rendered section controls intentionally remain disabled until
   // hydration. Include that readiness in render time, before timing interaction.
   await expect(nextSection).toBeEnabled();
   const renderedMilliseconds = Math.round(performance.now() - started);
+  const current = nav.locator('[aria-current="page"]');
+  await expect(current).toHaveText("1");
   await expect(
-    elevation.getByRole("status").filter({ hasText: "Chart section" }),
-  ).toContainText("1 / 63");
+    nav.getByRole("button", { name: "Go to section 63", exact: true }),
+  ).toHaveText("63");
   const interactionStarted = performance.now();
   await nextSection.click();
-  await expect(
-    elevation.getByRole("status").filter({ hasText: "Chart section" }),
-  ).toContainText("2 / 63");
+  await expect(current).toHaveText("2");
   const interactionMilliseconds = Math.round(
     performance.now() - interactionStarted,
   );

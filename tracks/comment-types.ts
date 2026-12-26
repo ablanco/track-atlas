@@ -1,4 +1,7 @@
 /** Browser-safe discussion contracts. No server imports or private account fields. */
+export const DISCUSSION_LIMITS = Object.freeze({
+  text: 2000,
+});
 export type DiscussionAuthor = {
   name: string | null;
   deactivated: boolean;

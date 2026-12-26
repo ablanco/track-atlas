@@ -1540,5 +1540,19 @@
     "done": "Has desactivado los resúmenes.",
     "invalid": "Este enlace no es válido, ha caducado o ya se ha usado.",
     "settings": "Iniciar sesión en configuración"
+  },
+  "InputCounter": {
+    "characters": {
+      "count": "{count, number} / {max, number} caracteres",
+      "approaching": "{remaining, plural, one {Queda # carácter.} other {Quedan # caracteres.}}",
+      "limit": "Límite de caracteres alcanzado ({max, number}).",
+      "exceeded": "{excess, plural, one {Se supera el límite por # carácter.} other {Se supera el límite por # caracteres.}}"
+    },
+    "tags": {
+      "count": "{count, number} / {max, number} etiquetas",
+      "approaching": "{remaining, plural, one {Queda # etiqueta.} other {Quedan # etiquetas.}}",
+      "limit": "Límite de etiquetas alcanzado ({max, number}).",
+      "exceeded": "{excess, plural, one {Se supera el límite por # etiqueta.} other {Se supera el límite por # etiquetas.}}"
+    }
   }
 }

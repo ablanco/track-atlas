@@ -1540,5 +1540,19 @@
     "done": "Les résumés sont désactivés.",
     "invalid": "Ce lien est invalide, expiré ou déjà utilisé.",
     "settings": "Se connecter aux paramètres"
+  },
+  "InputCounter": {
+    "characters": {
+      "count": "{count, number} / {max, number} caractères",
+      "approaching": "{remaining, plural, one {# caractère restant.} other {# caractères restants.}}",
+      "limit": "Limite de caractères atteinte ({max, number}).",
+      "exceeded": "{excess, plural, one {# caractère au-delà de la limite.} other {# caractères au-delà de la limite.}}"
+    },
+    "tags": {
+      "count": "{count, number} / {max, number} étiquettes",
+      "approaching": "{remaining, plural, one {# étiquette restante.} other {# étiquettes restantes.}}",
+      "limit": "Limite d'étiquettes atteinte ({max, number}).",
+      "exceeded": "{excess, plural, one {# étiquette au-delà de la limite.} other {# étiquettes au-delà de la limite.}}"
+    }
   }
 }

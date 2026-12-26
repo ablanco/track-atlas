@@ -1540,5 +1540,19 @@
     "done": "Übersichten abbestellt.",
     "invalid": "Dieser Link ist ungültig, abgelaufen oder bereits verwendet.",
     "settings": "In den Einstellungen anmelden"
+  },
+  "InputCounter": {
+    "characters": {
+      "count": "{count, number} / {max, number} Zeichen",
+      "approaching": "{remaining, plural, one {Noch # Zeichen übrig.} other {Noch # Zeichen übrig.}}",
+      "limit": "Zeichenlimit erreicht ({max, number}).",
+      "exceeded": "{excess, plural, one {Limit um # Zeichen überschritten.} other {Limit um # Zeichen überschritten.}}"
+    },
+    "tags": {
+      "count": "{count, number} / {max, number} Tags",
+      "approaching": "{remaining, plural, one {Noch # Tag übrig.} other {Noch # Tags übrig.}}",
+      "limit": "Tag-Limit erreicht ({max, number}).",
+      "exceeded": "{excess, plural, one {Limit um # Tag überschritten.} other {Limit um # Tags überschritten.}}"
+    }
   }
 }

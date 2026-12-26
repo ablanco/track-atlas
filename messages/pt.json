@@ -1540,5 +1540,19 @@
     "done": "Resumos desativados.",
     "invalid": "Esta ligação é inválida, expirou ou já foi utilizada.",
     "settings": "Iniciar sessão nas definições"
+  },
+  "InputCounter": {
+    "characters": {
+      "count": "{count, number} / {max, number} caracteres",
+      "approaching": "{remaining, plural, one {# caráter restante.} other {# caracteres restantes.}}",
+      "limit": "Limite de caracteres atingido ({max, number}).",
+      "exceeded": "{excess, plural, one {# caráter acima do limite.} other {# caracteres acima do limite.}}"
+    },
+    "tags": {
+      "count": "{count, number} / {max, number} etiquetas",
+      "approaching": "{remaining, plural, one {# etiqueta restante.} other {# etiquetas restantes.}}",
+      "limit": "Limite de etiquetas atingido ({max, number}).",
+      "exceeded": "{excess, plural, one {# etiqueta acima do limite.} other {# etiquetas acima do limite.}}"
+    }
   }
 }

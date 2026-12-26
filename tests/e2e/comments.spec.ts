@@ -213,12 +213,45 @@ for (const locale of ["en", "es"] as const) {
         name: labels.text,
         exact: true,
       });
+      const fmt = (value: number) =>
+        new Intl.NumberFormat(locale).format(value);
+      const unitChars = locale === "en" ? "characters" : "caracteres";
+      const inputId = await input.getAttribute("id");
+      const commentCounter = section.locator(`[id="${inputId}-counter"]`);
+      const commentLiveRegion = commentCounter.locator(
+        'xpath=following-sibling::span[@aria-live="polite"][1]',
+      );
+      await expect(input).not.toHaveAttribute("maxlength", /.*/);
+      await expect(input).toHaveAttribute(
+        "aria-describedby",
+        new RegExp(`\\b${inputId}-counter\\b`),
+      );
+      await expect(commentCounter).toHaveClass(/\btabular-nums\b/);
+      await expect(commentCounter).not.toHaveAttribute("role", "status");
+      await expect(commentLiveRegion).not.toHaveAttribute("role", "status");
+      await expect(commentCounter).toHaveText(`0 / ${fmt(2000)} ${unitChars}`);
+      await expect(commentLiveRegion).toHaveText("");
       await input.fill(" ");
+      await expect(commentCounter).toHaveText(`0 / ${fmt(2000)} ${unitChars}`);
       await section
         .getByRole("button", { name: labels.submit, exact: true })
         .click();
       await expect(section.getByRole("alert")).toContainText("2000");
+      await input.fill("a".repeat(2001));
+      await expect(commentCounter).toHaveText(
+        `${fmt(2001)} / ${fmt(2000)} ${unitChars}`,
+      );
+      await expect(commentCounter).toHaveAttribute("data-status", "exceeded");
+      await expect(commentLiveRegion).toContainText("1");
       await input.fill(" 💚".repeat(1000) + " ");
+      await expect(commentCounter).toHaveText(
+        `${fmt(1999)} / ${fmt(2000)} ${unitChars}`,
+      );
+      await expect(commentCounter).toHaveAttribute(
+        "data-status",
+        "approaching",
+      );
+      await expect(commentLiveRegion).toContainText("1");
       await section
         .getByRole("button", { name: labels.submit, exact: true })
         .click();
@@ -237,7 +270,16 @@ for (const locale of ["en", "es"] as const) {
         name: labels.replyText,
         exact: true,
       });
+      const replyId = await reply.getAttribute("id");
+      const replyCounter = section.locator(`[id="${replyId}-counter"]`);
+      await expect(reply).toHaveAttribute(
+        "aria-describedby",
+        new RegExp(`\\b${replyId}-counter\\b`),
+      );
+      await expect(replyCounter).toHaveClass(/\btabular-nums\b/);
+      await expect(replyCounter).toHaveText(`0 / ${fmt(2000)} ${unitChars}`);
       await reply.fill("Owner response\nsecond line");
+      await expect(replyCounter).toHaveText(`26 / ${fmt(2000)} ${unitChars}`);
       await section
         .getByRole("button", { name: labels.submit, exact: true })
         .click();

@@ -1540,5 +1540,19 @@
     "done": "Riepiloghi disattivati.",
     "invalid": "Questo link non è valido, è scaduto o è già stato usato.",
     "settings": "Accedi alle impostazioni"
+  },
+  "InputCounter": {
+    "characters": {
+      "count": "{count, number} / {max, number} caratteri",
+      "approaching": "{remaining, plural, one {# carattere rimanente.} other {# caratteri rimanenti.}}",
+      "limit": "Limite di caratteri raggiunto ({max, number}).",
+      "exceeded": "{excess, plural, one {# carattere oltre il limite.} other {# caratteri oltre il limite.}}"
+    },
+    "tags": {
+      "count": "{count, number} / {max, number} tag",
+      "approaching": "{remaining, plural, one {# tag rimanente.} other {# tag rimanenti.}}",
+      "limit": "Limite di tag raggiunto ({max, number}).",
+      "exceeded": "{excess, plural, one {# tag oltre il limite.} other {# tag oltre il limite.}}"
+    }
   }
 }

@@ -24,12 +24,15 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import {
   activityTypes,
+  TRACK_LIMITS,
   tagKey,
   TrackError,
+  trimmedCodePointLength,
   validateTrackEditInput,
   type TrackInput,
   type TrackFieldErrors,
 } from "@/tracks/validation";
+import { InputCounter } from "@/components/input-counter";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -539,12 +542,20 @@ export function TrackEditField({ field }: { field: Field }) {
         return e.saved[field];
     }
   }
+  const counterIds =
+    field === "name" || field === "description"
+      ? `${id}-counter`
+      : field === "tags"
+        ? `${id}-counter ${id}-draft-counter`
+        : "";
   const props = {
     id,
     form: e.formId,
     disabled: e.pending,
     "aria-invalid": !!e.errors[field],
-    "aria-describedby": `${id}-hint ${id}-error`,
+    "aria-describedby": [`${id}-hint`, counterIds, `${id}-error`]
+      .filter(Boolean)
+      .join(" "),
   };
   const label = t(field);
   const selectOptions =
@@ -620,14 +631,48 @@ export function TrackEditField({ field }: { field: Field }) {
           </SelectContent>
         </Select>
       )}
-      <span id={`${id}-hint`} className="block text-sm text-muted-foreground">
-        {field === "visibility"
-          ? t(
-              e.draft.visibility === "public"
-                ? "publicWarning"
-                : "edit.privateWarning",
-            )
-          : t(field === "tags" ? "tagHint" : `${field}Hint`)}
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {field === "visibility"
+            ? t(
+                e.draft.visibility === "public"
+                  ? "publicWarning"
+                  : "edit.privateWarning",
+              )
+            : t(field === "tags" ? "tagHint" : `${field}Hint`)}
+        </span>
+        {field === "name" && (
+          <InputCounter
+            id={`${id}-counter`}
+            count={trimmedCodePointLength(e.draft.name)}
+            max={TRACK_LIMITS.name}
+            unit="characters"
+          />
+        )}
+        {field === "description" && (
+          <InputCounter
+            id={`${id}-counter`}
+            count={trimmedCodePointLength(e.draft.description)}
+            max={TRACK_LIMITS.description}
+            unit="characters"
+          />
+        )}
+        {field === "tags" && (
+          <span className="inline-flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <InputCounter
+              id={`${id}-counter`}
+              count={e.draft.tags.length}
+              max={TRACK_LIMITS.tags}
+              unit="tags"
+            />
+            <InputCounter
+              id={`${id}-draft-counter`}
+              count={trimmedCodePointLength(e.tagDraft)}
+              max={TRACK_LIMITS.tagLength}
+              unit="characters"
+            />
+          </span>
+        )}
       </span>
       <span id={`${id}-error`} className="block text-sm text-destructive">
         {e.errors[field]
@@ -644,7 +689,11 @@ function TagsInput({ id }: { id: string }) {
   const input = useRef<HTMLInputElement>(null);
   function add() {
     const label = e.tagDraft.trim();
-    if (!label || [...label].length > 30 || e.draft.tags.length >= 10) {
+    if (
+      !label ||
+      trimmedCodePointLength(label) > TRACK_LIMITS.tagLength ||
+      e.draft.tags.length >= TRACK_LIMITS.tags
+    ) {
       setError(t("tagInvalid"));
       return;
     }
@@ -666,7 +715,7 @@ function TagsInput({ id }: { id: string }) {
           value={e.tagDraft}
           disabled={e.pending}
           aria-invalid={!!error || !!e.errors.tags}
-          aria-describedby={`${id}-hint ${id}-error ${id}-draft-error`}
+          aria-describedby={`${id}-hint ${id}-counter ${id}-draft-counter ${id}-error ${id}-draft-error`}
           onChange={(event) => {
             e.setTagDraft(event.target.value);
             setError("");

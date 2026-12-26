@@ -75,6 +75,31 @@ page structure and locale navigation retain semantic HTML. File inputs share a
 semantic-border vertical divider between the native file chooser button and the
 filename, including the avatar and Track upload pickers.
 
+### Avatar shape
+
+Track Atlas uses size-proportional rounded-square (squircle) avatars across
+`components/ui/avatar.tsx` rather than circles. Rounded-square corners align
+avatars with the application's geometric radius scale and visually distinguish
+user identities from circular cartographic map markers, waypoints, and the
+circular `BrandMark` emblem, while keeping the 128×128 Settings upload preview
+consistent with the Track details author portrait.
+
+- `Avatar` applies `rounded-md` (8px) for `sm` (24px: header account menu,
+  Track comments, and Explorer result-row uploaders), `rounded-lg` (10px) for
+  `default` (32px: Following list and Explorer collection headers), and
+  `rounded-xl` (14px) for `lg` (40px) as well as 128×128 portraits on Track
+  details and Settings.
+- `AvatarImage`, `AvatarFallback`, and `Avatar`'s subtle `::after` inner border
+  ring use `rounded-[inherit]` so caller overrides propagate cleanly; the
+  Settings preview keeps `bg-muted object-contain` for full-aspect upload
+  inspection and `rounded-none after:hidden` for empty/unavailable text states.
+- `AvatarGroupCount` mirrors `Avatar`'s size-proportional radii, while
+  `AvatarBadge` remains `rounded-full` as a status dot.
+- Matching avatar `Skeleton` placeholders (`rounded-md` at 24px in Track
+  comments, `rounded-lg` at 32px in Following and Explorer rows) and the small
+  `ExploreEntryHint` button wrapper (`rounded-lg`) follow the same rounded-square
+  geometry. Administration views render no visual avatars.
+
 ### Action cursors
 
 `app/globals.css` supplies a base-layer pointer cursor for semantic click targets:

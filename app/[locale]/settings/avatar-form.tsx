@@ -154,7 +154,7 @@ export function AvatarForm({
           key={avatarFileId}
           className={
             avatarFileId && avatarHasVersions && failedImageId !== avatarFileId
-              ? "size-32 max-w-full rounded-md after:rounded-md"
+              ? "size-32 max-w-full rounded-xl"
               : "h-auto w-auto rounded-none after:hidden"
           }
         >
@@ -176,7 +176,7 @@ export function AvatarForm({
                 width={128}
                 height={128}
                 loading="eager"
-                className="rounded-md bg-muted object-contain"
+                className="bg-muted object-contain"
                 onError={() => setFailedImageId(avatarFileId)}
               />
             )}
@@ -264,7 +264,10 @@ export function AvatarForm({
             </Button>
           )}
         </div>
-        <p role="status" className="text-sm text-muted-foreground empty:hidden">
+        <p
+          role="status"
+          className="text-sm text-muted-foreground empty:sr-only"
+        >
           {state.kind === "uploading"
             ? labels.pending
             : state.kind === "removing"

@@ -46,6 +46,8 @@ function parseNumericDraft(raw: string, badInput: boolean): ParsedNumericDraft {
   const number = Number(trimmed);
   if (!Number.isFinite(number) || number > 1e9)
     return { ok: false, error: "numberTooLarge" };
+  if (!/^\d+(?:\.\d+)?$/.test(String(number)))
+    return { ok: false, error: "invalidNumber" };
   return { ok: true, value: trimmed, number };
 }
 
@@ -155,25 +157,56 @@ export function ExploreFilters({
   const [distanceResetCount, setDistanceResetCount] = useState(0);
   const [elevationResetCount, setElevationResetCount] = useState(0);
 
+  // History navigation is always external and must sync inputs to the URL.
+  useEffect(() => {
+    const clearPushed = () => {
+      pushedMinRef.current.clear();
+      pushedMaxRef.current.clear();
+      pushedElevationRef.current.clear();
+    };
+    window.addEventListener("popstate", clearPushed);
+    return () => window.removeEventListener("popstate", clearPushed);
+  }, []);
+
   // Sync only when a field's committed URL value changes externally (slider,
   // Clear filters, history navigation). Unrelated URL updates, scope bounds,
   // and this component's own in-flight pushState commits leave drafts intact.
   useEffect(() => {
-    if (pushedMinRef.current.delete(committedMinDistance)) return;
+    if (pushedMinRef.current.delete(committedMinDistance)) {
+      const currentUrl =
+        new URLSearchParams(window.location.search).get("minDistance") ?? "";
+      if (currentUrl === committedMinDistance) pushedMinRef.current.clear();
+      return;
+    }
+    pushedMinRef.current.clear();
     if (minDistanceRef.current) {
       minDistanceRef.current.value = committedMinDistance;
     }
   }, [committedMinDistance]);
 
   useEffect(() => {
-    if (pushedMaxRef.current.delete(committedMaxDistance)) return;
+    if (pushedMaxRef.current.delete(committedMaxDistance)) {
+      const currentUrl =
+        new URLSearchParams(window.location.search).get("maxDistance") ?? "";
+      if (currentUrl === committedMaxDistance) pushedMaxRef.current.clear();
+      return;
+    }
+    pushedMaxRef.current.clear();
     if (maxDistanceRef.current) {
       maxDistanceRef.current.value = committedMaxDistance;
     }
   }, [committedMaxDistance]);
 
   useEffect(() => {
-    if (pushedElevationRef.current.delete(committedMaxElevation)) return;
+    if (pushedElevationRef.current.delete(committedMaxElevation)) {
+      const currentUrl =
+        new URLSearchParams(window.location.search).get("maxElevationRange") ??
+        "";
+      if (currentUrl === committedMaxElevation)
+        pushedElevationRef.current.clear();
+      return;
+    }
+    pushedElevationRef.current.clear();
     if (maxElevationRef.current) {
       maxElevationRef.current.value = committedMaxElevation;
     }
@@ -297,13 +330,6 @@ export function ExploreFilters({
 
     if (!minChanged && !maxChanged) return;
 
-    if (minChanged && normalizedMin !== committedMinDistance) {
-      pushedMinRef.current.add(normalizedMin);
-    }
-    if (maxChanged && normalizedMax !== committedMaxDistance) {
-      pushedMaxRef.current.add(normalizedMax);
-    }
-
     onChange((next) => {
       if (minParsed.ok) {
         if (minParsed.value === null) next.delete("minDistance");
@@ -315,6 +341,22 @@ export function ExploreFilters({
       }
       next.delete("page");
     });
+
+    const afterParams = new URLSearchParams(window.location.search);
+    if (minChanged) {
+      const afterMin = afterParams.get("minDistance") ?? "";
+      if (afterMin === normalizedMin) {
+        if (afterMin === committedMinDistance) pushedMinRef.current.clear();
+        else pushedMinRef.current.add(afterMin);
+      }
+    }
+    if (maxChanged) {
+      const afterMax = afterParams.get("maxDistance") ?? "";
+      if (afterMax === normalizedMax) {
+        if (afterMax === committedMaxDistance) pushedMaxRef.current.clear();
+        else pushedMaxRef.current.add(afterMax);
+      }
+    }
   }
   function commitElevationInput() {
     const input = maxElevationRef.current;
@@ -333,10 +375,15 @@ export function ExploreFilters({
     setElevationError(null);
     const normalized = parsed.number === null ? "" : String(parsed.number);
     if (normalized === urlElevation) return;
-    if (normalized !== committedMaxElevation) {
-      pushedElevationRef.current.add(normalized);
-    }
     change("maxElevationRange", parsed.value);
+    const afterElevation =
+      new URLSearchParams(window.location.search).get("maxElevationRange") ??
+      "";
+    if (afterElevation === normalized) {
+      if (afterElevation === committedMaxElevation)
+        pushedElevationRef.current.clear();
+      else pushedElevationRef.current.add(afterElevation);
+    }
   }
 
   const minDistanceInvalid = Boolean(activeMinError || activeRangeError);

@@ -1207,6 +1207,14 @@ for (const locale of ["en", "es"] as const) {
     await expect(min).toHaveAccessibleDescription(messages.invalidNumber);
     await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
 
+    // Tiny decimals whose canonical String(number) uses scientific notation ("1e-7")
+    await min.fill("0.0000001");
+    await min.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "true");
+    await expect(min).toHaveAccessibleDescription(messages.invalidNumber);
+    await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
+    await expect(page.getByText(messages.invalidFilters)).toHaveCount(0);
+
     // Upper bound (> 1e9)
     await min.fill("1000000001");
     await min.press("Enter");

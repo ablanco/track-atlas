@@ -195,7 +195,12 @@ leave retryable metadata. No storage credentials are needed to edit or queue
 deletion. Success returns to the owner's collection; failure or dialog dismissal
 preserves the edit draft. Save and Delete cannot run together.
 
-Cancel and outgoing link navigation ask before discarding dirty drafts. Reload
+In-place metadata editing uses the shared shadcn Select component for activity,
+difficulty, and visibility. Cancel on a clean draft exits edit mode immediately;
+Cancel on a dirty draft opens a localized shadcn confirmation Dialog that places
+initial focus on the safe Keep editing action (skipped on touch) and restores
+focus to Cancel on dismissal or to Edit on confirmed discard. Outgoing link
+navigation still asks synchronously before discarding dirty drafts. Reload
 and tab closing use the browser's beforeunload warning where supported; the
 Navigation API guards cancellable history traversal, with a capture-phase
 popstate fallback restoring the current page when traversal cannot be cancelled.

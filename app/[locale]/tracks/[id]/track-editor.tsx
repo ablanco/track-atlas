@@ -80,8 +80,8 @@ type Editor = {
   cancel: () => void;
   showDelete: () => void;
   formId: string;
-  editRef: RefCallback<HTMLButtonElement>;
-  cancelRef: RefCallback<HTMLButtonElement>;
+  bindEditButton: RefCallback<HTMLButtonElement>;
+  bindCancelButton: RefCallback<HTMLButtonElement>;
 };
 const Context = createContext<Editor | null>(null);
 function useEditor() {
@@ -219,6 +219,16 @@ export function TrackEditor({
       setPending(false);
     }
   }
+  const editRefCallback = useCallback((button: HTMLButtonElement | null) => {
+    editButtonRef.current = button;
+    if (button && focusEdit.current && !button.disabled) {
+      button.focus();
+      focusEdit.current = false;
+    }
+  }, []);
+  const cancelRefCallback = useCallback((button: HTMLButtonElement | null) => {
+    cancelRef.current = button;
+  }, []);
   const value: Editor = {
     id,
     photos,
@@ -233,16 +243,8 @@ export function TrackEditor({
     tagDraft,
     setTagDraft,
     formId,
-    editRef: (button) => {
-      editButtonRef.current = button;
-      if (button && focusEdit.current && !button.disabled) {
-        button.focus();
-        focusEdit.current = false;
-      }
-    },
-    cancelRef: (button) => {
-      cancelRef.current = button;
-    },
+    bindEditButton: editRefCallback,
+    bindCancelButton: cancelRefCallback,
     change: (key, value) => {
       setDraft((old) => ({ ...old, [key]: value }));
       setErrors((old) => ({ ...old, [key]: undefined }));
@@ -397,6 +399,15 @@ export function TrackEditor({
 export function TrackEditControls() {
   const e = useEditor();
   const t = useTranslations("Tracks");
+  const { bindCancelButton, bindEditButton } = e;
+  const cancelButtonRef = useCallback(
+    (button: HTMLButtonElement | null) => bindCancelButton(button),
+    [bindCancelButton],
+  );
+  const editButtonRef = useCallback(
+    (button: HTMLButtonElement | null) => bindEditButton(button),
+    [bindEditButton],
+  );
   if (!e.canEdit) return null;
   return (
     <div className="flex flex-col gap-2">
@@ -428,7 +439,7 @@ export function TrackEditControls() {
             </TooltipContent>
           </Tooltip>
           <Button
-            ref={(button) => e.cancelRef(button)}
+            ref={cancelButtonRef}
             type="button"
             variant="outline"
             disabled={e.pending}
@@ -451,7 +462,7 @@ export function TrackEditControls() {
       ) : (
         <Button
           key="edit"
-          ref={(button) => e.editRef(button)}
+          ref={editButtonRef}
           type="button"
           variant="outline"
           disabled={e.pending}

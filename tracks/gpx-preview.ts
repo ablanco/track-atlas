@@ -1,6 +1,6 @@
 import { scanGpx, GPX_LIMITS } from "./gpx-document.cjs";
 import { parserError } from "./gpx-errors";
-import { TrackError } from "./validation";
+import { TRACK_LIMITS, TrackError } from "./validation";
 
 export { GPX_LIMITS };
 
@@ -19,7 +19,7 @@ export function generateTrackTitles(
   const base = Array.from(title);
   return Array.from({ length: trackCount }, (_, index) => {
     const suffix = ` ${index + 1}`;
-    return base.slice(0, 200 - suffix.length).join("") + suffix;
+    return base.slice(0, TRACK_LIMITS.name - suffix.length).join("") + suffix;
   });
 }
 

@@ -22,11 +22,14 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoginModal, type AuthLabels } from "@/components/auth-control";
-import type {
-  TrackCommentsPage,
-  DiscussionPost,
-  CreatedDiscussionPost,
-  DiscussionErrorCode,
+import { InputCounter } from "@/components/input-counter";
+import { trimmedCodePointLength } from "@/tracks/validation";
+import {
+  DISCUSSION_LIMITS,
+  type TrackCommentsPage,
+  type DiscussionPost,
+  type CreatedDiscussionPost,
+  type DiscussionErrorCode,
 } from "@/tracks/comment-types";
 
 function Post({ post, href }: { post: DiscussionPost; href?: string }) {
@@ -463,8 +466,8 @@ function PostForm({
         event.preventDefault();
         if (busy) return;
         setError(null);
-        const length = Array.from(text.trim()).length;
-        if (!length || length > 2000) {
+        const length = trimmedCodePointLength(text);
+        if (!length || length > DISCUSSION_LIMITS.text) {
           setError("invalidText");
           return;
         }
@@ -485,13 +488,21 @@ function PostForm({
         value={text}
         disabled={busy}
         onChange={(event) => setText(event.target.value)}
-        aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
+        aria-describedby={`${id}-hint ${id}-counter${error ? ` ${id}-error` : ""}`}
         aria-invalid={error === "invalidText" || error === "tooLarge"}
         rows={4}
       />
-      <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-        {t("hint")}
-      </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {t("hint")}
+        </p>
+        <InputCounter
+          id={`${id}-counter`}
+          count={trimmedCodePointLength(text)}
+          max={DISCUSSION_LIMITS.text}
+          unit="characters"
+        />
+      </div>
       {error && (
         <Alert
           ref={alert}

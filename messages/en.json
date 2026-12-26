@@ -1540,5 +1540,19 @@
     "done": "Digest emails stopped.",
     "invalid": "This link is invalid, expired or already used.",
     "settings": "Log in to settings"
+  },
+  "InputCounter": {
+    "characters": {
+      "count": "{count, number} / {max, number} characters",
+      "approaching": "{remaining, plural, one {# character remaining.} other {# characters remaining.}}",
+      "limit": "Character limit reached ({max, number}).",
+      "exceeded": "{excess, plural, one {Over the limit by # character.} other {Over the limit by # characters.}}"
+    },
+    "tags": {
+      "count": "{count, number} / {max, number} tags",
+      "approaching": "{remaining, plural, one {# tag remaining.} other {# tags remaining.}}",
+      "limit": "Tag limit reached ({max, number}).",
+      "exceeded": "{excess, plural, one {Over the limit by # tag.} other {Over the limit by # tags.}}"
+    }
   }
 }

@@ -64,7 +64,7 @@ export function WeatherDays({
                   <span className="sr-only">{t("close")}</span>
                 </PopoverClose>
               </div>
-              {day.details}
+              <div>{day.details}</div>
             </PopoverContent>
           </Popover>
         </li>

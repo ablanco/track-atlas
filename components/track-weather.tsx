@@ -139,7 +139,7 @@ export async function TrackWeather({ id }: { id: string }) {
                   </>
                 ),
                 details: (
-                  <ul className="grid min-w-0 gap-3 sm:grid-cols-2">
+                  <ul key={key} className="grid min-w-0 gap-3 sm:grid-cols-2">
                     {periods.map((period) => {
                       const Icon = icons[period.condition];
                       const value = (v: number | null, unit: string) =>

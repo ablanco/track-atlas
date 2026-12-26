@@ -756,7 +756,7 @@ export function TrackExplorer({
                     </div>
                     <Skeleton className="size-8 shrink-0 rounded-md" />
                     <Skeleton className="size-8 shrink-0 rounded-md" />
-                    <Skeleton className="size-8 shrink-0 rounded-full" />
+                    <Skeleton className="size-8 shrink-0 rounded-lg" />
                   </div>
                 ))}
               </div>

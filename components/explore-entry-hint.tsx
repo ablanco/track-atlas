@@ -40,7 +40,7 @@ export function ExploreEntryHint({
             className={
               size === "lg"
                 ? "size-14 shrink-0 rounded-xl bg-muted p-0 text-foreground"
-                : "size-8 shrink-0 rounded-full p-0 max-sm:min-h-11 max-sm:min-w-11"
+                : "size-8 shrink-0 rounded-lg p-0 max-sm:min-h-11 max-sm:min-w-11"
             }
             aria-label={label}
           />

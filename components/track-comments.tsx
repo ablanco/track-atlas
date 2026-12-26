@@ -41,7 +41,7 @@ function Post({ post, href }: { post: DiscussionPost; href?: string }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Avatar className="size-6" aria-hidden="true">
+        <Avatar size="sm" aria-hidden="true">
           {post.author.avatarUrl && !post.author.deactivated && (
             <AvatarImage
               src={post.author.avatarUrl}
@@ -318,7 +318,7 @@ export function TrackComments({
           {[0, 1, 2].map((index) => (
             <div key={index} className="space-y-2" aria-hidden="true">
               <div className="flex items-center gap-2">
-                <Skeleton className="size-6 rounded-full" />
+                <Skeleton className="size-6 rounded-md" />
                 <Skeleton className="h-4 w-28" />
                 <Skeleton className="h-4 w-24" />
               </div>

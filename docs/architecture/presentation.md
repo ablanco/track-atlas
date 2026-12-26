@@ -174,7 +174,8 @@ Components prerendering remains intact, while keeping resting transparent button
 surfaces on the homepage and signup header. Route and section Suspense fallbacks
 render layout-matching `Skeleton` placeholders with `role="status"` and
 `sr-only` loading labels; deferred Track details sections (`AnalyticsCharts` and
-`TrackWeather`) sit inside `display: contents` wrappers so Base UI overlay
+`TrackWeather`) sit inside stable `min-w-0` block wrappers (rather than
+`display: contents`, which drops `space-y-*` margins) so Base UI overlay
 isolation markers do not mutate streaming roots before hydration. Numeric
 telemetry, counts, dates, coordinates, and admin tables use `tabular-nums`;
 headings use `tracking-tight` and `text-wrap: balance`, and long-form prose caps

@@ -348,7 +348,7 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
             </TrackMap>
             <TrackPhotosSection />
             {/* Keep login-modal isolation markers off deferred chart roots. */}
-            <div className="contents">
+            <div className="min-w-0">
               <Suspense
                 fallback={
                   <ChartsSkeleton label={t("analytics.loadingCharts")} />
@@ -359,7 +359,7 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
             </div>
           </section>
           {/* Keep modal isolation markers off deferred weather roots. */}
-          <div className="contents">
+          <div className="min-w-0">
             <Suspense
               fallback={<WeatherSkeleton label={t("weather.loading")} />}
             >

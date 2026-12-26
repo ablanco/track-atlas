@@ -680,7 +680,10 @@
     "showOnMap": "Mostra sulla mappa: {name}",
     "hideOnMap": "Nascondi sulla mappa: {name}",
     "showMap": "Mostra sulla mappa",
-    "hideMap": "Nascondi sulla mappa"
+    "hideMap": "Nascondi sulla mappa",
+    "invalidNumber": "Inserisci un numero maggiore o uguale a 0.",
+    "numberTooLarge": "Inserisci un numero fino a 1.000.000.000.",
+    "invalidDistanceRange": "La distanza minima non può superare la distanza massima."
   },
   "ExploreMap": {
     "title": "Mappa delle tracce dei risultati",

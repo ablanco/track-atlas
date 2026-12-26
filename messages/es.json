@@ -680,7 +680,10 @@
     "showOnMap": "Mostrar en el mapa: {name}",
     "hideOnMap": "Ocultar en el mapa: {name}",
     "showMap": "Mostrar en el mapa",
-    "hideMap": "Ocultar en el mapa"
+    "hideMap": "Ocultar en el mapa",
+    "invalidNumber": "Introduce un número igual o mayor que 0.",
+    "numberTooLarge": "Introduce un número de hasta 1.000.000.000.",
+    "invalidDistanceRange": "La distancia mínima no puede superar la distancia máxima."
   },
   "ExploreMap": {
     "title": "Mapa de recorridos encontrados",

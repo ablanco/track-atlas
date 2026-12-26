@@ -680,7 +680,10 @@
     "showOnMap": "Show on map: {name}",
     "hideOnMap": "Hide on map: {name}",
     "showMap": "Show on map",
-    "hideMap": "Hide on map"
+    "hideMap": "Hide on map",
+    "invalidNumber": "Enter a number of 0 or greater.",
+    "numberTooLarge": "Enter a number up to 1,000,000,000.",
+    "invalidDistanceRange": "Minimum distance cannot exceed maximum distance."
   },
   "ExploreMap": {
     "title": "Result tracks map",

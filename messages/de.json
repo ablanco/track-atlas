@@ -680,7 +680,10 @@
     "showOnMap": "Auf Karte anzeigen: {name}",
     "hideOnMap": "Auf Karte ausblenden: {name}",
     "showMap": "Auf Karte anzeigen",
-    "hideMap": "Auf Karte ausblenden"
+    "hideMap": "Auf Karte ausblenden",
+    "invalidNumber": "Geben Sie eine Zahl größer oder gleich 0 ein.",
+    "numberTooLarge": "Geben Sie eine Zahl bis höchstens 1.000.000.000 ein.",
+    "invalidDistanceRange": "Die Mindestentfernung darf die maximale Entfernung nicht überschreiten."
   },
   "ExploreMap": {
     "title": "Ergebnis-Tracks-Karte",

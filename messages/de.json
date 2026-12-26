@@ -516,9 +516,9 @@
       "loadingCharts": "Diagramme werden geladen…",
       "previousSection": "Vorheriger Abschnitt",
       "nextSection": "Nächster Abschnitt",
+      "elevationPagination": "Abschnitte des Höhendiagramms",
       "speedPagination": "Abschnitte des Geschwindigkeitsdiagramms",
       "goToSection": "Zu Abschnitt {page}",
-      "sectionLabel": "Diagrammbereich",
       "missingValue": "Kein erfasster Wert",
       "sectionUnavailable": "In diesem Diagrammabschnitt sind keine Werte aufgezeichnet. Verwenden Sie die Abschnittssteuerelemente, um den Rest der Aufnahme zu überprüfen.",
       "keyboardHint": "Fokussieren Sie ein Diagramm und verwenden Sie die linke und rechte Pfeiltaste, um aufgezeichnete Werte zu überprüfen. Lücken weisen auf nicht verfügbare Messungen hin; Nummerierte gestrichelte Linien kennzeichnen Segmentbrüche. Lange, fragmentierte Diagramme verfügen über Abschnittssteuerelemente.",
@@ -576,6 +576,9 @@
       "cancel": "Abbrechen",
       "saved": "Track aktualisiert.",
       "discard": "Nicht gespeicherte Änderungen verwerfen?",
+      "discardDescription": "Ihre nicht gespeicherten Änderungen gehen verloren, wenn Sie den Bearbeitungsmodus verlassen.",
+      "keepEditing": "Weiter bearbeiten",
+      "discardConfirm": "Änderungen verwerfen",
       "delete": "Track löschen",
       "deleteTitle": "„{name}“ löschen?",
       "deleteDescription": "Dadurch werden der Track, seine Details, der aufgezeichnete Pfad, die Messungen und die ursprüngliche GPX-Datei dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
@@ -677,7 +680,10 @@
     "showOnMap": "Auf Karte anzeigen: {name}",
     "hideOnMap": "Auf Karte ausblenden: {name}",
     "showMap": "Auf Karte anzeigen",
-    "hideMap": "Auf Karte ausblenden"
+    "hideMap": "Auf Karte ausblenden",
+    "invalidNumber": "Geben Sie eine Zahl größer oder gleich 0 ein.",
+    "numberTooLarge": "Geben Sie eine Zahl bis höchstens 1.000.000.000 ein.",
+    "invalidDistanceRange": "Die Mindestentfernung darf die maximale Entfernung nicht überschreiten."
   },
   "ExploreMap": {
     "title": "Ergebnis-Tracks-Karte",

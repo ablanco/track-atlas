@@ -1051,6 +1051,30 @@ test("interactive map retains the original recorded path and isolates provider f
   expect(await original.body()).toEqual(gpx);
 });
 
+type TrackBasemap = "street" | "outdoor" | "dark" | "topographic";
+
+function basemapLabel(basemap: TrackBasemap, en = true) {
+  return (en ? enMessages : esMessages).Tracks.map[basemap];
+}
+
+async function selectBasemap(
+  page: Page,
+  selector: import("@playwright/test").Locator,
+  label: string,
+) {
+  await selector.click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+}
+
+async function expectBasemap(
+  selector: import("@playwright/test").Locator,
+  label: string,
+) {
+  await expect(selector.locator('[data-slot="select-value"]')).toHaveText(
+    label,
+  );
+}
+
 for (const locale of ["en", "es"] as const) {
   for (const theme of ["light", "dark"] as const) {
     test(`${locale} ${theme} map controls, loop, dateline and theme stability`, async ({
@@ -1133,12 +1157,14 @@ for (const locale of ["en", "es"] as const) {
       );
       // Pin the basemap so this isolates UI theme changes. Automatic basemap
       // switching legitimately restores sources when the map style changes.
-      await map
-        .getByRole("combobox", {
+      await selectBasemap(
+        page,
+        map.getByRole("combobox", {
           name: en ? "Basemap" : "Mapa base",
           exact: true,
-        })
-        .selectOption("outdoor");
+        }),
+        basemapLabel("outdoor", en),
+      );
       await expect(map.locator('[aria-busy="false"]')).toBeVisible();
       const loads = await page.evaluate(() => window.recordedMapLoads);
       await selectTheme(page, theme === "dark" ? "light" : "dark");
@@ -1229,19 +1255,25 @@ for (const locale of ["en", "es"] as const) {
           name: en ? "Basemap" : "Mapa base",
           exact: true,
         });
-        await expect(selector).toHaveValue(
-          theme === "dark" ? "dark" : "outdoor",
+        await expectBasemap(
+          selector,
+          basemapLabel(theme === "dark" ? "dark" : "outdoor", en),
         );
         if (basemap !== "topographic")
           await expect.poll(() => outdoorRequests.length).toBeGreaterThan(0);
         expect(topographicRequests).toHaveLength(0);
+        await selector.click();
         await expect(
-          selector.locator('option:not([value="satellite"])'),
+          page.getByRole("option").filter({
+            hasNotText: (en ? enMessages : esMessages).Tracks.map.satellite,
+          }),
         ).toHaveText(
           en
             ? ["Street", "Outdoors", "Dark", "Topographic"]
             : ["Callejero", "Aire libre", "Oscuro", "Topográfico"],
         );
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("option")).toHaveCount(0);
         await map
           .getByRole("button", {
             name: en ? "Zoom in" : "Ampliar",
@@ -1253,14 +1285,16 @@ for (const locale of ["en", "es"] as const) {
           .first()
           .getAttribute("style");
         const requestsBeforeSwitch = geometryRequests;
-        await selector.selectOption("street");
+        await selectBasemap(page, selector, basemapLabel("street", en));
         await expect(map.locator('[aria-busy="false"]')).toBeVisible();
         await selector.focus();
+        await page.keyboard.press("ArrowDown");
+        await expect(page.getByRole("listbox")).toBeVisible();
         await page.keyboard.press("ArrowDown");
         if (basemap !== "outdoor") await page.keyboard.press("ArrowDown");
         if (basemap === "topographic") await page.keyboard.press("ArrowDown");
         await page.keyboard.press("Enter");
-        await expect(selector).toHaveValue(basemap);
+        await expectBasemap(selector, basemapLabel(basemap, en));
         await expect.poll(() => outdoorRequests.length).toBeGreaterThan(0);
         await expect(map.locator('[aria-busy="false"]')).toBeVisible();
         await expect(map.getByRole("alert")).toHaveCount(0);
@@ -1292,7 +1326,7 @@ for (const locale of ["en", "es"] as const) {
           expect(topographicRequests).toHaveLength(0);
         const loads = await page.evaluate(() => window.recordedMapLoads);
         await selectTheme(page, theme === "dark" ? "light" : "dark");
-        await expect(selector).toHaveValue(basemap);
+        await expectBasemap(selector, basemapLabel(basemap, en));
         expect(await page.evaluate(() => window.recordedMapLoads)).toBe(loads);
         await map
           .getByRole("button", {
@@ -1301,6 +1335,17 @@ for (const locale of ["en", "es"] as const) {
           .click();
         await expect(map.locator(":fullscreen")).toBeVisible();
         await expect(selector).toBeVisible();
+        await selector.click();
+        const fullscreenOption = map
+          .locator(":fullscreen")
+          .getByRole("option", {
+            name: basemapLabel(basemap, en),
+            exact: true,
+          });
+        await expect(fullscreenOption).toBeVisible();
+        await fullscreenOption.click();
+        await expect(page.getByRole("option")).toHaveCount(0);
+        await expect(map.locator(":fullscreen")).toBeVisible();
         await expect(
           map.getByRole("link", { name: provider, exact: true }),
         ).toBeVisible();
@@ -1309,13 +1354,18 @@ for (const locale of ["en", "es"] as const) {
             name: en ? "Exit fullscreen" : "Salir de pantalla completa",
           })
           .click();
-        await selector.selectOption(
-          basemap !== "topographic" ? "topographic" : "outdoor",
+        await selectBasemap(
+          page,
+          selector,
+          basemapLabel(
+            basemap !== "topographic" ? "topographic" : "outdoor",
+            en,
+          ),
         );
         await expect(map.locator('[aria-busy="false"]')).toBeVisible();
         await expect(map.getByRole("alert")).toHaveCount(0);
         expect(await mapCoordinates(page)).toEqual(coordinates);
-        await selector.selectOption("street");
+        await selectBasemap(page, selector, basemapLabel("street", en));
         await expect(map.locator('[aria-busy="false"]')).toBeVisible();
         await expect(
           map.getByRole("link", { name: "OpenFreeMap", exact: true }),
@@ -1369,10 +1419,10 @@ for (const [asset, pattern] of [
       blockedRequests++;
       return route.abort();
     };
-    await selector.selectOption("street");
+    await selectBasemap(page, selector, basemapLabel("street"));
     await expect(map.locator('[aria-busy="false"]')).toBeVisible();
     await page.route(pattern, failTiles);
-    await selector.selectOption(target);
+    await selectBasemap(page, selector, basemapLabel(target));
     await expect.poll(() => blockedRequests).toBeGreaterThan(0);
     if (asset === "font") {
       // The pinned renderer falls back to local glyph rendering on font failure.
@@ -1391,7 +1441,7 @@ for (const [asset, pattern] of [
     await expect(
       page.getByRole("link", { name: "Download GPX" }),
     ).toBeVisible();
-    await selector.selectOption("street");
+    await selectBasemap(page, selector, basemapLabel("street"));
     await expect(map.locator('[aria-busy="false"]')).toBeVisible();
     await expect(map.getByRole("alert")).toHaveCount(0);
     await expect(
@@ -1399,7 +1449,7 @@ for (const [asset, pattern] of [
     ).toBeVisible();
     expect(await mapCoordinates(page)).toEqual(coordinates);
     await page.unroute(pattern, failTiles);
-    await selector.selectOption(target);
+    await selectBasemap(page, selector, basemapLabel(target));
     await expect(map.locator('[aria-busy="false"]')).toBeVisible();
     await expect(map.getByRole("alert")).toHaveCount(0);
     await expect(
@@ -1449,9 +1499,9 @@ for (const basemap of ["outdoor", "topographic"] as const) {
         name: "Basemap",
         exact: true,
       });
-      await selector.selectOption("street");
+      await selectBasemap(page, selector, basemapLabel("street"));
       await expect(map.locator('[aria-busy="false"]')).toBeVisible();
-      await selector.selectOption(basemap);
+      await selectBasemap(page, selector, basemapLabel(basemap));
       await expect.poll(() => requests).toBeGreaterThan(0);
       await page.clock.fastForward(26_000);
       await expect(page.locator('[data-slot="toast"]')).toContainText(
@@ -1460,7 +1510,7 @@ for (const basemap of ["outdoor", "topographic"] as const) {
           : "Topographic tiles could not be loaded",
       );
       await page.locator('[data-slot="toast-close"]').click();
-      await selector.selectOption(recovery);
+      await selectBasemap(page, selector, basemapLabel(recovery));
       release();
       await expect(map.locator('[aria-busy="false"]')).toBeVisible();
       await expect(
@@ -1565,8 +1615,8 @@ test("client navigation releases map resources and restores the correct Track ge
     name: "Basemap",
     exact: true,
   });
-  await expect(selector).toHaveValue("outdoor");
-  await selector.selectOption("street");
+  await expectBasemap(selector, basemapLabel("outdoor"));
+  await selectBasemap(page, selector, basemapLabel("street"));
   await expect(readyMap).toBeVisible();
   const workerCount = await page.evaluate(() => window.activeMapWorkers ?? 0);
   expect(workerCount).toBeGreaterThan(0);
@@ -1583,7 +1633,7 @@ test("client navigation releases map resources and restores the correct Track ge
   ).toBeLessThanOrEqual(workerCount);
   await page.goBack();
   await expect(readyMap).toBeVisible();
-  await expect(selector).toHaveValue("street");
+  await expectBasemap(selector, basemapLabel("street"));
   await selectLanguage(page, "Español");
   await expect(page).toHaveURL(`/es/tracks/${id}`);
   await expect(readyMap).toBeVisible();
@@ -1771,9 +1821,11 @@ test("live hosted basemap integration keeps recording data same-origin", async (
   await expect.poll(() => external.length).toBeGreaterThan(3);
   await expect(map.getByRole("alert")).toHaveCount(0);
   const coordinates = await mapCoordinates(page);
-  await map
-    .getByRole("combobox", { name: "Basemap", exact: true })
-    .selectOption("outdoor");
+  await selectBasemap(
+    page,
+    map.getByRole("combobox", { name: "Basemap", exact: true }),
+    basemapLabel("outdoor"),
+  );
   await expect
     .poll(() => external.filter((url) => /\/planet\/.+\.pbf$/.test(url)).length)
     .toBeGreaterThan(0);
@@ -1787,9 +1839,11 @@ test("live hosted basemap integration keeps recording data same-origin", async (
   expect(await mapCoordinates(page)).toEqual(coordinates);
   await map.screenshot({ path: testInfo.outputPath("live-outdoor.png") });
   expect(external.some((url) => url.includes("opentopomap.org"))).toBe(false);
-  await map
-    .getByRole("combobox", { name: "Basemap", exact: true })
-    .selectOption("topographic");
+  await selectBasemap(
+    page,
+    map.getByRole("combobox", { name: "Basemap", exact: true }),
+    basemapLabel("topographic"),
+  );
   await expect
     .poll(
       () =>
@@ -2239,14 +2293,18 @@ test("100,000 recorded points render bounded charts and responsive keyboard tool
     performance.now() - mapInteractionStarted,
   );
   expect(mapInteractionMilliseconds).toBeLessThan(2000);
-  await map
-    .getByRole("combobox", { name: "Basemap", exact: true })
-    .selectOption("outdoor");
+  await selectBasemap(
+    page,
+    map.getByRole("combobox", { name: "Basemap", exact: true }),
+    basemapLabel("outdoor"),
+  );
   await expect(map.locator('[aria-busy="false"]')).toBeVisible();
   expect(await mapCoordinates(page)).toEqual(coordinates);
-  await map
-    .getByRole("combobox", { name: "Basemap", exact: true })
-    .selectOption("topographic");
+  await selectBasemap(
+    page,
+    map.getByRole("combobox", { name: "Basemap", exact: true }),
+    basemapLabel("topographic"),
+  );
   await expect(map.locator('[aria-busy="false"]')).toBeVisible();
   expect(await mapCoordinates(page)).toEqual(coordinates);
   await expect(map.getByRole("alert")).toHaveCount(0);
@@ -2345,20 +2403,27 @@ test("fragmented 100,000-point elevation remains inspectable in bounded sections
   const elevation = page.getByRole("region", {
     name: "Elevation by recorded distance",
   });
-  const nextSection = elevation.getByRole("button", { name: "Next section" });
+  const nav = elevation.getByRole("navigation", {
+    name: "Elevation chart sections",
+    exact: true,
+  });
+  const nextSection = nav.getByRole("button", {
+    name: "Next section",
+    exact: true,
+  });
   await expect(nextSection).toBeVisible();
   // Server-rendered section controls intentionally remain disabled until
   // hydration. Include that readiness in render time, before timing interaction.
   await expect(nextSection).toBeEnabled();
   const renderedMilliseconds = Math.round(performance.now() - started);
+  const current = nav.locator('[aria-current="page"]');
+  await expect(current).toHaveText("1");
   await expect(
-    elevation.getByRole("status").filter({ hasText: "Chart section" }),
-  ).toContainText("1 / 63");
+    nav.getByRole("button", { name: "Go to section 63", exact: true }),
+  ).toHaveText("63");
   const interactionStarted = performance.now();
   await nextSection.click();
-  await expect(
-    elevation.getByRole("status").filter({ hasText: "Chart section" }),
-  ).toContainText("2 / 63");
+  await expect(current).toHaveText("2");
   const interactionMilliseconds = Math.round(
     performance.now() - interactionStarted,
   );
@@ -2862,6 +2927,15 @@ for (const locale of ["en", "es"]) {
   });
 }
 
+async function selectEditorOption(
+  page: Page,
+  trigger: import("@playwright/test").Locator,
+  label: string,
+) {
+  await trigger.click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+}
+
 for (const locale of ["en", "es"] as const) {
   for (const theme of ["light", "dark"] as const) {
     test(`${locale} ${theme} owners edit tracks in place and confirm permanent deletion`, async ({
@@ -2870,6 +2944,7 @@ for (const locale of ["en", "es"] as const) {
       browser,
       baseURL,
     }) => {
+      test.setTimeout(60_000);
       const en = locale === "en";
       const t = (en ? enMessages : esMessages).Tracks;
       if (theme === "dark")
@@ -2930,12 +3005,33 @@ for (const locale of ["en", "es"] as const) {
       await expect(edit).toBeVisible();
       await edit.click();
       const name = page.getByRole("textbox", { name: t.name, exact: true });
+      const cancel = page.getByRole("button", {
+        name: t.edit.cancel,
+        exact: true,
+      });
       await expect(name).toBeFocused();
       await name.fill("Unsaved draft");
-      page.once("dialog", (dialog) => dialog.dismiss());
-      await page
-        .getByRole("button", { name: t.edit.cancel, exact: true })
+      await cancel.click();
+      const discardDialog = page.getByRole("dialog");
+      await expect(discardDialog.getByRole("heading")).toHaveText(
+        t.edit.discard,
+      );
+      await expect(
+        discardDialog.getByRole("button", {
+          name: t.edit.keepEditing,
+          exact: true,
+        }),
+      ).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(discardDialog).toHaveCount(0);
+      await expect(cancel).toBeFocused();
+      await expect(name).toHaveValue("Unsaved draft");
+      await cancel.click();
+      await discardDialog
+        .getByRole("button", { name: t.edit.keepEditing, exact: true })
         .click();
+      await expect(discardDialog).toHaveCount(0);
+      await expect(cancel).toBeFocused();
       await expect(name).toHaveValue("Unsaved draft");
       page.once("dialog", (dialog) => dialog.dismiss());
       await page.getByRole("link", { name: t.back, exact: true }).click();
@@ -2958,14 +3054,24 @@ for (const locale of ["en", "es"] as const) {
       await expect(name).toHaveCount(0);
       await edit.click();
       await expect(name).toHaveValue("Editable ridge");
+      await cancel.click();
+      await expect(discardDialog).toHaveCount(0);
+      await expect(edit).toBeFocused();
+      await edit.click();
+      await expect(name).toHaveValue("Editable ridge");
       await name.fill("Another unsaved draft");
-      page.once("dialog", (dialog) => dialog.accept());
-      await page
-        .getByRole("button", { name: t.edit.cancel, exact: true })
+      await cancel.click();
+      await expect(discardDialog.getByRole("heading")).toHaveText(
+        t.edit.discard,
+      );
+      await discardDialog
+        .getByRole("button", { name: t.edit.discardConfirm, exact: true })
         .click();
+      await expect(discardDialog).toHaveCount(0);
       await expect(
         page.getByRole("heading", { name: "Editable ridge", exact: true }),
       ).toBeVisible();
+      await expect(edit).toBeFocused();
       await edit.click();
       await name.fill("");
       await page
@@ -2976,15 +3082,21 @@ for (const locale of ["en", "es"] as const) {
       await page
         .getByRole("textbox", { name: t.description, exact: true })
         .fill("Updated description\n<script>plain text</script>");
-      await page
-        .getByRole("combobox", { name: t.activity, exact: true })
-        .selectOption("walking");
-      await page
-        .getByRole("combobox", { name: t.difficulty, exact: true })
-        .selectOption("5");
-      await page
-        .getByRole("combobox", { name: t.visibility, exact: true })
-        .selectOption("private");
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.activity, exact: true }),
+        t.activities.walking,
+      );
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.difficulty, exact: true }),
+        "5",
+      );
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.visibility, exact: true }),
+        t.private,
+      );
       await expect(page.getByText(t.edit.privateWarning)).toBeVisible();
       await page
         .getByRole("button", {
@@ -3055,9 +3167,11 @@ for (const locale of ["en", "es"] as const) {
       await expect(edit).toBeFocused();
       await page.unroute(`**/api/tracks/${id}`);
       await edit.click();
-      await page
-        .getByRole("combobox", { name: t.visibility, exact: true })
-        .selectOption("public");
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.visibility, exact: true }),
+        t.public,
+      );
       await expect(page.getByText(t.publicWarning)).toBeVisible();
       await name.fill("Uncommitted name");
       await page.setViewportSize({ width: 390, height: 844 });
@@ -3344,9 +3458,12 @@ for (const locale of ["en", "es"] as const) {
         }),
       ).toHaveCount(0);
       await editorCaptions.first().fill("Discarded caption");
-      page.once("dialog", (dialog) => dialog.accept());
       await page
         .getByRole("button", { name: edits.cancel, exact: true })
+        .click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: edits.discardConfirm, exact: true })
         .click();
       await page
         .getByRole("button", { name: edits.start, exact: true })
@@ -4470,9 +4587,11 @@ for (const locale of ["en", "es"] as const) {
       await page
         .getByRole("textbox", { name: t.name, exact: true })
         .fill("Independent valley");
-      await page
-        .getByRole("combobox", { name: t.visibility, exact: true })
-        .selectOption("private");
+      await selectEditorOption(
+        page,
+        page.getByRole("combobox", { name: t.visibility, exact: true }),
+        t.private,
+      );
       await page
         .getByRole("button", { name: t.edit.save, exact: true })
         .click();
@@ -5014,11 +5133,12 @@ for (const locale of ["en", "es"] as const) {
       exact: true,
     });
     await expect(share).toHaveCount(0);
+    const t = (en ? enMessages : esMessages).Tracks;
     await edit.click();
     const visibility = page.getByLabel(en ? "Visibility" : "Visibilidad", {
       exact: true,
     });
-    await visibility.selectOption("public");
+    await selectEditorOption(page, visibility, t.public);
     await expect(share).toHaveCount(0);
     await page
       .getByRole("button", {
@@ -5031,7 +5151,7 @@ for (const locale of ["en", "es"] as const) {
     await page
       .getByLabel(en ? "Name" : "Nombre", { exact: true })
       .fill("Unsaved ridge");
-    await visibility.selectOption("private");
+    await selectEditorOption(page, visibility, t.private);
     await share.click();
     expect(
       await page.evaluate(
@@ -5041,7 +5161,7 @@ for (const locale of ["en", "es"] as const) {
       title: "Analytics fixture",
       url: `${baseURL}/${locale}/tracks/${id}`,
     });
-    await visibility.selectOption("public");
+    await selectEditorOption(page, visibility, t.public);
     await page
       .getByRole("button", {
         name: en ? "Save changes" : "Guardar cambios",
@@ -5059,7 +5179,7 @@ for (const locale of ["en", "es"] as const) {
       url: `${baseURL}/${locale}/tracks/${id}`,
     });
     await edit.click();
-    await visibility.selectOption("private");
+    await selectEditorOption(page, visibility, t.private);
     await page
       .getByRole("button", {
         name: en ? "Save changes" : "Guardar cambios",
@@ -5068,10 +5188,15 @@ for (const locale of ["en", "es"] as const) {
       .click();
     await expect(share).toHaveCount(0);
     await edit.click();
-    await visibility.selectOption("public");
+    await selectEditorOption(page, visibility, t.public);
     await page
       .getByRole("button", { name: en ? "Cancel" : "Cancelar", exact: true })
       .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: t.edit.discardConfirm, exact: true })
+      .click();
+    await expect(edit).toBeVisible();
     await expect(share).toHaveCount(0);
   });
 }
@@ -5543,8 +5668,13 @@ for (const locale of locales) {
       const icons = await markerIcons.evaluateAll((nodes) =>
         nodes.map((node) => node.innerHTML),
       );
-      for (const basemap of ["street", "outdoor", "dark", "topographic"]) {
-        await map.getByRole("combobox").selectOption(basemap);
+      for (const basemap of [
+        "street",
+        "outdoor",
+        "dark",
+        "topographic",
+      ] as const) {
+        await selectBasemap(page, map.getByRole("combobox"), labels[basemap]);
         await expect
           .poll(() =>
             markerIcons.evaluateAll((nodes) =>

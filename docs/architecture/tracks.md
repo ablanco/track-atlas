@@ -195,7 +195,12 @@ leave retryable metadata. No storage credentials are needed to edit or queue
 deletion. Success returns to the owner's collection; failure or dialog dismissal
 preserves the edit draft. Save and Delete cannot run together.
 
-Cancel and outgoing link navigation ask before discarding dirty drafts. Reload
+In-place metadata editing uses the shared shadcn Select component for activity,
+difficulty, and visibility. Cancel on a clean draft exits edit mode immediately;
+Cancel on a dirty draft opens a localized shadcn confirmation Dialog that places
+initial focus on the safe Keep editing action (skipped on touch) and restores
+focus to Cancel on dismissal or to Edit on confirmed discard. Outgoing link
+navigation still asks synchronously before discarding dirty drafts. Reload
 and tab closing use the browser's beforeunload warning where supported; the
 Navigation API guards cancellable history traversal, with a capture-phase
 popstate fallback restoring the current page when traversal cannot be cancelled.
@@ -332,16 +337,16 @@ endpoints, extrema separately within each uninterrupted run, and both sides of
 every gap. The target is roughly 1,600 values, but fragmented recordings may
 exceed it. Both charts render at most 1,600 values at once using overlapping,
 keyboard/touch-navigable sections; all full-data metrics and persisted samples
-remain unchanged. Speed sections use the shared shadcn Pagination with native
-buttons: previous/next, first/last and neighboring numbered pages, and ellipses
-for omitted ranges. The current page has `aria-current="page"`; a speed-specific
-navigation label and section-button labels come from all six catalogs.
+remain unchanged. Multi-section elevation and speed charts both use the shared
+shadcn Pagination with native buttons: previous/next, first/last and neighboring
+numbered pages, and ellipses for omitted ranges. The current page has
+`aria-current="page"`; distinct chart-specific accessible `<nav>` labels
+(elevation and speed) and section-button labels come from all six catalogs.
 Controls have visible focus and 44px touch targets,
 wrap on narrow layouts, and remain disabled until hydration. End controls are
 natively disabled at the bounds, and single-section charts omit pagination.
 Selection updates local chart state without changing the URL or scrolling;
-viewing another Track resets the chart state. Elevation retains its existing
-previous/next section controls. Chart payload size still scales with input
+viewing another Track resets the chart state. Chart payload size still scales with input
 fragmentation and speed interval count, bounded by the 100,000-point ingestion limit.
 
 Explicit null separators preserve both endpoint measurements even at a shared
@@ -408,7 +413,9 @@ original downloads are unchanged. Mercator clips polar latitudes beyond 85.05°;
 a localized notice explains this without changing the source latitudes.
 
 The **Outdoors** basemap uses an independently authored vector style
-from `tracks/outdoor-style.ts`. A native selector with a screen-reader-only **Basemap** label also
+from `tracks/outdoor-style.ts`. A shared shadcn `Select` control matching the
+explorer basemap switcher—with an accessible **Basemap** label and fullscreen
+portal containment so its options stay visible while `:fullscreen`—also
 offers **Street**, using OpenFreeMap's hosted Liberty style, and **Topographic**, the
 restored OpenTopoMap raster style in `tracks/topographic-style.ts`. Outdoors uses OpenFreeMap's `/planet` TileJSON and fonts, with a distinct `outdoor`
 source ID for error isolation. Its curated layers emphasize wood/grass/water,

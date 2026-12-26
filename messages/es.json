@@ -516,9 +516,9 @@
       "loadingCharts": "Cargando gráficas…",
       "previousSection": "Sección anterior",
       "nextSection": "Sección siguiente",
+      "elevationPagination": "Secciones de la gráfica de altitud",
       "speedPagination": "Secciones de la gráfica de velocidad",
       "goToSection": "Ir a la sección {page}",
-      "sectionLabel": "Sección de la gráfica",
       "missingValue": "Sin valor registrado",
       "sectionUnavailable": "No hay valores registrados en esta sección de la gráfica. Usa los controles de sección para consultar el resto del registro.",
       "keyboardHint": "Enfoca una gráfica y usa las flechas izquierda y derecha para consultar los valores registrados. Los espacios indican mediciones no disponibles; las líneas discontinuas numeradas identifican los cortes entre segmentos. Las gráficas largas y fragmentadas tienen controles de sección.",
@@ -576,6 +576,9 @@
       "cancel": "Cancelar",
       "saved": "Recorrido actualizado.",
       "discard": "¿Descartar los cambios sin guardar?",
+      "discardDescription": "Se perderán los cambios sin guardar si sales del modo de edición.",
+      "keepEditing": "Seguir editando",
+      "discardConfirm": "Descartar cambios",
       "delete": "Eliminar recorrido",
       "deleteTitle": "¿Eliminar «{name}»?",
       "deleteDescription": "Se eliminarán permanentemente el recorrido, sus detalles, el trazado, las mediciones y el archivo GPX original. Esta acción no se puede deshacer.",
@@ -677,7 +680,10 @@
     "showOnMap": "Mostrar en el mapa: {name}",
     "hideOnMap": "Ocultar en el mapa: {name}",
     "showMap": "Mostrar en el mapa",
-    "hideMap": "Ocultar en el mapa"
+    "hideMap": "Ocultar en el mapa",
+    "invalidNumber": "Introduce un número igual o mayor que 0.",
+    "numberTooLarge": "Introduce un número de hasta 1.000.000.000.",
+    "invalidDistanceRange": "La distancia mínima no puede superar la distancia máxima."
   },
   "ExploreMap": {
     "title": "Mapa de recorridos encontrados",

@@ -516,9 +516,9 @@
       "loadingCharts": "Loading charts…",
       "previousSection": "Previous section",
       "nextSection": "Next section",
+      "elevationPagination": "Elevation chart sections",
       "speedPagination": "Speed chart sections",
       "goToSection": "Go to section {page}",
-      "sectionLabel": "Chart section",
       "missingValue": "No recorded value",
       "sectionUnavailable": "No recorded values in this chart section. Use the section controls to inspect the rest of the recording.",
       "keyboardHint": "Focus a chart and use the left and right arrow keys to inspect recorded values. Gaps indicate unavailable measurements; numbered dashed lines identify segment breaks. Long, fragmented charts have section controls.",
@@ -576,6 +576,9 @@
       "cancel": "Cancel",
       "saved": "Track updated.",
       "discard": "Discard unsaved changes?",
+      "discardDescription": "Your unsaved edits will be lost if you leave edit mode.",
+      "keepEditing": "Keep editing",
+      "discardConfirm": "Discard changes",
       "delete": "Delete track",
       "deleteTitle": "Delete “{name}”?",
       "deleteDescription": "This permanently deletes the track, its details, recorded path, measurements, and original GPX file. This cannot be undone.",
@@ -677,7 +680,10 @@
     "showOnMap": "Show on map: {name}",
     "hideOnMap": "Hide on map: {name}",
     "showMap": "Show on map",
-    "hideMap": "Hide on map"
+    "hideMap": "Hide on map",
+    "invalidNumber": "Enter a number of 0 or greater.",
+    "numberTooLarge": "Enter a number up to 1,000,000,000.",
+    "invalidDistanceRange": "Minimum distance cannot exceed maximum distance."
   },
   "ExploreMap": {
     "title": "Result tracks map",

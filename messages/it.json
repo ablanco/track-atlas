@@ -516,9 +516,9 @@
       "loadingCharts": "Caricamento grafici…",
       "previousSection": "Sezione precedente",
       "nextSection": "Sezione successiva",
+      "elevationPagination": "Sezioni del grafico dell'elevazione",
       "speedPagination": "Sezioni del grafico della velocità",
       "goToSection": "Vai alla sezione {page}",
-      "sectionLabel": "Sezione grafica",
       "missingValue": "Nessun valore registrato",
       "sectionUnavailable": "Nessun valore registrato in questa sezione del grafico. Utilizza i controlli della sezione per esaminare il resto della registrazione.",
       "keyboardHint": "Metti a fuoco un grafico e utilizza i tasti freccia sinistra e destra per controllare i valori registrati. Gli spazi vuoti indicano misurazioni non disponibili; le linee tratteggiate numerate identificano le interruzioni dei segmenti. I grafici lunghi e frammentati hanno controlli di sezione.",
@@ -576,6 +576,9 @@
       "cancel": "Annulla",
       "saved": "Traccia aggiornata.",
       "discard": "Eliminare le modifiche non salvate?",
+      "discardDescription": "Le modifiche non salvate andranno perse se esci dalla modalità di modifica.",
+      "keepEditing": "Continua a modificare",
+      "discardConfirm": "Scarta modifiche",
       "delete": "Elimina traccia",
       "deleteTitle": "Eliminare \"{name}\"?",
       "deleteDescription": "Ciò elimina permanentemente la traccia, i suoi dettagli, il percorso registrato, le misurazioni e il file GPX originale. Questa operazione non può essere annullata.",
@@ -677,7 +680,10 @@
     "showOnMap": "Mostra sulla mappa: {name}",
     "hideOnMap": "Nascondi sulla mappa: {name}",
     "showMap": "Mostra sulla mappa",
-    "hideMap": "Nascondi sulla mappa"
+    "hideMap": "Nascondi sulla mappa",
+    "invalidNumber": "Inserisci un numero maggiore o uguale a 0.",
+    "numberTooLarge": "Inserisci un numero fino a 1.000.000.000.",
+    "invalidDistanceRange": "La distanza minima non può superare la distanza massima."
   },
   "ExploreMap": {
     "title": "Mappa delle tracce dei risultati",

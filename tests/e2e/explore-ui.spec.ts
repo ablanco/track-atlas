@@ -1124,3 +1124,355 @@ test("Back restores saved spatial camera after zooming a drawing-only view", asy
     page.getByLabel("Drawing start", { exact: true }),
   ).toBeInViewport();
 });
+
+for (const locale of ["en", "es"] as const) {
+  test(`${locale} numeric filters validate inline and recover cleanly in desktop popovers and mobile drawer`, async ({
+    page,
+  }) => {
+    const en = locale === "en";
+    const messages = {
+      invalidNumber: en
+        ? "Enter a number of 0 or greater."
+        : "Introduce un número igual o mayor que 0.",
+      numberTooLarge: en
+        ? "Enter a number up to 1,000,000,000."
+        : "Introduce un número de hasta 1.000.000.000.",
+      invalidDistanceRange: en
+        ? "Minimum distance cannot exceed maximum distance."
+        : "La distancia mínima no puede superar la distancia máxima.",
+      invalidFilters: en
+        ? "These filters are invalid. Clear them to try again."
+        : "Estos filtros no son válidos. Bórralos para intentarlo de nuevo.",
+    };
+    await page.route("**/api/tracks/explore?*", (route) =>
+      route.fulfill({
+        json: {
+          tracks: [],
+          total: 4,
+          page: 1,
+          pageCount: 1,
+          scopeCount: 4,
+          bounds: { maxDistanceKm: 50, maxElevationRangeMeters: 500 },
+          collection: null,
+        },
+      }),
+    );
+    await page.setViewportSize({ width: 1189, height: 844 });
+    await page.emulateMedia({ colorScheme: en ? "light" : "dark" });
+    await page.goto(`/${locale}/tracks`);
+    await expect(page.getByRole("searchbox")).toBeEnabled();
+
+    // Desktop Distance popover validation
+    const distanceTrigger = page.getByRole("button", {
+      name: en ? "Distance (km)" : "Distancia (km)",
+      exact: true,
+    });
+    await distanceTrigger.click();
+    const distancePopup = page.getByRole("dialog", {
+      name: en ? "Distance (km)" : "Distancia (km)",
+      exact: true,
+    });
+    const min = distancePopup.getByRole("spinbutton", {
+      name: en ? "Minimum distance (km)" : "Distancia mínima (km)",
+      exact: true,
+    });
+    const max = distancePopup.getByRole("spinbutton", {
+      name: en ? "Maximum distance (km)" : "Distancia máxima (km)",
+      exact: true,
+    });
+
+    // Negative number
+    await min.fill("-5");
+    await min.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "true");
+    await expect(min).toHaveAccessibleDescription(messages.invalidNumber);
+    await expect(distancePopup.getByRole("alert")).toHaveText(
+      messages.invalidNumber,
+    );
+    await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
+    await expect(page.getByText(messages.invalidFilters)).toHaveCount(0);
+
+    // Malformed / non-numeric partial input (badInput)
+    await min.fill("");
+    await min.pressSequentially("1e");
+    await min.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "true");
+    await expect(min).toHaveAccessibleDescription(messages.invalidNumber);
+    await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
+
+    // Scientific notation rejected by explore-query.ts
+    await min.fill("1e5");
+    await min.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "true");
+    await expect(min).toHaveAccessibleDescription(messages.invalidNumber);
+    await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
+
+    // Tiny decimals whose canonical String(number) uses scientific notation ("1e-7")
+    await min.fill("0.0000001");
+    await min.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "true");
+    await expect(min).toHaveAccessibleDescription(messages.invalidNumber);
+    await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
+    await expect(page.getByText(messages.invalidFilters)).toHaveCount(0);
+
+    // Upper bound (> 1e9)
+    await min.fill("1000000001");
+    await min.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "true");
+    await expect(min).toHaveAccessibleDescription(messages.numberTooLarge);
+    await expect(distancePopup.getByRole("alert")).toHaveText(
+      messages.numberTooLarge,
+    );
+    await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
+
+    // Valid arbitrary decimal recovers cleanly
+    await min.fill("1.25");
+    await min.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "false");
+    await expect(distancePopup.getByRole("alert")).toHaveCount(0);
+    await expect(page).toHaveURL(/minDistance=1\.25/);
+
+    // Inverted range (min > max)
+    await max.fill("10");
+    await max.press("Enter");
+    await expect(page).toHaveURL(/minDistance=1\.25&maxDistance=10/);
+    await min.fill("20");
+    await min.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "true");
+    await expect(max).toHaveAttribute("aria-invalid", "true");
+    await expect(min).toHaveAccessibleDescription(
+      messages.invalidDistanceRange,
+    );
+    await expect(max).toHaveAccessibleDescription(
+      messages.invalidDistanceRange,
+    );
+    await expect(distancePopup.getByRole("alert")).toHaveText(
+      messages.invalidDistanceRange,
+    );
+    await expect(page).toHaveURL(/minDistance=1\.25&maxDistance=10/);
+    await expect(page.getByText(messages.invalidFilters)).toHaveCount(0);
+
+    // Fixing sibling bound commits both valid bounds atomically
+    await max.fill("25");
+    await max.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "false");
+    await expect(max).toHaveAttribute("aria-invalid", "false");
+    await expect(distancePopup.getByRole("alert")).toHaveCount(0);
+    await expect(page).toHaveURL(/minDistance=20&maxDistance=25/);
+
+    // Slider drag clears invalid draft and error
+    await min.fill("-5");
+    await min.press("Enter");
+    await expect(min).toHaveAttribute("aria-invalid", "true");
+    const minSlider = distancePopup.getByRole("slider", {
+      name: en ? "Minimum distance (km)" : "Distancia mínima (km)",
+      exact: true,
+    });
+    const thumb = (await minSlider.boundingBox())!;
+    const sliderTrack = (await distancePopup
+      .locator('[data-slot="slider"]')
+      .boundingBox())!;
+    await page.mouse.move(
+      thumb.x + thumb.width / 2,
+      thumb.y + thumb.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      sliderTrack.x + sliderTrack.width * 0.2,
+      sliderTrack.y + sliderTrack.height / 2,
+    );
+    await page.mouse.up();
+    await expect(distancePopup.getByRole("alert")).toHaveCount(0);
+    await expect(min).toHaveAttribute("aria-invalid", "false");
+    await page.keyboard.press("Escape");
+
+    // Desktop Elevation popover validation + Clear filters recovery
+    const elevationTrigger = page.getByRole("button", {
+      name: en ? "Elevation range (m)" : "Rango de elevación (m)",
+      exact: true,
+    });
+    await elevationTrigger.click();
+    const elevationPopup = page.getByRole("dialog", {
+      name: en ? "Elevation range (m)" : "Rango de elevación (m)",
+      exact: true,
+    });
+    const elevation = elevationPopup.getByRole("spinbutton", {
+      name: en
+        ? "Maximum elevation range (m)"
+        : "Rango de elevación máximo (m)",
+      exact: true,
+    });
+    await elevation.fill("-1");
+    await elevation.press("Enter");
+    await expect(elevation).toHaveAttribute("aria-invalid", "true");
+    await expect(elevation).toHaveAccessibleDescription(messages.invalidNumber);
+    await expect(page).not.toHaveURL(/maxElevationRange=/);
+
+    await elevation.fill("1000000001");
+    await elevation.press("Enter");
+    await expect(elevation).toHaveAttribute("aria-invalid", "true");
+    await expect(elevation).toHaveAccessibleDescription(
+      messages.numberTooLarge,
+    );
+    await expect(page).not.toHaveURL(/maxElevationRange=/);
+
+    await elevation.fill("42.5");
+    await elevation.press("Enter");
+    await expect(elevation).toHaveAttribute("aria-invalid", "false");
+    await expect(elevationPopup.getByRole("alert")).toHaveCount(0);
+    await expect(page).toHaveURL(/maxElevationRange=42\.5/);
+
+    // Clear filters resets everything
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("button", {
+        name: en ? "Clear filters" : "Borrar filtros",
+        exact: true,
+      })
+      .first()
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
+
+    // Mobile Filter Drawer validation & recovery
+    await page.setViewportSize({ width: 375, height: 812 });
+    const filtersTrigger = page.getByRole("button", {
+      name: en ? "Filters" : "Filtros",
+      exact: true,
+    });
+    await filtersTrigger.click();
+    const drawer = page.getByRole("dialog", {
+      name: en ? "Filters" : "Filtros",
+      exact: true,
+    });
+    const drawerMin = drawer.getByRole("spinbutton", {
+      name: en ? "Minimum distance (km)" : "Distancia mínima (km)",
+      exact: true,
+    });
+    const drawerMax = drawer.getByRole("spinbutton", {
+      name: en ? "Maximum distance (km)" : "Distancia máxima (km)",
+      exact: true,
+    });
+    const drawerElevation = drawer.getByRole("spinbutton", {
+      name: en
+        ? "Maximum elevation range (m)"
+        : "Rango de elevación máximo (m)",
+      exact: true,
+    });
+
+    await drawerMin.fill("-5");
+    await drawerMin.press("Enter");
+    await expect(drawerMin).toHaveAttribute("aria-invalid", "true");
+    await expect(drawerMin).toHaveAccessibleDescription(messages.invalidNumber);
+    await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
+    await expect(page.getByText(messages.invalidFilters)).toHaveCount(0);
+
+    await drawerMax.fill("10");
+    await drawerMax.press("Enter");
+    await expect(page).toHaveURL(/maxDistance=10/);
+    await drawerMin.fill("20");
+    await drawerMin.press("Enter");
+    await expect(drawerMin).toHaveAttribute("aria-invalid", "true");
+    await expect(drawerMax).toHaveAttribute("aria-invalid", "true");
+    await expect(drawerMin).toHaveAccessibleDescription(
+      messages.invalidDistanceRange,
+    );
+    await drawerMax.fill("25");
+    await drawerMax.press("Enter");
+    await expect(page).toHaveURL(/minDistance=20&maxDistance=25/);
+
+    await drawerElevation.fill("1000000001");
+    await drawerElevation.blur();
+    await expect(drawerElevation).toHaveAttribute("aria-invalid", "true");
+    await expect(drawerElevation).toHaveAccessibleDescription(
+      messages.numberTooLarge,
+    );
+
+    await drawer
+      .getByRole("button", {
+        name: en ? "Clear filters" : "Borrar filtros",
+        exact: true,
+      })
+      .click();
+    await expect(drawer.getByRole("alert")).toHaveCount(0);
+    await expect(drawerMin).toHaveValue("");
+    await expect(drawerMax).toHaveValue("");
+    await expect(drawerElevation).toHaveValue("");
+    await expect(drawerElevation).toHaveAttribute("aria-invalid", "false");
+    await expect(page).toHaveURL(new RegExp(`/${locale}/tracks$`));
+  });
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`desktop filter toolbar shows live horizontal overflow cues in ${theme} theme without wrapping`, async ({
+    page,
+  }) => {
+    await page.route("**/api/tracks/explore?*", (route) =>
+      route.fulfill({
+        json: {
+          tracks: [],
+          total: 2,
+          page: 1,
+          pageCount: 1,
+          scopeCount: 2,
+          bounds: { maxDistanceKm: 20, maxElevationRangeMeters: 500 },
+          collection: {
+            id: "20000000-0000-4000-8000-000000000001",
+            name: "Owner",
+            avatarUrl: null,
+            isOwner: true,
+            followerCount: 2,
+          },
+        },
+      }),
+    );
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/de/tracks");
+    await expect(page.getByRole("searchbox")).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Privat", exact: true }),
+    ).toBeVisible();
+
+    const toolbar = page.locator("#main-content > div").first();
+    const wrapper = page
+      .getByRole("search", { name: "Filter", exact: true })
+      .locator("[data-overflow-right]");
+    const scroller = wrapper.locator("> div").first();
+
+    await expect(wrapper).toHaveAttribute("data-overflow-left", "false");
+    await expect(wrapper).toHaveAttribute("data-overflow-right", "true");
+    expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(65);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+
+    // Mid-scroll shows both left and right cues
+    await scroller.evaluate((element) => {
+      element.scrollLeft = Math.round(
+        (element.scrollWidth - element.clientWidth) / 2,
+      );
+    });
+    await expect(wrapper).toHaveAttribute("data-overflow-left", "true");
+    await expect(wrapper).toHaveAttribute("data-overflow-right", "true");
+
+    // Reaching the end hides the right cue while retaining the left cue
+    await scroller.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth - element.clientWidth;
+    });
+    await expect(wrapper).toHaveAttribute("data-overflow-left", "true");
+    await expect(wrapper).toHaveAttribute("data-overflow-right", "false");
+
+    // Widening viewport until everything fits clears both cues
+    await page.setViewportSize({ width: 1600, height: 800 });
+    await expect(wrapper).toHaveAttribute("data-overflow-left", "false");
+    await expect(wrapper).toHaveAttribute("data-overflow-right", "false");
+    expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(65);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });
+}

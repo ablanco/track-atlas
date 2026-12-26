@@ -516,9 +516,9 @@
       "loadingCharts": "Chargement des graphiques…",
       "previousSection": "Section précédente",
       "nextSection": "Section suivante",
+      "elevationPagination": "Sections du graphique d'altitude",
       "speedPagination": "Sections du graphique de vitesse",
       "goToSection": "Aller à la section {page}",
-      "sectionLabel": "Section graphique",
       "missingValue": "Aucune valeur enregistrée",
       "sectionUnavailable": "Aucune valeur enregistrée dans cette section du graphique. Utilisez les commandes de section pour inspecter le reste de l’enregistrement.",
       "keyboardHint": "Concentrez un graphique et utilisez les touches fléchées gauche et droite pour inspecter les valeurs enregistrées. Les lacunes indiquent des mesures indisponibles ; les lignes pointillées numérotées identifient les ruptures de segment. Les graphiques longs et fragmentés comportent des contrôles de section.",
@@ -576,6 +576,9 @@
       "cancel": "Annuler",
       "saved": "Trace mise à jour.",
       "discard": "Supprimer les modifications non enregistrées ?",
+      "discardDescription": "Vos modifications non enregistrées seront perdues si vous quittez le mode édition.",
+      "keepEditing": "Continuer à modifier",
+      "discardConfirm": "Supprimer les modifications",
       "delete": "Supprimer la trace",
       "deleteTitle": "Supprimer « {name} » ?",
       "deleteDescription": "Cela supprime définitivement la trace, ses détails, le chemin enregistré, les mesures et le fichier GPX original. Cela ne peut pas être annulé.",
@@ -677,7 +680,10 @@
     "showOnMap": "Afficher sur la carte : {name}",
     "hideOnMap": "Masquer sur la carte : {name}",
     "showMap": "Afficher sur la carte",
-    "hideMap": "Masquer sur la carte"
+    "hideMap": "Masquer sur la carte",
+    "invalidNumber": "Saisissez un nombre supérieur ou égal à 0.",
+    "numberTooLarge": "Saisissez un nombre inférieur ou égal à 1 000 000 000.",
+    "invalidDistanceRange": "La distance minimale ne peut pas dépasser la distance maximale."
   },
   "ExploreMap": {
     "title": "Carte des traces de résultats",

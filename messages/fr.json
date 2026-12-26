@@ -34,7 +34,7 @@
       "recoveryDescription": "Entrez votre e-mail et nous vous enverrons un lien de réinitialisation.",
       "email": "Courriel",
       "sendReset": "Envoyer le lien de réinitialisation",
-      "backLogin": "Retour pour me connecter",
+      "backLogin": "Retour à la connexion",
       "checkEmail": "Vérifiez votre courrier électronique",
       "genericResponse": "Si un compte actif existe pour cette adresse, nous vous enverrons un lien de réinitialisation du mot de passe.",
       "checkSpam": "Vérifiez également votre dossier spam. Le lien expire dans 1 heure.",
@@ -609,7 +609,7 @@
     },
     "created": {
       "title": "Téléchargement terminé",
-      "count": "{count, number} Traces créées"
+      "count": "{count, number} traces créées"
     },
     "uncertain": "Le téléchargement est peut-être terminé. Réessayez la même soumission avant de la modifier ; cela fonctionne également si le minuteur photo local a expiré. Votre brouillon est conservé.",
     "weather": {
@@ -1539,5 +1539,19 @@
     "done": "Les résumés sont désactivés.",
     "invalid": "Ce lien est invalide, expiré ou déjà utilisé.",
     "settings": "Se connecter aux paramètres"
+  },
+  "InputCounter": {
+    "characters": {
+      "count": "{count, number} / {max, number} caractères",
+      "approaching": "{remaining, plural, one {# caractère restant.} other {# caractères restants.}}",
+      "limit": "Limite de caractères atteinte ({max, number}).",
+      "exceeded": "{excess, plural, one {# caractère au-delà de la limite.} other {# caractères au-delà de la limite.}}"
+    },
+    "tags": {
+      "count": "{count, number} / {max, number} étiquettes",
+      "approaching": "{remaining, plural, one {# étiquette restante.} other {# étiquettes restantes.}}",
+      "limit": "Limite d'étiquettes atteinte ({max, number}).",
+      "exceeded": "{excess, plural, one {# étiquette au-delà de la limite.} other {# étiquettes au-delà de la limite.}}"
+    }
   }
 }

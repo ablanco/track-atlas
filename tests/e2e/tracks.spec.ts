@@ -13,6 +13,7 @@ import {
   mapSegments,
   observeMap,
 } from "../helpers/map";
+import { createTranslator } from "next-intl";
 import { activityTypes } from "../../tracks/validation";
 import { locales } from "../../i18n/locales";
 import enMessages from "../../messages/en.json";
@@ -98,7 +99,7 @@ async function account(
 async function expectCreatedToast(page: Page, en: boolean, count: number) {
   const notification = page.locator('[data-slot="toast"]');
   await expect(notification).toContainText(
-    en ? `${count} Tracks created` : `${count} tracks creados`,
+    en ? `${count} tracks created` : `${count} tracks creados`,
   );
   await expect(notification.getByRole("link")).toHaveCount(0);
   await expect(
@@ -2849,8 +2850,59 @@ for (const locale of ["en", "es"]) {
       name: en ? "Upload track" : "Subir recorrido",
       exact: true,
     });
+    const fmt = (value: number) => new Intl.NumberFormat(locale).format(value);
+    const unitChars = en ? "characters" : "caracteres";
+    const unitTags = en ? "tags" : "etiquetas";
+    const nameCounter = page.locator("#track-name-counter");
+    const descriptionCounter = page.locator("#track-description-counter");
+    const tagsCounter = page.locator("#track-tags-counter");
+    const tagDraftCounter = page.locator("#track-tags-draft-counter");
+    await expect(name).not.toHaveAttribute("maxlength", /.*/);
+    await expect(description).not.toHaveAttribute("maxlength", /.*/);
+    await expect(tags).not.toHaveAttribute("maxlength", /.*/);
+    await expect(name).toHaveAttribute(
+      "aria-describedby",
+      /\btrack-name-counter\b/,
+    );
+    await expect(description).toHaveAttribute(
+      "aria-describedby",
+      /\btrack-description-counter\b/,
+    );
+    await expect(tags).toHaveAttribute(
+      "aria-describedby",
+      /\btrack-tags-counter\b.*\btrack-tags-draft-counter\b/,
+    );
+    for (const counter of [
+      nameCounter,
+      descriptionCounter,
+      tagsCounter,
+      tagDraftCounter,
+    ]) {
+      await expect(counter).toBeVisible();
+      await expect(counter).toHaveClass(/\btabular-nums\b/);
+      await expect(counter).not.toHaveAttribute("aria-live", /.*/);
+      await expect(counter).not.toHaveAttribute("role", "status");
+    }
+    const nameLiveRegion = nameCounter.locator(
+      'xpath=following-sibling::span[@aria-live="polite"][1]',
+    );
+    const tagsLiveRegion = tagsCounter.locator(
+      'xpath=following-sibling::span[@aria-live="polite"][1]',
+    );
+    await expect(nameLiveRegion).not.toHaveAttribute("role", "status");
+    await name.fill("🥾".repeat(160));
+    await expect(nameCounter).toHaveText(`160 / 200 ${unitChars}`);
+    await expect(nameCounter).toHaveAttribute("data-status", "approaching");
+    await expect(nameLiveRegion).toContainText("40");
     await name.fill("🥾".repeat(201));
+    await expect(nameCounter).toHaveText(`201 / 200 ${unitChars}`);
+    await expect(nameCounter).toHaveAttribute("data-status", "exceeded");
+    await expect(nameLiveRegion).toContainText("1");
     await description.fill("🌲".repeat(5001));
+    await expect(descriptionCounter).toHaveText(
+      `${fmt(5001)} / ${fmt(5000)} ${unitChars}`,
+    );
+    await expect(descriptionCounter).toHaveAttribute("data-status", "exceeded");
     await expect(submit).toBeDisabled();
     await expect(
       page
@@ -2861,6 +2913,8 @@ for (const locale of ["en", "es"]) {
     ).toHaveText((en ? enMessages : esMessages).Tracks.errors.invalidMetadata);
     expect(submissions).toBe(0);
     await tags.fill("🌲".repeat(31));
+    await expect(tagDraftCounter).toHaveText(`31 / 30 ${unitChars}`);
+    await expect(tagDraftCounter).toHaveAttribute("data-status", "exceeded");
     await tags.press("Enter");
     await expect(tags).toHaveAttribute("aria-invalid", "true");
     await expect(
@@ -2870,6 +2924,8 @@ for (const locale of ["en", "es"]) {
       }),
     ).toHaveCount(0);
     await tags.fill("🌲".repeat(30));
+    await expect(tagDraftCounter).toHaveText(`30 / 30 ${unitChars}`);
+    await expect(tagDraftCounter).toHaveAttribute("data-status", "limit");
     await tags.press("Enter");
     await expect(
       page.getByRole("button", {
@@ -2881,6 +2937,9 @@ for (const locale of ["en", "es"]) {
       await tags.fill(`Tag ${index}`);
       await tags.press("Enter");
     }
+    await expect(tagsCounter).toHaveText(`10 / 10 ${unitTags}`);
+    await expect(tagsCounter).toHaveAttribute("data-status", "limit");
+    await expect(tagsLiveRegion).toContainText("10");
     await tags.fill("An eleventh tag");
     await tags.press("Enter");
     await expect(tags).toHaveAttribute("aria-invalid", "true");
@@ -2893,6 +2952,12 @@ for (const locale of ["en", "es"]) {
     await tags.fill("");
     await name.fill(` ${"🥾".repeat(200)} `);
     await description.fill(` ${"🌲".repeat(5000)} `);
+    await expect(nameCounter).toHaveText(`200 / 200 ${unitChars}`);
+    await expect(nameCounter).toHaveAttribute("data-status", "limit");
+    await expect(descriptionCounter).toHaveText(
+      `${fmt(5000)} / ${fmt(5000)} ${unitChars}`,
+    );
+    await expect(descriptionCounter).toHaveAttribute("data-status", "limit");
     await submit.click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText(
       en ? "temporarily unavailable" : "no está disponible temporalmente",
@@ -3074,15 +3139,81 @@ for (const locale of ["en", "es"] as const) {
       ).toBeVisible();
       await expect(edit).toBeFocused();
       await edit.click();
+      await expect(page.locator("h1").locator("div, p")).toHaveCount(0);
+      const editFmt = (value: number) =>
+        new Intl.NumberFormat(locale).format(value);
+      const editUnitChars = en ? "characters" : "caracteres";
+      const editUnitTags = en ? "tags" : "etiquetas";
+      const descriptionField = page.getByRole("textbox", {
+        name: t.description,
+        exact: true,
+      });
+      const tagsField = page.getByRole("textbox", {
+        name: t.tags,
+        exact: true,
+      });
+      const editNameId = await name.getAttribute("id");
+      const editDescId = await descriptionField.getAttribute("id");
+      const editTagsId = await tagsField.getAttribute("id");
+      const editNameCounter = page.locator(`[id="${editNameId}-counter"]`);
+      const editDescCounter = page.locator(`[id="${editDescId}-counter"]`);
+      const editTagsCounter = page.locator(`[id="${editTagsId}-counter"]`);
+      const editTagDraftCounter = page.locator(
+        `[id="${editTagsId}-draft-counter"]`,
+      );
+      const editNameLive = editNameCounter.locator(
+        'xpath=following-sibling::span[@aria-live="polite"][1]',
+      );
+      await expect(name).toHaveAttribute(
+        "aria-describedby",
+        new RegExp(`\\b${editNameId}-counter\\b`),
+      );
+      await expect(descriptionField).toHaveAttribute(
+        "aria-describedby",
+        new RegExp(`\\b${editDescId}-counter\\b`),
+      );
+      await expect(tagsField).toHaveAttribute(
+        "aria-describedby",
+        new RegExp(
+          `\\b${editTagsId}-counter\\b.*\\b${editTagsId}-draft-counter\\b`,
+        ),
+      );
+      for (const counter of [
+        editNameCounter,
+        editDescCounter,
+        editTagsCounter,
+        editTagDraftCounter,
+      ]) {
+        await expect(counter).toBeVisible();
+        await expect(counter).toHaveClass(/\btabular-nums\b/);
+        await expect(counter).not.toHaveAttribute("role", "status");
+      }
+      await expect(editNameCounter).toHaveText(`14 / 200 ${editUnitChars}`);
+      await expect(editNameLive).toHaveText("");
+      await expect(editTagsCounter).toHaveText(`1 / 10 ${editUnitTags}`);
+      await expect(editTagDraftCounter).toHaveText(`0 / 30 ${editUnitChars}`);
+      await name.fill("a".repeat(160));
+      await expect(editNameCounter).toHaveText(`160 / 200 ${editUnitChars}`);
+      await expect(editNameCounter).toHaveAttribute(
+        "data-status",
+        "approaching",
+      );
+      await expect(editNameLive).toContainText("40");
       await name.fill("");
+      await expect(editNameCounter).toHaveText(`0 / 200 ${editUnitChars}`);
+      await expect(editNameLive).toHaveText("");
       await page
         .getByRole("button", { name: t.edit.save, exact: true })
         .click();
       await expect(name).toHaveAttribute("aria-invalid", "true");
       await name.fill("Edited ridge");
-      await page
-        .getByRole("textbox", { name: t.description, exact: true })
-        .fill("Updated description\n<script>plain text</script>");
+      await expect(editNameCounter).toHaveText(`12 / 200 ${editUnitChars}`);
+      await descriptionField.fill(
+        "Updated description\n<script>plain text</script>",
+      );
+      await expect(editDescCounter).toHaveText(
+        `47 / ${editFmt(5000)} ${editUnitChars}`,
+      );
       await selectEditorOption(
         page,
         page.getByRole("combobox", { name: t.activity, exact: true }),
@@ -3105,10 +3236,12 @@ for (const locale of ["en", "es"] as const) {
           exact: true,
         })
         .click();
-      await page
-        .getByRole("textbox", { name: t.tags, exact: true })
-        .fill("new tag");
+      await expect(editTagsCounter).toHaveText(`0 / 10 ${editUnitTags}`);
+      await tagsField.fill("new tag");
+      await expect(editTagDraftCounter).toHaveText(`7 / 30 ${editUnitChars}`);
       await page.getByRole("button", { name: t.add, exact: true }).click();
+      await expect(editTagsCounter).toHaveText(`1 / 10 ${editUnitTags}`);
+      await expect(editTagDraftCounter).toHaveText(`0 / 30 ${editUnitChars}`);
       await page.route(`**/api/tracks/${id}`, async (route) => {
         await page.unroute(`**/api/tracks/${id}`);
         await route.fulfill({
@@ -4191,12 +4324,12 @@ test("multi-track preview refreshes file and title before enabling submission", 
   );
   await fillTrack(page, true, multi);
   const preview = page.getByRole("region", { name: "Upload preview" });
-  await expect(preview).toContainText("2 Tracks will be created");
+  await expect(preview).toContainText("2 tracks will be created");
   await expect(preview.getByRole("listitem")).toHaveText([
     "Private ridge 1",
     "Private ridge 2",
   ]);
-  await expect(preview).toContainText("Photos attach only to the first Track");
+  await expect(preview).toContainText("Photos attach only to the first track");
   await page.getByLabel("Name", { exact: true }).fill("New title");
   await expect(preview.getByRole("listitem")).toHaveText([
     "New title 1",
@@ -4332,7 +4465,7 @@ for (const locale of ["en", "es"] as const) {
         const html = await response.text();
         expect(html).not.toContain("Private ridge");
         expect(html).not.toContain(
-          en ? "2 Tracks created" : "2 tracks creados",
+          en ? "2 tracks created" : "2 tracks creados",
         );
       } finally {
         await guest.close();
@@ -4988,7 +5121,7 @@ for (const locale of ["en", "es"] as const) {
         await share.focus();
         await share.press("Enter");
         const dialog = page.getByRole("dialog", {
-          name: en ? "Copy Track link" : "Copiar enlace del track",
+          name: en ? "Copy track link" : "Copiar enlace del track",
         });
         await expect(dialog).toBeVisible();
         const url = dialog.getByRole("textbox", {
@@ -5070,7 +5203,7 @@ for (const locale of ["en", "es"] as const) {
     await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
     await expect(
       page.getByRole("dialog", {
-        name: locale === "en" ? "Copy Track link" : "Copiar enlace del track",
+        name: locale === "en" ? "Copy track link" : "Copiar enlace del track",
       }),
     ).toHaveCount(0);
     for (const synchronous of [false, true]) {
@@ -5089,12 +5222,12 @@ for (const locale of ["en", "es"] as const) {
       const toast = page.locator('[data-slot="toast"]');
       await expect(toast).toContainText(
         locale === "en"
-          ? "Could not share this Track"
+          ? "Could not share this track"
           : "No se pudo compartir este track",
       );
       await expect(
         page.getByRole("dialog", {
-          name: locale === "en" ? "Copy Track link" : "Copiar enlace del track",
+          name: locale === "en" ? "Copy track link" : "Copiar enlace del track",
         }),
       ).toHaveCount(0);
       await toast.hover();
@@ -5825,3 +5958,121 @@ for (const locale of ["en", "es"] as const) {
     });
   }
 }
+
+test("input counters render localized tabular-nums updates in all locales and themes", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  await account(context, baseURL!);
+
+  for (const locale of locales) {
+    const messages = JSON.parse(
+      await readFile(`messages/${locale}.json`, "utf8"),
+    );
+    const t = createTranslator({
+      locale,
+      messages,
+      namespace: "InputCounter",
+    });
+
+    await page.goto(`/${locale}/tracks/upload`);
+    await selectTheme(page, "light");
+
+    const name = page.locator("#track-name");
+    const tags = page.locator("#track-tags");
+    const nameCounter = page.locator("#track-name-counter");
+    const descriptionCounter = page.locator("#track-description-counter");
+    const tagsCounter = page.locator("#track-tags-counter");
+    const tagDraftCounter = page.locator("#track-tags-draft-counter");
+    const nameLiveRegion = nameCounter.locator(
+      'xpath=following-sibling::span[@aria-live="polite"][1]',
+    );
+    const tagsLiveRegion = tagsCounter.locator(
+      'xpath=following-sibling::span[@aria-live="polite"][1]',
+    );
+
+    for (const counter of [
+      nameCounter,
+      descriptionCounter,
+      tagsCounter,
+      tagDraftCounter,
+    ]) {
+      await expect(counter).toBeVisible();
+      await expect(counter).toHaveClass(/\btabular-nums\b/);
+      await expect(counter).toHaveCSS("font-variant-numeric", /tabular-nums/);
+      await expect(counter).toHaveAttribute("data-status", "normal");
+      await expect(counter).not.toHaveAttribute("aria-live", /.*/);
+      await expect(counter).not.toHaveAttribute("role", "status");
+    }
+    await expect(nameLiveRegion).not.toHaveAttribute("role", "status");
+    await expect(tagsLiveRegion).not.toHaveAttribute("role", "status");
+    await expect(nameLiveRegion).toHaveText("");
+    await expect(tagsLiveRegion).toHaveText("");
+
+    await expect(nameCounter).toHaveText(
+      t("characters.count", { count: 0, max: 200 }),
+    );
+    await expect(descriptionCounter).toHaveText(
+      t("characters.count", { count: 0, max: 5000 }),
+    );
+    await expect(tagsCounter).toHaveText(
+      t("tags.count", { count: 0, max: 10 }),
+    );
+    await expect(tagDraftCounter).toHaveText(
+      t("characters.count", { count: 0, max: 30 }),
+    );
+    await expect(page.locator("#track-tags-hint")).toHaveText(
+      messages.Tracks.tagHint,
+    );
+
+    await name.fill("🥾".repeat(160));
+    await expect(nameCounter).toHaveAttribute("data-status", "approaching");
+    await expect(nameCounter).toHaveText(
+      t("characters.count", { count: 160, max: 200 }),
+    );
+    await expect(nameLiveRegion).toHaveText(
+      t("characters.approaching", { remaining: 40 }),
+    );
+
+    await name.fill("🥾".repeat(201));
+    await expect(nameCounter).toHaveAttribute("data-status", "exceeded");
+    await expect(nameCounter).toHaveText(
+      t("characters.count", { count: 201, max: 200 }),
+    );
+    await expect(nameLiveRegion).toHaveText(
+      t("characters.exceeded", { excess: 1 }),
+    );
+
+    await selectTheme(page, "dark");
+    await expect(nameCounter).toBeVisible();
+    await expect(nameCounter).toHaveCSS("font-variant-numeric", /tabular-nums/);
+    await expect(nameCounter).toHaveAttribute("data-status", "exceeded");
+
+    await name.fill("");
+    await expect(nameCounter).toHaveAttribute("data-status", "normal");
+    await expect(nameCounter).toHaveText(
+      t("characters.count", { count: 0, max: 200 }),
+    );
+    await expect(nameLiveRegion).toHaveText("");
+
+    await tags.fill("alpine");
+    await expect(tagDraftCounter).toHaveText(
+      t("characters.count", { count: 6, max: 30 }),
+    );
+    await tags.press("Enter");
+    await expect(tagsCounter).toHaveText(
+      t("tags.count", { count: 1, max: 10 }),
+    );
+    await expect(tagDraftCounter).toHaveText(
+      t("characters.count", { count: 0, max: 30 }),
+    );
+  }
+
+  expect(consoleErrors).toEqual([]);
+});

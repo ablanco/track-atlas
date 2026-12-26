@@ -13,7 +13,14 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter, Link } from "@/i18n/navigation";
-import { type ActivityType, tagKey, TrackError } from "@/tracks/validation";
+import {
+  type ActivityType,
+  TRACK_LIMITS,
+  tagKey,
+  TrackError,
+  trimmedCodePointLength,
+} from "@/tracks/validation";
+import { InputCounter } from "@/components/input-counter";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,7 +55,6 @@ type FieldName =
   | "difficulty"
   | "tags"
   | "visibility";
-const length = (value: string) => [...value].length;
 const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
@@ -175,7 +181,11 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
   }
   function addTag() {
     const value = draft.trim();
-    if (!value || length(value) > 30 || tags.length >= 10) {
+    if (
+      !value ||
+      trimmedCodePointLength(value) > TRACK_LIMITS.tagLength ||
+      tags.length >= TRACK_LIMITS.tags
+    ) {
       setTagError(t("tagInvalid"));
       return;
     }
@@ -260,10 +270,16 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
     announce(result.code, result.segment, result.track);
   }
 
-  const props = (field: FieldName) => ({
+  const props = (field: FieldName, extraDescribedBy?: string) => ({
     id: `track-${field}`,
     "aria-invalid": !!errors[field],
-    "aria-describedby": `track-${field}-hint track-${field}-error`,
+    "aria-describedby": [
+      `track-${field}-hint`,
+      extraDescribedBy,
+      `track-${field}-error`,
+    ]
+      .filter(Boolean)
+      .join(" "),
   });
   const fieldError = (field: FieldName) => (
     <FieldError id={`track-${field}-error`}>
@@ -299,7 +315,7 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
           <Field data-invalid={!!errors.name}>
             <FieldLabel htmlFor="track-name">{t("name")}</FieldLabel>
             <Input
-              {...props("name")}
+              {...props("name", "track-name-counter")}
               name="name"
               required
               value={name}
@@ -309,9 +325,17 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
               }}
               className="min-h-11"
             />
-            <FieldDescription id="track-name-hint">
-              {t("nameHint")}
-            </FieldDescription>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <FieldDescription id="track-name-hint" className="mt-0">
+                {t("nameHint")}
+              </FieldDescription>
+              <InputCounter
+                id="track-name-counter"
+                count={trimmedCodePointLength(name)}
+                max={TRACK_LIMITS.name}
+                unit="characters"
+              />
+            </div>
             {fieldError("name")}
           </Field>
           <Field data-invalid={!!errors.description}>
@@ -319,16 +343,24 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
               {t("description")}
             </FieldLabel>
             <Textarea
-              {...props("description")}
+              {...props("description", "track-description-counter")}
               name="description"
               required
               rows={5}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
-            <FieldDescription id="track-description-hint">
-              {t("descriptionHint")}
-            </FieldDescription>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <FieldDescription id="track-description-hint" className="mt-0">
+                {t("descriptionHint")}
+              </FieldDescription>
+              <InputCounter
+                id="track-description-counter"
+                count={trimmedCodePointLength(description)}
+                max={TRACK_LIMITS.description}
+                unit="characters"
+              />
+            </div>
             {fieldError("description")}
           </Field>
           <Field data-invalid={!!errors.file}>
@@ -472,7 +504,10 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
             <FieldLabel htmlFor="track-tags">{t("tags")}</FieldLabel>
             <div className="flex gap-2">
               <Input
-                {...props("tags")}
+                {...props(
+                  "tags",
+                  "track-tags-counter track-tags-draft-counter",
+                )}
                 aria-invalid={!!errors.tags || !!tagError}
                 ref={tagInput}
                 className="h-11"
@@ -497,9 +532,25 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
                 {t("add")}
               </Button>
             </div>
-            <FieldDescription id="track-tags-hint">
-              {t("tagHint")}
-            </FieldDescription>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <FieldDescription id="track-tags-hint" className="mt-0">
+                {t("tagHint")}
+              </FieldDescription>
+              <span className="inline-flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                <InputCounter
+                  id="track-tags-counter"
+                  count={tags.length}
+                  max={TRACK_LIMITS.tags}
+                  unit="tags"
+                />
+                <InputCounter
+                  id="track-tags-draft-counter"
+                  count={trimmedCodePointLength(draft)}
+                  max={TRACK_LIMITS.tagLength}
+                  unit="characters"
+                />
+              </span>
+            </div>
             <FieldError id="track-tags-error" aria-live="polite">
               {tagError || (errors.tags ? t("tagInvalid") : null)}
             </FieldError>

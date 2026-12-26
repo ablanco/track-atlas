@@ -193,6 +193,16 @@ Visibility is local to each field; toggling preserves the value, form attributes
 and validation associations without submitting the form. Disabled inputs (including
 settings fieldsets) also disable their toggle. Reset forms clear passwords by name
 so revealed fields are cleared too.
+Bounded text and tag fields use the shared `InputCounter` component
+(`components/input-counter.tsx`) backed by pure status/transition helpers in
+`lib/input-counter.ts` and the `InputCounter` message namespace across all six
+catalogs. Visible counts render with `tabular-nums` in phrasing-only `<span>`
+markup (so inline editors inside `<h1>` remain valid HTML) and associate with
+their controls via `aria-describedby`. A separate visually hidden
+`aria-live="polite"` `<span>` without `role="status"` stays silent on mount and
+announces only threshold transitions (`approaching` at 80%, `limit`, and
+`exceeded`), clearing silently when returning to `normal` or stepping back from
+`limit` to `approaching`.
 The signup form uses React `useActionState`, pending-submit feedback, field
 errors, and a focused form-level alert after errors. ALTCHA loads after hydration,
 uses a native checkbox and local translations for every supported language, inherits theme colors,

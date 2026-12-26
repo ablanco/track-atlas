@@ -48,7 +48,7 @@ restarts the production service; do not use it as an automated smoke test.
 | `pnpm test:db:unit`    | Database configuration and lazy connection initialization; no live database.                            |
 | `pnpm test:auth`       | Validation, password/session/CAPTCHA policy, account actions, and mocked/captured email.                |
 | `pnpm test:storage`    | File validation, local permissions, and B2 wire behavior on loopback.                                   |
-| `pnpm test:tracks`     | GPX parsing, derivation, map styles, bounded workers, and large tracks.                                 |
+| `pnpm test:tracks`     | GPX parsing, derivation, map styles, input counters, bounded workers, and large tracks.                 |
 | `pnpm test:db`         | Migrated database: account/session flows, legal gates, replay, tokens, and email limits.                |
 | `pnpm test:storage:db` | Migrated database: file, avatar, and photo lifecycle, quotas, and failures.                             |
 | `pnpm test:tracks:db`  | Migrated database: tracks, explorer, lists, votes, GPX Studio, comments, and notifications.             |
@@ -471,11 +471,19 @@ navigation cleanup. The broader Track and
 explorer browser suites retain the no-waypoint, isolated multi-track and full
 100,000-point regressions.
 
-## Language coverage
+## Language coverage and input counters
 
 `node --test tests/message-catalogs.test.mjs` validates all six catalogs, including
 recursive key parity, nonempty text, ICU formatting at several counts, matching
-arguments, and nonempty rich legal links. `pnpm test:auth` covers all six birthday
+arguments, nonempty rich legal links, and cross-catalog terminology checks
+outside `Legal.documents.*` (English `log in`/`log out` and sentence-case
+`track`, sentence-case track nouns in Spanish/French/Portuguese/Italian,
+European Portuguese session/character/tag copy, German capitalized standalone
+`Track` nouns, and harmonized French/German/Italian auth and track copy).
+`pnpm test:tracks` includes `tests/tracks/input-counter.test.ts` covering frozen
+`TRACK_LIMITS` and `DISCUSSION_LIMITS`, trimmed Unicode code-point counting,
+status bands (`normal`/`approaching`/`limit`/`exceeded`), and threshold-only
+announcement transitions. `pnpm test:auth` covers all six birthday
 formats, account-email rendering, recovery language, and legal-renewal destinations.
 The HTTP localization/homepage suites also cover all six locales; legal revision digest pins protect published text in all six languages while
 retaining the original English/Spanish pins.
@@ -484,12 +492,16 @@ On a migrated loopback development database, run the capture-only browser harnes
 
 ```bash
 pnpm exec playwright test tests/e2e/localization.spec.ts tests/e2e/theme.spec.ts --workers=1
+pnpm exec playwright test tests/e2e/tracks.spec.ts --grep "input counters render localized" --workers=1
 ```
 
 The localization suite checks every language in both themes at mobile width,
 query-preserving language switching, legal-link text, and successful signup with
 real local CAPTCHA verification in each new language. It verifies date-only
-birthdays and the recorded legal-acceptance locale in PostgreSQL.
+birthdays and the recorded legal-acceptance locale in PostgreSQL. The focused
+counter case checks `InputCounter` rendering, `tabular-nums`, live status and
+polite live-region transitions, light/dark themes, and zero hydration/console
+errors across all six locales.
 
 ## Online database pruning
 

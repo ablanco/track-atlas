@@ -462,7 +462,7 @@
     "visibility": "Visibilidad",
     "private": "Privado",
     "public": "Público",
-    "publicWarning": "Al publicar, cualquiera puede ver cada track, tu identidad visible y avatar. Los usuarios con sesión pueden descargar su GPX. Los archivos de un solo track se conservan sin cambios y pueden revelar marcas de tiempo, metadatos de autor, puntos de interés y ubicaciones fuera del mapa. Los archivos con varios tracks generan GPX independientes con un solo track; se conservan nombres, marcas de tiempo y extensiones del track. Revisa los archivos antes de publicar. Los Tracks públicos pueden aparecer en buscadores y vistas previas de enlaces. Hacer privado un Track, eliminarlo o desactivar a su propietario impide futuras consultas públicas, pero los buscadores y servicios para compartir pueden conservar copias anteriores.",
+    "publicWarning": "Al publicar, cualquiera puede ver cada track, tu identidad visible y avatar. Los usuarios con sesión pueden descargar su GPX. Los archivos de un solo track se conservan sin cambios y pueden revelar marcas de tiempo, metadatos de autor, puntos de interés y ubicaciones fuera del mapa. Los archivos con varios tracks generan GPX independientes con un solo track; se conservan nombres, marcas de tiempo y extensiones del track. Revisa los archivos antes de publicar. Los tracks públicos pueden aparecer en buscadores y vistas previas de enlaces. Hacer privado un track, eliminarlo o desactivar a su propietario impide futuras consultas públicas, pero los buscadores y servicios para compartir pueden conservar copias anteriores.",
     "publicHint": "Cualquiera puede ver este track; descargar el GPX requiere iniciar sesión. Las subidas de un solo track conservan el original sin cambios. Las subidas de varios tracks ofrecen un GPX independiente por track, conservando nombres, marcas de tiempo y extensiones del track. Encuéntralo en Mis recorridos o en la búsqueda pública.",
     "privateHint": "Solo tú puedes ver este recorrido. Vuelve a encontrarlo en Mis tracks.",
     "submit": "Subir recorrido",
@@ -1539,5 +1539,19 @@
     "done": "Has desactivado los resúmenes.",
     "invalid": "Este enlace no es válido, ha caducado o ya se ha usado.",
     "settings": "Iniciar sesión en configuración"
+  },
+  "InputCounter": {
+    "characters": {
+      "count": "{count, number} / {max, number} caracteres",
+      "approaching": "{remaining, plural, one {Queda # carácter.} other {Quedan # caracteres.}}",
+      "limit": "Límite de caracteres alcanzado ({max, number}).",
+      "exceeded": "{excess, plural, one {Se supera el límite por # carácter.} other {Se supera el límite por # caracteres.}}"
+    },
+    "tags": {
+      "count": "{count, number} / {max, number} etiquetas",
+      "approaching": "{remaining, plural, one {Queda # etiqueta.} other {Quedan # etiquetas.}}",
+      "limit": "Límite de etiquetas alcanzado ({max, number}).",
+      "exceeded": "{excess, plural, one {Se supera el límite por # etiqueta.} other {Se supera el límite por # etiquetas.}}"
+    }
   }
 }

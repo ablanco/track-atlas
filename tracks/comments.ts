@@ -7,11 +7,12 @@ import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { Database } from "../auth/database";
 import { isSessionToken } from "../auth/session-store";
-import { trackIdPattern } from "./validation";
-import type {
-  CreatedDiscussionPost,
-  DiscussionErrorCode,
-  TrackCommentsPage,
+import { trackIdPattern, trimmedCodePointLength } from "./validation";
+import {
+  DISCUSSION_LIMITS,
+  type CreatedDiscussionPost,
+  type DiscussionErrorCode,
+  type TrackCommentsPage,
 } from "./comment-types";
 
 export class DiscussionError extends Error {
@@ -47,7 +48,7 @@ export function validateDiscussionText(input: unknown): string {
   const text = input.text.trim();
   if (
     !text.length ||
-    [...text].length > 2000 ||
+    trimmedCodePointLength(text) > DISCUSSION_LIMITS.text ||
     text.includes("\0") ||
     !text.isWellFormed()
   )

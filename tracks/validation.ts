@@ -76,6 +76,16 @@ export class TrackError extends Error {
 }
 export const trackIdPattern =
   /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+export const TRACK_LIMITS = Object.freeze({
+  name: 200,
+  description: 5000,
+  tags: 10,
+  tagLength: 30,
+  tagKeyLength: 120,
+});
+export function trimmedCodePointLength(value: string): number {
+  return Array.from(value.trim()).length;
+}
 export function tagKey(tag: string) {
   return tag.normalize("NFKC").toLowerCase();
 }
@@ -106,12 +116,13 @@ export function validateTrackInput(value: unknown): TrackInput {
   function text(field: "name" | "description", max: number) {
     const value = typeof input[field] === "string" ? input[field].trim() : "";
     if (!value) fieldErrors[field] = "required";
-    else if (Array.from(value).length > max) fieldErrors[field] = "tooLong";
+    else if (trimmedCodePointLength(value) > max)
+      fieldErrors[field] = "tooLong";
     else if (value.includes("\0")) fieldErrors[field] = "invalid";
     return value;
   }
-  const name = text("name", 200),
-    description = text("description", 5000);
+  const name = text("name", TRACK_LIMITS.name),
+    description = text("description", TRACK_LIMITS.description);
   const visibility =
     input.visibility === undefined ? "private" : input.visibility;
   if (visibility !== "private" && visibility !== "public")
@@ -133,7 +144,7 @@ export function validateTrackInput(value: unknown): TrackInput {
   const tags: string[] = [],
     seen = new Set<string>();
   if (!Array.isArray(input.tags)) fieldErrors.tags = "invalid";
-  else if (input.tags.length > 10) fieldErrors.tags = "tooLong";
+  else if (input.tags.length > TRACK_LIMITS.tags) fieldErrors.tags = "tooLong";
   else
     for (const value of input.tags) {
       if (typeof value !== "string" || !value.trim() || value.includes("\0")) {
@@ -142,7 +153,10 @@ export function validateTrackInput(value: unknown): TrackInput {
       }
       const tag = value.trim(),
         key = tagKey(tag);
-      if (Array.from(tag).length > 30 || Array.from(key).length > 120) {
+      if (
+        trimmedCodePointLength(tag) > TRACK_LIMITS.tagLength ||
+        Array.from(key).length > TRACK_LIMITS.tagKeyLength
+      ) {
         fieldErrors.tags = "tooLong";
         continue;
       }

@@ -600,7 +600,7 @@
     "segments": "Segmente",
     "preview": {
       "title": "Vorschau hochladen",
-      "titles": "Generierte Titeltitel",
+      "titles": "Generierte Track-Titel",
       "count": "{count, plural, one {# Track wird erstellt} other {# Tracks werden erstellt}}",
       "photos": "Fotos werden nur an den ersten oben aufgeführten Track angehängt.",
       "shared": "Beschreibung, Aktivität, Schwierigkeit, Tags und Sichtbarkeit gelten für jeden Track. Bearbeiten Sie jeden Track nach der Erstellung, um individuelle Änderungen vorzunehmen. Bei dieser Vorschau handelt es sich um eine Orientierungshilfe. Der Server validiert die komplette Datei selbstständig.",
@@ -1499,7 +1499,7 @@
     "unfollow": "Nicht mehr folgen",
     "pending": "Wird gespeichert…",
     "loading": "Wird geladen…",
-    "unauthorized": "Melde dich erneut an, um gefolgte Personen anzuzeigen oder zu ändern.",
+    "unauthorized": "Melden Sie sich erneut an, um gefolgte Personen anzuzeigen oder zu ändern.",
     "unavailable": "Gefolgte Personen sind derzeit nicht verfügbar. Versuche es erneut.",
     "retry": "Erneut versuchen",
     "pagination": "Seiten der gefolgten Personen",
@@ -1539,5 +1539,19 @@
     "done": "Übersichten abbestellt.",
     "invalid": "Dieser Link ist ungültig, abgelaufen oder bereits verwendet.",
     "settings": "In den Einstellungen anmelden"
+  },
+  "InputCounter": {
+    "characters": {
+      "count": "{count, number} / {max, number} Zeichen",
+      "approaching": "{remaining, plural, one {Noch # Zeichen übrig.} other {Noch # Zeichen übrig.}}",
+      "limit": "Zeichenlimit erreicht ({max, number}).",
+      "exceeded": "{excess, plural, one {Limit um # Zeichen überschritten.} other {Limit um # Zeichen überschritten.}}"
+    },
+    "tags": {
+      "count": "{count, number} / {max, number} Tags",
+      "approaching": "{remaining, plural, one {Noch # Tag übrig.} other {Noch # Tags übrig.}}",
+      "limit": "Tag-Limit erreicht ({max, number}).",
+      "exceeded": "{excess, plural, one {Limit um # Tag überschritten.} other {Limit um # Tags überschritten.}}"
+    }
   }
 }

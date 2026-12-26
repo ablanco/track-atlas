@@ -12,6 +12,7 @@ import {
   mapSegments,
   observeMap,
 } from "../helpers/map";
+import { createTranslator } from "next-intl";
 import { activityTypes } from "../../tracks/validation";
 import { locales } from "../../i18n/locales";
 import enMessages from "../../messages/en.json";
@@ -5940,3 +5941,121 @@ for (const locale of ["en", "es"] as const) {
     });
   }
 }
+
+test("input counters render localized tabular-nums updates in all locales and themes", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  await account(context, baseURL!);
+
+  for (const locale of locales) {
+    const messages = JSON.parse(
+      await readFile(`messages/${locale}.json`, "utf8"),
+    );
+    const t = createTranslator({
+      locale,
+      messages,
+      namespace: "InputCounter",
+    });
+
+    await page.goto(`/${locale}/tracks/upload`);
+    await selectTheme(page, "light");
+
+    const name = page.locator("#track-name");
+    const tags = page.locator("#track-tags");
+    const nameCounter = page.locator("#track-name-counter");
+    const descriptionCounter = page.locator("#track-description-counter");
+    const tagsCounter = page.locator("#track-tags-counter");
+    const tagDraftCounter = page.locator("#track-tags-draft-counter");
+    const nameLiveRegion = nameCounter.locator(
+      'xpath=following-sibling::span[@aria-live="polite"][1]',
+    );
+    const tagsLiveRegion = tagsCounter.locator(
+      'xpath=following-sibling::span[@aria-live="polite"][1]',
+    );
+
+    for (const counter of [
+      nameCounter,
+      descriptionCounter,
+      tagsCounter,
+      tagDraftCounter,
+    ]) {
+      await expect(counter).toBeVisible();
+      await expect(counter).toHaveClass(/\btabular-nums\b/);
+      await expect(counter).toHaveCSS("font-variant-numeric", /tabular-nums/);
+      await expect(counter).toHaveAttribute("data-status", "normal");
+      await expect(counter).not.toHaveAttribute("aria-live", /.*/);
+      await expect(counter).not.toHaveAttribute("role", "status");
+    }
+    await expect(nameLiveRegion).not.toHaveAttribute("role", "status");
+    await expect(tagsLiveRegion).not.toHaveAttribute("role", "status");
+    await expect(nameLiveRegion).toHaveText("");
+    await expect(tagsLiveRegion).toHaveText("");
+
+    await expect(nameCounter).toHaveText(
+      t("characters.count", { count: 0, max: 200 }),
+    );
+    await expect(descriptionCounter).toHaveText(
+      t("characters.count", { count: 0, max: 5000 }),
+    );
+    await expect(tagsCounter).toHaveText(
+      t("tags.count", { count: 0, max: 10 }),
+    );
+    await expect(tagDraftCounter).toHaveText(
+      t("characters.count", { count: 0, max: 30 }),
+    );
+    await expect(page.locator("#track-tags-hint")).toHaveText(
+      messages.Tracks.tagHint,
+    );
+
+    await name.fill("🥾".repeat(160));
+    await expect(nameCounter).toHaveAttribute("data-status", "approaching");
+    await expect(nameCounter).toHaveText(
+      t("characters.count", { count: 160, max: 200 }),
+    );
+    await expect(nameLiveRegion).toHaveText(
+      t("characters.approaching", { remaining: 40 }),
+    );
+
+    await name.fill("🥾".repeat(201));
+    await expect(nameCounter).toHaveAttribute("data-status", "exceeded");
+    await expect(nameCounter).toHaveText(
+      t("characters.count", { count: 201, max: 200 }),
+    );
+    await expect(nameLiveRegion).toHaveText(
+      t("characters.exceeded", { excess: 1 }),
+    );
+
+    await selectTheme(page, "dark");
+    await expect(nameCounter).toBeVisible();
+    await expect(nameCounter).toHaveCSS("font-variant-numeric", /tabular-nums/);
+    await expect(nameCounter).toHaveAttribute("data-status", "exceeded");
+
+    await name.fill("");
+    await expect(nameCounter).toHaveAttribute("data-status", "normal");
+    await expect(nameCounter).toHaveText(
+      t("characters.count", { count: 0, max: 200 }),
+    );
+    await expect(nameLiveRegion).toHaveText("");
+
+    await tags.fill("alpine");
+    await expect(tagDraftCounter).toHaveText(
+      t("characters.count", { count: 6, max: 30 }),
+    );
+    await tags.press("Enter");
+    await expect(tagsCounter).toHaveText(
+      t("tags.count", { count: 1, max: 10 }),
+    );
+    await expect(tagDraftCounter).toHaveText(
+      t("characters.count", { count: 0, max: 30 }),
+    );
+  }
+
+  expect(consoleErrors).toEqual([]);
+});

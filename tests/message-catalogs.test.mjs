@@ -105,7 +105,7 @@ test('en catalog uses sentence case for "track" outside Legal.documents', async 
 for (const [locale, pattern] of [
   ["es", /\b(?:Tracks?|Recorridos?|Rutas?)\b/g],
   ["fr", /\b(?:Tracks?|Traces?)\b/g],
-  ["pt", /\b(?:Tracks?|Percursos?)\b/g],
+  ["pt", /\b(?:Tracks?|Percursos?|Trilhas?)\b/g],
   ["it", /\b(?:Tracks?|Traccia|Tracce)\b/g],
 ]) {
   test(`${locale} catalog uses sentence case for track nouns outside Legal.documents`, async () => {
@@ -120,7 +120,7 @@ for (const [locale, pattern] of [
   });
 }
 
-test("pt catalog uses European Portuguese session terminology outside Legal.documents", async () => {
+test("pt catalog uses European Portuguese session, character, and tag terminology outside Legal.documents", async () => {
   const pt = await readCatalog("pt");
   const violations = nonLegalLeaves(pt)
     .filter(([, message]) =>
@@ -132,6 +132,29 @@ test("pt catalog uses European Portuguese session terminology outside Legal.docu
   assert.equal(pt.Auth.logout, "Terminar sessão");
   assert.equal(pt.Auth.loggingOut, "A terminar sessão…");
   assert.equal(pt.Auth.pending, "A iniciar sessão…");
+  assert.match(pt.InputCounter.characters.approaching, /carácter/);
+  assert.doesNotMatch(pt.InputCounter.characters.approaching, /caráter/);
+  assert.match(pt.InputCounter.characters.exceeded, /carácter/);
+  assert.doesNotMatch(pt.InputCounter.characters.exceeded, /caráter/);
+  assert.doesNotMatch(pt.Tracks.tagHint, /\btags?\b/i);
+  assert.match(pt.Tracks.tagHint, /\betiquetas\b/i);
+  assert.match(pt.Tracks.tagHint, /\betiqueta\b/i);
+});
+
+test("de catalog avoids lowercase standalone track nouns outside Legal.documents", async () => {
+  const de = await readCatalog("de");
+  const violations = nonLegalLeaves(de)
+    .filter(([, message]) => /(?<!\{)\btracks?\b/.test(message))
+    .map(([key, message]) => `${key}: ${message}`);
+  assert.deepEqual(violations, []);
+});
+
+test('it catalog avoids "Effettua ... l\'accesso" outside Legal.documents', async () => {
+  const it = await readCatalog("it");
+  const violations = nonLegalLeaves(it)
+    .filter(([, message]) => /\bEffettua\b[^.!?]*l['’]accesso\b/i.test(message))
+    .map(([key, message]) => `${key}: ${message}`);
+  assert.deepEqual(violations, []);
 });
 
 test("fr, de, and it catalogs keep harmonized auth and track copy outside Legal.documents", async () => {

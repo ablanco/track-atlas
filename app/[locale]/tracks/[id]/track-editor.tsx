@@ -543,11 +543,7 @@ export function TrackEditField({ field }: { field: Field }) {
     }
   }
   const counterIds =
-    field === "name" || field === "description"
-      ? `${id}-counter`
-      : field === "tags"
-        ? `${id}-counter ${id}-draft-counter`
-        : "";
+    field === "name" || field === "description" ? `${id}-counter` : "";
   const props = {
     id,
     form: e.formId,

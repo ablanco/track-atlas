@@ -4,6 +4,12 @@ import * as React from "react";
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import { cn } from "cn";
 
+const avatarSizes = {
+  sm: "size-6 rounded-md",
+  default: "size-8 rounded-lg",
+  lg: "size-10 rounded-xl",
+} as const;
+
 function Avatar({
   className,
   size = "default",
@@ -16,7 +22,8 @@ function Avatar({
       data-slot="avatar"
       data-size={size}
       className={cn(
-        "group/avatar relative flex size-8 shrink-0 rounded-lg select-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=lg]:rounded-xl data-[size=sm]:size-6 data-[size=sm]:rounded-md dark:after:mix-blend-lighten",
+        "group/avatar relative flex shrink-0 select-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten",
+        avatarSizes[size],
         className,
       )}
       {...props}

@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function ExploreMapLoading() {
   const t = useTranslations("Tracks.map");
   return (
-    <div className="relative flex h-full min-h-80 w-full items-center justify-center bg-muted/40 p-4">
+    <div className="relative flex h-full min-h-0 w-full items-center justify-center bg-muted/40 p-4">
       <div
         aria-hidden="true"
         className="absolute top-2 left-2 w-44 space-y-2 rounded-lg border border-border/60 bg-popover/80 p-2 shadow-xs"

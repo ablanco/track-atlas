@@ -296,25 +296,22 @@ altcha-widget .altcha-checkbox-wrap:has(:disabled) label {
   --sidebar-ring: #64c8a8;
 }
 
-/* Respect OS dark mode on the standalone root 404 even before or without JS. */
+/* Respect OS dark mode on the standalone root 404 even before or without JS.
+   Keep values aligned with [data-theme="dark"] above; only tokens consumed by
+   app/global-not-found.tsx and NotFoundCard are mirrored here. */
 @media (prefers-color-scheme: dark) {
   html[data-root-not-found]:not([data-theme="light"]) {
     color-scheme: dark;
     --background: #071f2b;
     --foreground: #f7f8f4;
     --card: #0d2e3b;
-    --card-foreground: #f7f8f4;
     --primary: #a9e7d3;
     --primary-foreground: #073b53;
-    --secondary: #168568;
-    --secondary-foreground: #ffffff;
-    --muted: #173f49;
     --muted-foreground: #aec8c8;
     --accent: #174e4b;
     --accent-foreground: #f7f8f4;
     --shadow-color: 2 14 21;
     --border: #5b858b;
-    --input: #5b858b;
     --ring: #64c8a8;
   }
 }

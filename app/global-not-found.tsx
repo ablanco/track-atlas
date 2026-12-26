@@ -1,26 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { cn } from "cn";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
 import { CompassIcon } from "@phosphor-icons/react/dist/ssr/Compass";
 import { BrandMark } from "@/components/brand-mark";
+import { NotFoundCard } from "@/components/not-found-card";
 import { buttonVariants } from "@/components/ui/button";
 import { languageNames } from "@/i18n/languages";
 import { locales } from "@/i18n/locales";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { geistMono, geistSans } from "./fonts";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 // Mirror ThemeProvider's storage key and system fallback without hydrating a client provider.
-const themeInitScript = `try{var s=localStorage.getItem("track-atlas-theme");var t=s==="light"||s==="dark"?s:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t;}catch(e){}`;
+const themeInitScript = `try{var s=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});var t=s==="light"||s==="dark"?s:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t;}catch(e){}`;
 
 export const metadata: Metadata = {
   title: "Page not found — Track Atlas",
@@ -33,6 +25,7 @@ export default function GlobalNotFound() {
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       data-root-not-found=""
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
@@ -52,42 +45,28 @@ export default function GlobalNotFound() {
             <span>Track Atlas</span>
           </a>
         </header>
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="flex flex-1 items-center justify-center px-5 py-16 sm:px-8 sm:py-24"
-        >
-          <section className="w-full max-w-lg rounded-2xl border border-border bg-card p-8 text-center shadow-sm sm:p-10">
-            <div className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-              <CompassIcon size={28} aria-hidden="true" focusable="false" />
-            </div>
-            <p className="mt-6 font-mono text-xs font-semibold tracking-wider text-muted-foreground tabular-nums">
-              404
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-balance text-foreground sm:text-3xl">
-              Page not found
-            </h1>
-            <p className="mx-auto mt-3 max-w-[42ch] text-sm leading-relaxed text-pretty text-muted-foreground sm:text-base">
-              This page doesn’t exist, or this language isn’t supported on Track
-              Atlas yet.
-            </p>
-            <div className="mt-8 flex justify-center">
-              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- crosses root layouts from standalone global-not-found */}
-              <a
-                href="/en"
-                className={cn(
-                  buttonVariants({ variant: "default" }),
-                  "min-h-11 gap-2 px-5",
-                )}
-              >
-                Continue in English
-                <ArrowUpRightIcon
-                  size={16}
-                  aria-hidden="true"
-                  focusable="false"
-                />
-              </a>
-            </div>
+        <NotFoundCard
+          icon={<CompassIcon size={28} aria-hidden="true" focusable="false" />}
+          title="Page not found"
+          description="This page doesn’t exist, or this language isn’t supported on Track Atlas yet."
+          actions={
+            /* eslint-disable-next-line @next/next/no-html-link-for-pages -- crosses root layouts from standalone global-not-found */
+            <a
+              href="/en"
+              className={cn(
+                buttonVariants({ variant: "default" }),
+                "min-h-11 gap-2 px-5",
+              )}
+            >
+              Continue in English
+              <ArrowUpRightIcon
+                size={16}
+                aria-hidden="true"
+                focusable="false"
+              />
+            </a>
+          }
+          footer={
             <nav
               aria-label="Supported languages"
               className="mt-8 border-t border-border/60 pt-6"
@@ -102,10 +81,7 @@ export default function GlobalNotFound() {
                       href={`/${locale}`}
                       lang={locale}
                       hrefLang={locale}
-                      className={cn(
-                        buttonVariants({ variant: "outline", size: "sm" }),
-                        "min-h-11 px-3.5",
-                      )}
+                      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[min(var(--radius-md),10px)] border border-border bg-background px-3.5 text-sm font-medium whitespace-nowrap text-foreground shadow-xs transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200 ease-out outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
                     >
                       {languageNames[locale]}
                     </a>
@@ -113,8 +89,8 @@ export default function GlobalNotFound() {
                 ))}
               </ul>
             </nav>
-          </section>
-        </main>
+          }
+        />
       </body>
     </html>
   );

@@ -8,10 +8,28 @@ import createMiddleware from "next-intl/middleware";
 import { type NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
 import { normalizeAcceptLanguage } from "./i18n/locales";
+import {
+  localePrefixRegex,
+  NOT_FOUND_REWRITE_HEADER,
+} from "./lib/not-found-rewrite";
 
 const negotiateLocale = createMiddleware(routing);
 
+function nextWithInternalNotFound(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.set(NOT_FOUND_REWRITE_HEADER, "1");
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
 export default async function proxy(request: NextRequest) {
+  const hadSpoofedNotFoundHeader = request.headers.has(
+    NOT_FOUND_REWRITE_HEADER,
+  );
+  if (hadSpoofedNotFoundHeader) {
+    request.headers.delete(NOT_FOUND_REWRITE_HEADER);
+  }
   const path = request.nextUrl.pathname;
   const segment = path.split("/")[1];
   const language = hasLocale(routing.locales, segment) ? segment : undefined;
@@ -42,26 +60,27 @@ export default async function proxy(request: NextRequest) {
       return response;
     }
   }
-  // Let Next.js serve its standalone global 404 route directly (including when
-  // loopback host normalization re-enters proxy on --hostname 127.0.0.1).
+  // Let Next.js serve its standalone global 404 route directly in production,
+  // or rewrite internally to / via next.config.ts beforeFiles in development
+  // (where /_not-found is omitted from appFiles and would match /[locale]).
   if (path === "/_not-found") {
-    const response = NextResponse.next();
+    if (process.env.NODE_ENV === "development") {
+      return nextWithInternalNotFound(request);
+    }
+    const response = hadSpoofedNotFoundHeader
+      ? NextResponse.next({
+          request: { headers: new Headers(request.headers) },
+        })
+      : NextResponse.next();
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   }
-  // Rewrite unsupported language prefixes to the standalone global 404 route
-  // so they return HTTP 404 with branded HTML instead of redirecting /nl to /en/nl.
-  // In Next.js 16.4.6 dev, /_not-found is omitted from appFiles and matches /[locale],
-  // whereas / has no root page.tsx and falls through directly to global-not-found.tsx.
-  if (
-    /^[a-z]{2}(?:-[a-zA-Z]{2})?$/.test(segment) &&
-    !hasLocale(routing.locales, segment)
-  ) {
-    const notFoundPath =
-      process.env.NODE_ENV === "development" ? "/" : "/_not-found";
-    const response = NextResponse.rewrite(new URL(notFoundPath, request.url));
-    response.headers.set("X-Robots-Tag", "noindex, nofollow");
-    return response;
+  // Tag unsupported language prefixes for the internal beforeFiles rewrite in
+  // next.config.ts so they return HTTP 404 with branded HTML instead of
+  // redirecting /nl to /en/nl, without triggering Next.js's loopback
+  // x-middleware-rewrite external-proxy bug behind TLS termination.
+  if (localePrefixRegex.test(segment) && !hasLocale(routing.locales, segment)) {
+    return nextWithInternalNotFound(request);
   }
   // Keep regional browser preferences aligned with our language-only routes.
   // Cookie and explicit route precedence remain next-intl's responsibility.
@@ -72,6 +91,16 @@ export default async function proxy(request: NextRequest) {
       normalizeAcceptLanguage(preferredLanguages),
     );
   const response = negotiateLocale(request);
+  if (
+    hadSpoofedNotFoundHeader &&
+    !response.headers.has("x-middleware-override-headers")
+  ) {
+    const keys = [...request.headers.keys()];
+    response.headers.set("x-middleware-override-headers", keys.join(","));
+    for (const [key, value] of request.headers) {
+      response.headers.set(`x-middleware-request-${key}`, value);
+    }
+  }
   const rewrite = response.headers.get("x-middleware-rewrite");
   if (language && /^\/admin(?:\/|$)/.test(localizedPath) && rewrite) {
     const destination = new URL(rewrite);

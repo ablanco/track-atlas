@@ -466,7 +466,7 @@ export default function ExploreMapRenderer({
   return (
     <div
       ref={container}
-      className="track-map relative h-full min-h-80 w-full overflow-hidden bg-background"
+      className="track-map relative h-full min-h-0 w-full overflow-hidden bg-background"
       onKeyDownCapture={(event) => {
         if (event.key !== "Escape") {
           setKeyboardPlacement(true);

@@ -34,7 +34,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-12"
+      className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 pt-12 pb-[max(3rem,var(--explorer-footer-clearance))]"
     >
       <ListSessionPrompt labels={labels} />
     </main>
@@ -61,7 +61,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-12"
+        className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 pt-12 pb-[max(3rem,var(--explorer-footer-clearance))]"
       >
         <Alert variant="destructive">
           <WarningCircleIcon aria-hidden="true" />

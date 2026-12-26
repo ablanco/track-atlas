@@ -331,7 +331,7 @@ test("explorer shell locks to dynamic viewport height without clipping floating 
   await stubBasemap(page);
   const tracks = Array.from({ length: 20 }, (_, i) => ({
     id: `10000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
-    name: `Dynamic viewport route ${i + 1}`,
+    name: `Dynamic viewport track ${i + 1}`,
     activity: "hiking",
     difficulty: 3,
     distanceMeters: 5000 + i * 250,
@@ -370,7 +370,7 @@ test("explorer shell locks to dynamic viewport height without clipping floating 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/en/tracks");
   await expect(
-    page.getByRole("link", { name: "Dynamic viewport route 1", exact: true }),
+    page.getByRole("link", { name: "Dynamic viewport track 1", exact: true }),
   ).toBeVisible();
 
   const trigger = page.getByRole("button", {
@@ -381,6 +381,7 @@ test("explorer shell locks to dynamic viewport height without clipping floating 
   for (const viewport of [
     { width: 375, height: 600 },
     { width: 375, height: 812 },
+    { width: 667, height: 375 },
     { width: 1440, height: 900 },
   ]) {
     await page.setViewportSize(viewport);
@@ -435,6 +436,16 @@ test("explorer shell locks to dynamic viewport height without clipping floating 
         exact: true,
       });
       await expect(listButton).toBeInViewport();
+      const mapMetrics = await page.evaluate(() => ({
+        innerHeight: window.innerHeight,
+        innerWidth: window.innerWidth,
+        scrollHeight: document.documentElement.scrollHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+      }));
+      expect(mapMetrics.scrollHeight).toBeLessThanOrEqual(
+        mapMetrics.innerHeight,
+      );
+      expect(mapMetrics.scrollWidth).toBeLessThanOrEqual(mapMetrics.innerWidth);
       const listBox = (await listButton.boundingBox())!;
       expect(listBox.y + listBox.height).toBeLessThanOrEqual(
         viewport.height + 0.5,

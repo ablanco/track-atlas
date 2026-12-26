@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/auth/session";
 import { getAuthLabels } from "@/components/auth-labels";
 import { AuthControl } from "@/components/auth-control";
 import { ListsOverview } from "@/components/lists-overview";
+import { ListsOverviewSkeleton } from "@/components/lists-overview-skeleton";
 import { ListSessionPrompt } from "@/components/list-session-prompt";
 export async function generateMetadata() {
   const t = await getTranslations("Lists");
@@ -44,8 +45,12 @@ export default async function Page() {
       tabIndex={-1}
       className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-12"
     >
-      <h1 className="text-3xl font-semibold">{t("title")}</h1>
-      <Suspense fallback={<p role="status">{t("loading")}</p>}>
+      <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        {t("title")}
+      </h1>
+      <Suspense
+        fallback={<ListsOverviewSkeleton label={t("loading")} withForm />}
+      >
         <Content />
       </Suspense>
     </main>

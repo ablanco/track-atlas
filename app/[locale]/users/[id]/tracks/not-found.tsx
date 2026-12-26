@@ -1,18 +1,25 @@
 import { getTranslations } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
+import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
+import { MapTrifoldIcon } from "@phosphor-icons/react/dist/ssr/MapTrifold";
+import { NotFoundView } from "@/components/not-found-view";
 
 export default async function CollectionNotFound() {
   const t = await getTranslations("Explore");
+  const notFoundT = await getTranslations("NotFound");
+
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-content flex-1 space-y-4 px-5 py-12"
-    >
-      <h1 className="text-2xl font-semibold">{t("notFound")}</h1>
-      <Link href="/tracks" className="inline-block min-h-11 underline">
-        {t("title")}
-      </Link>
-    </main>
+    <NotFoundView
+      icon={<MapTrifoldIcon size={28} aria-hidden="true" focusable="false" />}
+      title={t("notFound")}
+      primaryHref="/tracks"
+      primaryLabel={
+        <>
+          {t("title")}
+          <ArrowUpRightIcon size={16} aria-hidden="true" focusable="false" />
+        </>
+      }
+      secondaryHref="/"
+      secondaryLabel={notFoundT("home")}
+    />
   );
 }

@@ -151,6 +151,7 @@ test("All six catalogs have matching nonempty recursive message keys", async () 
       "Lists",
       "Metadata",
       "Navigation",
+      "NotFound",
       "PasswordInput",
       "PasswordStrength",
       "Photos",

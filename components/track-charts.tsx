@@ -1,6 +1,10 @@
 "use client";
 
 import { Component, Suspense, lazy, type ReactNode } from "react";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { Alert, AlertDescription } from "./ui/alert";
+import { Button } from "./ui/button";
+import { Skeleton } from "./ui/skeleton";
 import type { TrackChart } from "./track-charts-renderer";
 
 const TrackChartsRenderer = lazy(() =>
@@ -8,6 +12,23 @@ const TrackChartsRenderer = lazy(() =>
     default: module.TrackChartsRenderer,
   })),
 );
+
+export function ChartsSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" className="min-w-0 space-y-8">
+      <span className="sr-only">{label}</span>
+      {[0, 1].map((item) => (
+        <div key={item} className="space-y-3" aria-hidden="true">
+          <div className="flex items-center justify-between gap-4">
+            <Skeleton className="h-7 w-44" />
+            <Skeleton className="h-5 w-24" />
+          </div>
+          <Skeleton className="h-72 w-full rounded-xl" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 class ChartErrorBoundary extends Component<
   { children: ReactNode; failure: string; retry: string },
@@ -22,16 +43,20 @@ class ChartErrorBoundary extends Component<
   render() {
     if (this.state.failed)
       return (
-        <div role="alert" className="space-y-2 text-sm text-muted-foreground">
-          <p>{this.props.failure}</p>
-          <button
-            type="button"
-            className="min-h-11 rounded-md px-3 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => window.location.reload()}
-          >
-            {this.props.retry}
-          </button>
-        </div>
+        <Alert variant="destructive">
+          <WarningCircleIcon aria-hidden="true" />
+          <AlertDescription className="space-y-3 [&_p:not(:last-child)]:mb-0">
+            <p className="max-w-prose text-pretty">{this.props.failure}</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => window.location.reload()}
+            >
+              {this.props.retry}
+            </Button>
+          </AlertDescription>
+        </Alert>
       );
     return this.props.children;
   }
@@ -52,7 +77,7 @@ export function TrackCharts({
 }) {
   return (
     <ChartErrorBoundary failure={failure} retry={retry}>
-      <Suspense fallback={<p role="status">{loading}</p>}>
+      <Suspense fallback={<ChartsSkeleton label={loading} />}>
         <TrackChartsRenderer charts={charts} locale={locale} />
       </Suspense>
     </ChartErrorBoundary>

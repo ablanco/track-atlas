@@ -19,8 +19,17 @@ import type {
 import { AdminOverviewCharts } from "./overview-charts";
 import { AdminPagination } from "./pagination";
 import { AdminPhotoPreview } from "./photo-preview";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Alert } from "@/components/ui/alert";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AdminSidebar } from "./sidebar";
 import {
   SidebarInset,
@@ -78,7 +87,7 @@ const columns: Record<string, string[]> = {
 };
 
 const control =
-  "rounded-lg border border-input bg-background px-3 py-2 text-sm";
+  "min-h-11 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] duration-200 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30";
 export function AdminPanel() {
   const pathname = usePathname(),
     query = useSearchParams();
@@ -86,7 +95,11 @@ export function AdminPanel() {
     <TooltipProvider>
       <SidebarProvider className="relative min-h-0 items-start [&>[data-slot=sidebar]]:sticky [&>[data-slot=sidebar]]:top-4 [&>[data-slot=sidebar]]:h-[calc(100svh-2rem)]">
         <AdminSidebar />
-        <SidebarInset className="min-w-0 px-4 py-6 md:px-8">
+        <SidebarInset
+          id="main-content"
+          tabIndex={-1}
+          className="min-w-0 px-4 py-6 md:px-8"
+        >
           <AdminPanelState key={pathname + "?" + query.toString()} />
         </SidebarInset>
       </SidebarProvider>
@@ -112,6 +125,7 @@ function AdminPanelState() {
     [confirm, setConfirm] = useState<AdminMutationRequest | null>(null),
     [notice, setNotice] = useState("");
   const mutationRequest = useRef<AbortController | null>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const key = pathname + "?" + query.toString();
   useEffect(() => {
     const controller = new AbortController();
@@ -289,470 +303,550 @@ function AdminPanelState() {
       : 0;
   const storageUnit = storageUnits[storageUnitIndex];
   return (
-    <div>
-      <section className="min-w-0 space-y-6" aria-busy={!snapshot && !error}>
-        <header>
-          <div className="flex items-center gap-2">
-            <SidebarTrigger className="min-h-11 min-w-11" />
-            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-              {t("title")}
-            </p>
-          </div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            {model ? modelName(model) : t("overview")}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
-        </header>
-        {error && (
-          <p role="alert" className="rounded-lg border border-destructive p-4">
-            {message(error)}
+    <section className="min-w-0 space-y-6" aria-busy={!snapshot && !error}>
+      <header>
+        <div className="flex items-center gap-2">
+          <SidebarTrigger className="min-h-11 min-w-11" />
+          <p className="text-xs font-medium tracking-wide text-muted-foreground">
+            {t("title")}
           </p>
-        )}
-        {notice && <p role="status">{notice}</p>}
-        {!snapshot && !error && <p role="status">{t("loading")}</p>}
-        {snapshot?.cards && (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {snapshot.cards.map((card) => (
-              <Link
-                prefetch={false}
-                href={
-                  "/admin/" +
-                  card.model +
-                  "?" +
-                  new URLSearchParams(card.filters)
-                }
-                key={card.model + JSON.stringify(card.filters)}
-                className="rounded-xl border bg-card p-5 shadow-sm transition-colors hover:bg-muted"
-              >
-                <p className="text-sm text-muted-foreground">
-                  {t(
-                    "stats." +
-                      (card.model === "users"
-                        ? card.filters.active
-                          ? "activeUsers"
-                          : "totalUsers"
-                        : card.filters.visibility
-                          ? "publicTracks"
-                          : "totalTracks"),
-                  )}
-                </p>
-                <p className="mt-3 text-3xl font-semibold tabular-nums">
-                  {card.count.toLocaleString(locale)}
-                </p>
-              </Link>
-            ))}
-            <Link
-              prefetch={false}
-              href="/admin/stored_files"
-              className="rounded-xl border bg-card p-5 shadow-sm transition-colors hover:bg-muted"
-            >
-              <p className="text-sm text-muted-foreground">
-                {t("stats.storageFiles")}
-              </p>
-              <p className="mt-3 text-3xl font-semibold tabular-nums">
-                {(snapshot.storage?.files ?? 0).toLocaleString(locale)}
-              </p>
-            </Link>
-            <Link
-              prefetch={false}
-              href="/admin/stored_files"
-              className="rounded-xl border bg-card p-5 shadow-sm transition-colors hover:bg-muted"
-            >
-              <p className="text-sm text-muted-foreground">
-                {t("stats.storageSize")}
-              </p>
-              <p className="mt-3 text-3xl font-semibold tabular-nums">
-                {new Intl.NumberFormat(locale, {
-                  style: "unit",
-                  unit: storageUnit,
-                  unitDisplay: "narrow",
-                  maximumFractionDigits: 1,
-                }).format(storageBytes / 1000 ** storageUnitIndex)}
-              </p>
-            </Link>
-          </div>
-        )}
-        {snapshot?.history && <AdminOverviewCharts days={snapshot.history} />}
-        {registry && !id && (
-          <form
-            key={key}
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget),
-                params = new URLSearchParams();
-              for (const [k, v] of data) if (v) params.set(k, String(v));
-              router.push(pathname + "?" + params);
-            }}
-          >
-            <label className="grid gap-1 text-xs">
-              {t("search")}
-              <input
-                className={control}
-                name="q"
-                maxLength={200}
-                defaultValue={query.get("q") ?? ""}
-              />
-            </label>
-            {registry.filters.map((f) => (
-              <label key={f} className="grid gap-1 text-xs">
-                {field(f)}
-                {model === "users" &&
-                ["active", "admin", "email_confirmed"].includes(f) ? (
-                  <select
-                    className={control}
-                    name={f}
-                    defaultValue={query.get(f) ?? ""}
-                  >
-                    <option value="" />
-                    <option value="true">{t("yes")}</option>
-                    <option value="false">{t("no")}</option>
-                  </select>
-                ) : model === "tracks" &&
-                  ["activity", "difficulty", "visibility"].includes(f) ? (
-                  <select
-                    className={control}
-                    name={f}
-                    defaultValue={query.get(f) ?? ""}
-                  >
-                    <option value="" />
-                    {(f === "activity"
-                      ? activityTypes
-                      : f === "difficulty"
-                        ? ["1", "2", "3", "4", "5"]
-                        : ["public", "private"]
-                    ).map((option) => (
-                      <option key={option} value={option}>
-                        {f === "difficulty" ? option : t(`options.${option}`)}
-                      </option>
-                    ))}
-                  </select>
-                ) : model === "account_action_tokens" && f === "purpose" ? (
-                  <select
-                    className={control}
-                    name={f}
-                    defaultValue={query.get(f) ?? ""}
-                  >
-                    <option value="" />
-                    {["email-confirmation", "password-reset"].map((purpose) => (
-                      <option key={purpose} value={purpose}>
-                        {t(`options.${purpose}`)}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    className={control}
-                    name={f}
-                    defaultValue={query.get(f) ?? ""}
-                  />
-                )}
-              </label>
-            ))}
-            <label className="grid gap-1 text-xs">
-              {t("sort")}
-              <select
-                className={control}
-                name="sort"
-                defaultValue={query.get("sort") ?? "created_at"}
-              >
-                {registry.fields.map((f) => (
-                  <option key={f} value={f}>
-                    {field(f)}
-                  </option>
+        </div>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">
+          {model ? modelName(model) : t("overview")}
+        </h1>
+        <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
+          {t("subtitle")}
+        </p>
+      </header>
+      {error && !confirm && (
+        <Alert role="alert" variant="destructive">
+          {message(error)}
+        </Alert>
+      )}
+      {notice && (
+        <Alert
+          role="status"
+          variant={notice === t("deliveryWarning") ? "default" : "success"}
+        >
+          {notice}
+        </Alert>
+      )}
+      {!snapshot && !error && (
+        <div role="status" className="space-y-6">
+          <span className="sr-only">{t("loading")}</span>
+          {!model ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <Skeleton key={i} className="h-28 rounded-xl" />
                 ))}
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs">
-              {t("direction")}
-              <select
-                name="direction"
-                className={control}
-                defaultValue={query.get("direction") ?? "desc"}
-              >
-                <option value="desc">{t("descending")}</option>
-                <option value="asc">{t("ascending")}</option>
-              </select>
-            </label>
-            <input
-              type="hidden"
-              name="pageSize"
-              value={query.get("pageSize") ?? "25"}
-            />
-            <Button type="submit">{t("apply")}</Button>
-            <Link href={pathname} prefetch={false}>
-              {t("reset")}
-            </Link>
-          </form>
-        )}
-        {snapshot?.rows && registry && (
-          <>
-            {registry.operation && registry.operation !== "update" && (
-              <div className="flex items-center gap-3">
-                <span className="text-sm">
-                  {t("selected", { count: selected.length })}
-                </span>
-                <Button
-                  variant="destructive"
-                  disabled={!selected.length}
-                  onClick={() =>
-                    setConfirm({
-                      model: model!,
-                      operation: registry.operation as "delete" | "revoke",
-                      ids: selected,
-                    })
-                  }
-                >
-                  {t(registry.operation)}
-                </Button>
               </div>
-            )}
-            <div className="overflow-x-auto rounded-xl border">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted text-xs text-muted-foreground">
-                  <tr>
-                    {registry.operation && registry.operation !== "update" && (
-                      <th className="p-3">
-                        <input
-                          type="checkbox"
-                          aria-label={t("selectPage")}
-                          checked={
-                            !!snapshot.rows.length &&
-                            selected.length ===
-                              snapshot.rows.filter((r) => r.selectable).length
-                          }
-                          onChange={(e) =>
-                            setSelected(
-                              e.target.checked
-                                ? snapshot
-                                    .rows!.filter((r) => r.selectable)
-                                    .map((r) => r.id)
-                                : [],
-                            )
-                          }
-                        />
-                      </th>
-                    )}
-                    {(columns[model!] ?? registry.fields).map((f) => (
-                      <th className="p-3 font-medium" key={f}>
-                        {field(f)}
-                      </th>
-                    ))}
-                    <th className="p-3">{t("details")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {snapshot.rows.map((r) => (
-                    <tr key={r.id} className="border-t hover:bg-muted/40">
-                      {registry.operation &&
-                        registry.operation !== "update" && (
-                          <td className="p-3">
-                            {r.selectable && (
-                              <input
-                                type="checkbox"
-                                aria-label={t("selectRecord", {
-                                  name: rowLabel(r),
-                                })}
-                                checked={selected.includes(r.id)}
-                                onChange={(e) =>
-                                  setSelected(
-                                    e.target.checked
-                                      ? [...selected, r.id]
-                                      : selected.filter((v) => v !== r.id),
-                                  )
-                                }
-                              />
-                            )}
-                          </td>
-                        )}
-                      {(columns[model!] ?? registry.fields).map((f) => {
-                        const rel = r.related.find((x) => x.field === f);
-                        return (
-                          <td
-                            key={f}
-                            className="max-w-64 truncate p-3"
-                            title={value(r.values[f], f)}
-                          >
-                            {rel ? (
-                              <Link
-                                prefetch={false}
-                                className="underline underline-offset-4"
-                                href={
-                                  "/admin/" +
-                                  rel.model +
-                                  "/" +
-                                  encodeURIComponent(rel.id)
-                                }
-                              >
-                                {rel.label ?? value(r.values[f], f)}
-                              </Link>
-                            ) : (
-                              value(r.values[f], f)
-                            )}
-                          </td>
-                        );
-                      })}
-                      <td className="p-3">
-                        <Link
-                          prefetch={false}
-                          className="underline"
-                          href={
-                            pathname +
-                            "/" +
-                            encodeURIComponent(r.id) +
-                            "?" +
-                            new URLSearchParams({ back: query.toString() })
-                          }
-                        >
-                          {t("details")}
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!snapshot.rows.length && (
-                <p className="p-8 text-center text-muted-foreground">
-                  {t("empty")}
-                </p>
-              )}
+              <div className="grid gap-6 xl:grid-cols-2">
+                <Skeleton className="h-96 rounded-xl" />
+                <Skeleton className="h-96 rounded-xl" />
+              </div>
+            </>
+          ) : id ? (
+            <div className="space-y-4">
+              <Skeleton className="h-5 w-28" />
+              <Skeleton className="h-72 rounded-xl" />
             </div>
-            <AdminPagination
-              page={snapshot.page ?? 1}
-              totalRecords={snapshot.total ?? 0}
-              totalPages={Math.max(
-                1,
-                Math.ceil((snapshot.total ?? 0) / (snapshot.pageSize ?? 25)),
-              )}
-              pageSize={snapshot.pageSize ?? 25}
-              onPageSizeChange={(pageSize) =>
-                router.push(href({ pageSize: String(pageSize), page: "1" }))
-              }
-              pageHref={(page) => href({ page: String(page) })}
-            />
-          </>
-        )}
-        {snapshot?.record && (
-          <>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-3">
+                <Skeleton className="h-11 w-48" />
+                <Skeleton className="h-11 w-36" />
+                <Skeleton className="h-11 w-24" />
+              </div>
+              <Skeleton className="h-80 rounded-xl" />
+            </div>
+          )}
+        </div>
+      )}
+      {snapshot?.cards && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {snapshot.cards.map((card) => (
             <Link
-              className="text-sm underline"
               prefetch={false}
-              href={"/admin/" + model + (back ? "?" + back : "")}
+              href={
+                "/admin/" + card.model + "?" + new URLSearchParams(card.filters)
+              }
+              key={card.model + JSON.stringify(card.filters)}
+              className="rounded-xl border border-border/60 bg-card p-5 shadow-xs transition-[background-color,border-color,transform] duration-200 hover:border-ring/50 hover:bg-muted/60 active:translate-y-px"
             >
-              {t("back")}
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  "stats." +
+                    (card.model === "users"
+                      ? card.filters.active
+                        ? "activeUsers"
+                        : "totalUsers"
+                      : card.filters.visibility
+                        ? "publicTracks"
+                        : "totalTracks"),
+                )}
+              </p>
+              <p className="mt-3 text-3xl font-semibold tabular-nums">
+                {card.count.toLocaleString(locale)}
+              </p>
             </Link>
-            {model === "track_photos" && (
-              <AdminPhotoPreview
-                key={"preview:" + snapshot.record.id + revision}
-                id={String(snapshot.record.values.id)}
-              />
-            )}
-            <dl className="divide-y rounded-xl border bg-card px-5">
-              {Object.entries(snapshot.record.values).map(([f, v]) => {
-                const rel = snapshot.record!.related.find((r) => r.field === f);
-                return (
-                  <div
-                    className="grid gap-2 py-4 sm:grid-cols-[180px_minmax(0,1fr)]"
-                    key={f}
-                  >
-                    <dt className="text-sm text-muted-foreground">
-                      {field(f)}
-                    </dt>
-                    <dd className="whitespace-pre-wrap break-all text-sm">
-                      {rel ? (
-                        <Link
-                          prefetch={false}
-                          className="underline"
-                          href={
-                            "/admin/" +
-                            rel.model +
-                            "/" +
-                            encodeURIComponent(rel.id)
-                          }
-                        >
-                          {rel.label ?? value(v, f)}
-                        </Link>
-                      ) : (
-                        value(v, f)
-                      )}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-            {model === "track_photos" && (
-              <a
-                className="underline"
-                href={`/api/admin/photos/${snapshot.record.values.id}/original`}
-              >
-                {t("photoOriginal")}
-              </a>
-            )}
-            {editable[model!] && (
-              <EditForm
-                key={snapshot.record.id + revision}
-                model={model!}
-                record={snapshot.record}
-                onSave={(values) =>
-                  setConfirm({
-                    model: model!,
-                    operation: "update",
-                    ids: [snapshot.record!.id],
-                    values,
-                  })
-                }
-              />
-            )}
-            {registry?.operation && registry.operation !== "update" && (
+          ))}
+          <Link
+            prefetch={false}
+            href="/admin/stored_files"
+            className="rounded-xl border border-border/60 bg-card p-5 shadow-xs transition-[background-color,border-color,transform] duration-200 hover:border-ring/50 hover:bg-muted/60 active:translate-y-px"
+          >
+            <p className="text-sm text-muted-foreground">
+              {t("stats.storageFiles")}
+            </p>
+            <p className="mt-3 text-3xl font-semibold tabular-nums">
+              {(snapshot.storage?.files ?? 0).toLocaleString(locale)}
+            </p>
+          </Link>
+          <Link
+            prefetch={false}
+            href="/admin/stored_files"
+            className="rounded-xl border border-border/60 bg-card p-5 shadow-xs transition-[background-color,border-color,transform] duration-200 hover:border-ring/50 hover:bg-muted/60 active:translate-y-px"
+          >
+            <p className="text-sm text-muted-foreground">
+              {t("stats.storageSize")}
+            </p>
+            <p className="mt-3 text-3xl font-semibold tabular-nums">
+              {new Intl.NumberFormat(locale, {
+                style: "unit",
+                unit: storageUnit,
+                unitDisplay: "narrow",
+                maximumFractionDigits: 1,
+              }).format(storageBytes / 1000 ** storageUnitIndex)}
+            </p>
+          </Link>
+        </div>
+      )}
+      {snapshot?.history && <AdminOverviewCharts days={snapshot.history} />}
+      {registry && !id && (
+        <form
+          key={key}
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget),
+              params = new URLSearchParams();
+            for (const [k, v] of data) if (v) params.set(k, String(v));
+            router.push(pathname + "?" + params);
+          }}
+        >
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+            {t("search")}
+            <input
+              className={control}
+              name="q"
+              maxLength={200}
+              defaultValue={query.get("q") ?? ""}
+            />
+          </label>
+          {registry.filters.map((f) => (
+            <label
+              key={f}
+              className="grid gap-1 text-xs font-medium text-muted-foreground"
+            >
+              {field(f)}
+              {model === "users" &&
+              ["active", "admin", "email_confirmed"].includes(f) ? (
+                <select
+                  className={control}
+                  name={f}
+                  defaultValue={query.get(f) ?? ""}
+                >
+                  <option value="" />
+                  <option value="true">{t("yes")}</option>
+                  <option value="false">{t("no")}</option>
+                </select>
+              ) : model === "tracks" &&
+                ["activity", "difficulty", "visibility"].includes(f) ? (
+                <select
+                  className={control}
+                  name={f}
+                  defaultValue={query.get(f) ?? ""}
+                >
+                  <option value="" />
+                  {(f === "activity"
+                    ? activityTypes
+                    : f === "difficulty"
+                      ? ["1", "2", "3", "4", "5"]
+                      : ["public", "private"]
+                  ).map((option) => (
+                    <option key={option} value={option}>
+                      {f === "difficulty" ? option : t(`options.${option}`)}
+                    </option>
+                  ))}
+                </select>
+              ) : model === "account_action_tokens" && f === "purpose" ? (
+                <select
+                  className={control}
+                  name={f}
+                  defaultValue={query.get(f) ?? ""}
+                >
+                  <option value="" />
+                  {["email-confirmation", "password-reset"].map((purpose) => (
+                    <option key={purpose} value={purpose}>
+                      {t(`options.${purpose}`)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className={control}
+                  name={f}
+                  defaultValue={query.get(f) ?? ""}
+                />
+              )}
+            </label>
+          ))}
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+            {t("sort")}
+            <select
+              className={control}
+              name="sort"
+              defaultValue={query.get("sort") ?? "created_at"}
+            >
+              {registry.fields.map((f) => (
+                <option key={f} value={f}>
+                  {field(f)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+            {t("direction")}
+            <select
+              name="direction"
+              className={control}
+              defaultValue={query.get("direction") ?? "desc"}
+            >
+              <option value="desc">{t("descending")}</option>
+              <option value="asc">{t("ascending")}</option>
+            </select>
+          </label>
+          <input
+            type="hidden"
+            name="pageSize"
+            value={query.get("pageSize") ?? "25"}
+          />
+          <Button type="submit" className="min-h-11">
+            {t("apply")}
+          </Button>
+          <Link
+            href={pathname}
+            prefetch={false}
+            className={buttonVariants({
+              variant: "outline",
+              className: "min-h-11",
+            })}
+          >
+            {t("reset")}
+          </Link>
+        </form>
+      )}
+      {snapshot?.rows && registry && (
+        <>
+          {registry.operation && registry.operation !== "update" && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm tabular-nums text-muted-foreground">
+                {t("selected", { count: selected.length })}
+              </span>
               <Button
                 variant="destructive"
+                className="min-h-11"
+                disabled={!selected.length}
                 onClick={() =>
                   setConfirm({
                     model: model!,
                     operation: registry.operation as "delete" | "revoke",
-                    ids: [snapshot.record!.id],
+                    ids: selected,
                   })
                 }
               >
                 {t(registry.operation)}
               </Button>
+            </div>
+          )}
+          <div className="overflow-x-auto rounded-xl border border-border/60 bg-card shadow-xs">
+            <table className="w-full text-left text-sm tabular-nums">
+              <thead className="bg-muted text-xs text-muted-foreground">
+                <tr>
+                  {registry.operation && registry.operation !== "update" && (
+                    <th className="p-3">
+                      <input
+                        type="checkbox"
+                        aria-label={t("selectPage")}
+                        className="relative size-5 accent-primary after:absolute after:-inset-2.5"
+                        checked={
+                          !!snapshot.rows.length &&
+                          selected.length ===
+                            snapshot.rows.filter((r) => r.selectable).length
+                        }
+                        onChange={(e) =>
+                          setSelected(
+                            e.target.checked
+                              ? snapshot
+                                  .rows!.filter((r) => r.selectable)
+                                  .map((r) => r.id)
+                              : [],
+                          )
+                        }
+                      />
+                    </th>
+                  )}
+                  {(columns[model!] ?? registry.fields).map((f) => (
+                    <th className="p-3 font-medium" key={f}>
+                      {field(f)}
+                    </th>
+                  ))}
+                  <th className="p-3 font-medium">{t("details")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {snapshot.rows.map((r) => (
+                  <tr
+                    key={r.id}
+                    className="border-t border-border/60 transition-colors duration-150 hover:bg-muted/40"
+                  >
+                    {registry.operation && registry.operation !== "update" && (
+                      <td className="p-3">
+                        {r.selectable && (
+                          <input
+                            type="checkbox"
+                            aria-label={t("selectRecord", {
+                              name: rowLabel(r),
+                            })}
+                            className="relative size-5 accent-primary after:absolute after:-inset-2.5"
+                            checked={selected.includes(r.id)}
+                            onChange={(e) =>
+                              setSelected(
+                                e.target.checked
+                                  ? [...selected, r.id]
+                                  : selected.filter((v) => v !== r.id),
+                              )
+                            }
+                          />
+                        )}
+                      </td>
+                    )}
+                    {(columns[model!] ?? registry.fields).map((f) => {
+                      const rel = r.related.find((x) => x.field === f);
+                      return (
+                        <td
+                          key={f}
+                          className="max-w-64 truncate p-3"
+                          title={value(r.values[f], f)}
+                        >
+                          {rel ? (
+                            <Link
+                              prefetch={false}
+                              className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-primary"
+                              href={
+                                "/admin/" +
+                                rel.model +
+                                "/" +
+                                encodeURIComponent(rel.id)
+                              }
+                            >
+                              {rel.label ?? value(r.values[f], f)}
+                            </Link>
+                          ) : (
+                            value(r.values[f], f)
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="p-3">
+                      <Link
+                        prefetch={false}
+                        className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-primary"
+                        href={
+                          pathname +
+                          "/" +
+                          encodeURIComponent(r.id) +
+                          "?" +
+                          new URLSearchParams({ back: query.toString() })
+                        }
+                      >
+                        {t("details")}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!snapshot.rows.length && (
+              <div className="flex flex-col items-center gap-3 p-8 text-center">
+                <p className="text-sm text-muted-foreground">{t("empty")}</p>
+                {query.toString().length > 0 && (
+                  <Link
+                    href={pathname}
+                    prefetch={false}
+                    className={buttonVariants({
+                      variant: "outline",
+                      className: "min-h-11",
+                    })}
+                  >
+                    {t("reset")}
+                  </Link>
+                )}
+              </div>
             )}
-            {snapshot.data && (
-              <>
-                <pre className="max-h-96 overflow-auto rounded-xl border bg-muted p-4 text-xs">
-                  {JSON.stringify(snapshot.data, null, 2)}
-                </pre>
-                <AdminPagination
-                  page={snapshot.page ?? 1}
-                  hasNext={
-                    snapshot.data.length === (snapshot.pageSize ?? 25) &&
-                    (snapshot.page ?? 1) < 4000
-                  }
-                  pageSize={snapshot.pageSize ?? 25}
-                  onPageSizeChange={(pageSize) =>
-                    router.push(href({ pageSize: String(pageSize), page: "1" }))
-                  }
-                  pageHref={(page) => href({ page: String(page) })}
-                />
-              </>
+          </div>
+          <AdminPagination
+            page={snapshot.page ?? 1}
+            totalRecords={snapshot.total ?? 0}
+            totalPages={Math.max(
+              1,
+              Math.ceil((snapshot.total ?? 0) / (snapshot.pageSize ?? 25)),
             )}
-          </>
-        )}
-        {confirm && (
-          <Dialog
-            open
-            onOpenChange={(open) => {
-              if (!open && !pending) setConfirm(null);
-            }}
+            pageSize={snapshot.pageSize ?? 25}
+            onPageSizeChange={(pageSize) =>
+              router.push(href({ pageSize: String(pageSize), page: "1" }))
+            }
+            pageHref={(page) => href({ page: String(page) })}
+          />
+        </>
+      )}
+      {snapshot?.record && (
+        <>
+          <Link
+            className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 transition-colors hover:text-primary"
+            prefetch={false}
+            href={"/admin/" + model + (back ? "?" + back : "")}
           >
-            <DialogContent
-              aria-labelledby="admin-confirm-title"
-              closeButtonProps={{ disabled: pending }}
+            {t("back")}
+          </Link>
+          {model === "track_photos" && (
+            <AdminPhotoPreview
+              key={"preview:" + snapshot.record.id + revision}
+              id={String(snapshot.record.values.id)}
+            />
+          )}
+          <dl className="divide-y divide-border/60 rounded-xl border border-border/60 bg-card px-5 shadow-xs">
+            {Object.entries(snapshot.record.values).map(([f, v]) => {
+              const rel = snapshot.record!.related.find((r) => r.field === f);
+              return (
+                <div
+                  className="grid gap-2 py-4 sm:grid-cols-[180px_minmax(0,1fr)]"
+                  key={f}
+                >
+                  <dt className="text-sm text-muted-foreground">{field(f)}</dt>
+                  <dd className="whitespace-pre-wrap break-all text-sm tabular-nums">
+                    {rel ? (
+                      <Link
+                        prefetch={false}
+                        className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-primary"
+                        href={
+                          "/admin/" +
+                          rel.model +
+                          "/" +
+                          encodeURIComponent(rel.id)
+                        }
+                      >
+                        {rel.label ?? value(v, f)}
+                      </Link>
+                    ) : (
+                      value(v, f)
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+          {model === "track_photos" && (
+            <a
+              className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 transition-colors hover:text-primary"
+              href={`/api/admin/photos/${snapshot.record.values.id}/original`}
             >
-              <h2 id="admin-confirm-title" className="text-xl font-semibold">
+              {t("photoOriginal")}
+            </a>
+          )}
+          {editable[model!] && (
+            <EditForm
+              key={snapshot.record.id + revision}
+              model={model!}
+              record={snapshot.record}
+              onSave={(values) =>
+                setConfirm({
+                  model: model!,
+                  operation: "update",
+                  ids: [snapshot.record!.id],
+                  values,
+                })
+              }
+            />
+          )}
+          {registry?.operation && registry.operation !== "update" && (
+            <Button
+              variant="destructive"
+              className="min-h-11"
+              onClick={() =>
+                setConfirm({
+                  model: model!,
+                  operation: registry.operation as "delete" | "revoke",
+                  ids: [snapshot.record!.id],
+                })
+              }
+            >
+              {t(registry.operation)}
+            </Button>
+          )}
+          {snapshot.data && (
+            <>
+              <pre className="max-h-96 overflow-auto rounded-xl border border-border/60 bg-muted p-4 font-mono text-xs leading-relaxed tabular-nums">
+                {JSON.stringify(snapshot.data, null, 2)}
+              </pre>
+              <AdminPagination
+                page={snapshot.page ?? 1}
+                hasNext={
+                  snapshot.data.length === (snapshot.pageSize ?? 25) &&
+                  (snapshot.page ?? 1) < 4000
+                }
+                pageSize={snapshot.pageSize ?? 25}
+                onPageSizeChange={(pageSize) =>
+                  router.push(href({ pageSize: String(pageSize), page: "1" }))
+                }
+                pageHref={(page) => href({ page: String(page) })}
+              />
+            </>
+          )}
+        </>
+      )}
+      {confirm && (
+        <Dialog
+          open
+          disablePointerDismissal={pending}
+          onOpenChange={(open, details) => {
+            if (open) return;
+            if (pending) details.cancel();
+            else {
+              setError("");
+              setConfirm(null);
+            }
+          }}
+        >
+          <DialogContent
+            aria-labelledby="admin-confirm-title"
+            aria-describedby="admin-confirm-description"
+            aria-busy={pending}
+            initialFocus={cancelRef}
+            closeButtonProps={{ disabled: pending }}
+          >
+            <DialogHeader>
+              <DialogTitle
+                id="admin-confirm-title"
+                className="pr-10 text-xl font-semibold tracking-tight text-balance"
+              >
                 {t("confirm")}
-              </h2>
-              <p className="text-sm text-muted-foreground">
+              </DialogTitle>
+              <DialogDescription
+                id="admin-confirm-description"
+                className="max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground"
+              >
                 {t(
                   confirm.operation === "update"
                     ? ["track_comments", "track_comment_replies"].includes(
@@ -768,50 +862,69 @@ function AdminPanelState() {
                           ? "replyDeleteConsequences"
                           : "deleteConsequences",
                 )}
-              </p>
-              <ul className="max-h-48 overflow-auto text-sm">
-                {confirm.ids.map((id) => (
-                  <li key={id} className="break-all">
-                    {rowLabel(
-                      snapshot?.rows?.find((r) => r.id === id) ??
-                        snapshot?.record ?? {
-                          id,
-                          values: {},
-                          related: [],
-                          selectable: false,
-                        },
-                    )}
-                  </li>
+              </DialogDescription>
+            </DialogHeader>
+            <ul className="max-h-48 space-y-1.5 overflow-auto rounded-lg border border-border/60 bg-muted/40 p-3 text-sm">
+              {confirm.ids.map((id) => (
+                <li key={id} className="break-all">
+                  {rowLabel(
+                    snapshot?.rows?.find((r) => r.id === id) ??
+                      snapshot?.record ?? {
+                        id,
+                        values: {},
+                        related: [],
+                        selectable: false,
+                      },
+                  )}
+                </li>
+              ))}
+            </ul>
+            {confirm.values && (
+              <dl className="max-h-48 divide-y divide-border/60 overflow-auto rounded-lg border border-border/60 bg-muted/40 px-3 text-sm tabular-nums">
+                {Object.entries(confirm.values).map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="grid gap-1 py-2 sm:grid-cols-[120px_minmax(0,1fr)]"
+                  >
+                    <dt className="text-muted-foreground">{field(k)}</dt>
+                    <dd className="break-all font-medium">{value(v, k)}</dd>
+                  </div>
                 ))}
-              </ul>
-              {confirm.values && (
-                <dl className="max-h-48 overflow-auto text-sm">
-                  {Object.entries(confirm.values).map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{field(k)}</dt>
-                      <dd>{value(v, k)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              {error && <p role="alert">{message(error)}</p>}
-              <div className="flex justify-end gap-3">
-                <Button
-                  variant="outline"
-                  disabled={pending}
-                  onClick={() => setConfirm(null)}
-                >
-                  {t("cancel")}
-                </Button>
-                <Button disabled={pending} onClick={() => void mutate()}>
-                  {t(pending ? "saving" : "confirm")}
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        )}
-      </section>
-    </div>
+              </dl>
+            )}
+            {error && (
+              <Alert role="alert" variant="destructive">
+                {message(error)}
+              </Alert>
+            )}
+            <DialogFooter>
+              <Button
+                ref={cancelRef}
+                variant="outline"
+                className="min-h-11"
+                disabled={pending}
+                onClick={() => {
+                  setError("");
+                  setConfirm(null);
+                }}
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                variant={
+                  confirm.operation === "update" ? "default" : "destructive"
+                }
+                className="min-h-11"
+                disabled={pending}
+                onClick={() => void mutate()}
+              >
+                {t(pending ? "saving" : "confirm")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </section>
   );
 }
 function EditForm({
@@ -830,7 +943,7 @@ function EditForm({
 
   return (
     <form
-      className="space-y-4 rounded-xl border bg-card p-5"
+      className="space-y-4 rounded-xl border border-border/60 bg-card p-5 shadow-xs"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget),
@@ -853,9 +966,9 @@ function EditForm({
         onSave(values);
       }}
     >
-      <h2 className="text-lg font-semibold">{t("edit")}</h2>
+      <h2 className="text-lg font-semibold tracking-tight">{t("edit")}</h2>
       {editable[model].map((f) => (
-        <label key={f} className="grid gap-2 text-sm">
+        <label key={f} className="grid gap-2 text-sm font-medium">
           {t("fields." + f)}
           {["active", "admin"].includes(f) ? (
             <select
@@ -919,7 +1032,9 @@ function EditForm({
           )}
         </label>
       ))}
-      <Button type="submit">{t("save")}</Button>
+      <Button type="submit" className="min-h-11">
+        {t("save")}
+      </Button>
     </form>
   );
 }

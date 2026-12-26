@@ -59,7 +59,7 @@ export function ActivityIcon({
           focusable="false"
           className={
             size === "lg"
-              ? "absolute -right-2 -bottom-1 size-4 rounded-sm bg-background"
+              ? "absolute -right-2 -bottom-1 size-4 rounded-full bg-background transition-colors duration-200 ease-out group-hover:bg-muted group-data-checked:bg-accent"
               : "absolute -right-1 -bottom-0.5 size-2.5 rounded-sm bg-popover"
           }
         />

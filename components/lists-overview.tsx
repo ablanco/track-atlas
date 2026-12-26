@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
+import { BookmarkSimpleIcon } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { Link } from "@/i18n/navigation";
 import type { TrackListIndex, TrackListErrorCode } from "@/tracks/list-types";
 import type { AuthLabels } from "./auth-control";
@@ -9,7 +11,16 @@ import { listError, listRequest } from "./list-request";
 import { ListNameForm } from "./list-name-form";
 import { ListActions } from "./list-actions";
 import { ListSessionPrompt } from "./list-session-prompt";
+import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
+import {
+  Pagination,
+  PaginationButton,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+} from "./ui/pagination";
+import { ListsOverviewSkeleton } from "./lists-overview-skeleton";
 
 export function ListsOverview({ labels }: { labels: AuthLabels }) {
   const t = useTranslations("Lists");
@@ -77,6 +88,19 @@ export function ListsOverview({ labels }: { labels: AuthLabels }) {
     setError("unauthorized");
   };
   if (error === "unauthorized") return <ListSessionPrompt labels={labels} />;
+  const pages = result
+    ? [
+        ...new Set([
+          1,
+          result.page - 1,
+          result.page,
+          result.page + 1,
+          result.pageCount,
+        ]),
+      ]
+        .filter((page) => page >= 1 && page <= result.pageCount)
+        .sort((a, b) => a - b)
+    : [];
   return (
     <div className="space-y-6">
       <ListNameForm
@@ -89,72 +113,103 @@ export function ListsOverview({ labels }: { labels: AuthLabels }) {
         onUnauthorized={unauthorized}
       />
       {error ? (
-        <p role="alert">
-          {t(`errors.${error}`)}{" "}
-          <Button variant="link" onClick={refresh}>
-            {t("retry")}
-          </Button>
-        </p>
+        <Alert variant="destructive">
+          <WarningCircleIcon aria-hidden="true" />
+          <AlertDescription className="space-y-2">
+            <p>{t(`errors.${error}`)}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-sm:min-h-11"
+              onClick={refresh}
+            >
+              {t("retry")}
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : !result ? (
-        <p role="status">{t("loading")}</p>
+        <ListsOverviewSkeleton label={t("loading")} />
       ) : (
         <>
-          {result.lists.length === 0 && <p>{t("empty")}</p>}
-          <ul className="divide-y rounded-md border">
-            {result.lists.map((list) => (
-              <li
-                key={list.id}
-                className="flex flex-wrap items-center gap-3 p-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/lists/${list.id}`}
-                    prefetch={false}
-                    className="break-words font-semibold underline underline-offset-4"
-                  >
-                    {list.name}
-                  </Link>
-                  <p className="text-sm text-muted-foreground">
-                    {t("trackCount", { count: list.trackCount })}
-                  </p>
-                </div>
-                <ListActions
-                  list={list}
-                  onRenamed={refresh}
-                  onDeleted={refresh}
-                  onUnauthorized={unauthorized}
+          {result.lists.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border/80 bg-muted/20 px-6 py-10 text-center">
+              <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <BookmarkSimpleIcon
+                  className="size-5"
+                  weight="regular"
+                  aria-hidden="true"
                 />
-              </li>
-            ))}
-          </ul>
-          <nav
-            aria-label={t("pagination")}
-            className="flex flex-wrap items-center gap-2"
-          >
-            <span>
-              {t("pageOf", { page: result.page, count: result.pageCount })}
-            </span>
-            {Array.from(
-              { length: Math.min(result.pageCount, 5) },
-              (_, i) => i + 1,
-            ).map((page) => (
-              <Button
-                key={page}
-                variant="outline"
-                aria-label={t("page", { page })}
-                aria-current={page === result.page ? "page" : undefined}
-                onClick={() =>
-                  window.history.pushState(
-                    null,
-                    "",
-                    `${window.location.pathname}${page > 1 ? `?page=${page}` : ""}`,
-                  )
-                }
-              >
-                {page}
-              </Button>
-            ))}
-          </nav>
+              </span>
+              <p className="max-w-sm text-sm text-pretty text-muted-foreground">
+                {t("empty")}
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-border rounded-xl border border-border/60 bg-card shadow-xs">
+              {result.lists.map((list) => (
+                <li
+                  key={list.id}
+                  className="flex flex-wrap items-center gap-3 p-4 transition-colors duration-200 hover:bg-muted/40"
+                >
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/lists/${list.id}`}
+                      prefetch={false}
+                      className="break-words font-semibold text-foreground underline underline-offset-4 transition-colors duration-200 hover:text-primary"
+                    >
+                      {list.name}
+                    </Link>
+                    <p className="text-sm text-muted-foreground tabular-nums">
+                      {t("trackCount", { count: list.trackCount })}
+                    </p>
+                  </div>
+                  <ListActions
+                    list={list}
+                    onRenamed={refresh}
+                    onDeleted={refresh}
+                    onUnauthorized={unauthorized}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          {result.pageCount > 1 && (
+            <div className="flex flex-col items-center gap-2">
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {t("pageOf", { page: result.page, count: result.pageCount })}
+              </span>
+              <Pagination aria-label={t("pagination")}>
+                <PaginationContent className="flex-wrap justify-center">
+                  {pages.map((page, index) => (
+                    <Fragment key={page}>
+                      {index > 0 && page > pages[index - 1] + 1 && (
+                        <PaginationItem>
+                          <PaginationEllipsis />
+                        </PaginationItem>
+                      )}
+                      <PaginationItem>
+                        <PaginationButton
+                          isActive={page === result.page}
+                          className="max-sm:size-11"
+                          aria-label={t("page", { page })}
+                          onClick={() =>
+                            window.history.pushState(
+                              null,
+                              "",
+                              `${window.location.pathname}${page > 1 ? `?page=${page}` : ""}`,
+                            )
+                          }
+                        >
+                          {page}
+                        </PaginationButton>
+                      </PaginationItem>
+                    </Fragment>
+                  ))}
+                </PaginationContent>
+              </Pagination>
+            </div>
+          )}
         </>
       )}
     </div>

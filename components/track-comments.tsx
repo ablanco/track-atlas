@@ -17,8 +17,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { ChatCircleTextIcon } from "@phosphor-icons/react/dist/csr/ChatCircleText";
 import { UserIcon } from "@phosphor-icons/react/dist/csr/User";
 import { LinkIcon } from "@phosphor-icons/react/dist/csr/Link";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { LoginModal, type AuthLabels } from "@/components/auth-control";
 import type {
   TrackCommentsPage,
@@ -47,7 +49,7 @@ function Post({ post, href }: { post: DiscussionPost; href?: string }) {
           )}
           <AvatarFallback>
             {post.author.deactivated ? (
-              <UserIcon aria-hidden="true" />
+              <UserIcon className="size-3.5" aria-hidden="true" />
             ) : (
               name
                 .split(/\s+/)
@@ -63,7 +65,10 @@ function Post({ post, href }: { post: DiscussionPost; href?: string }) {
           {name}
         </span>
         <span className="inline-flex items-center gap-2">
-          <time dateTime={post.createdAt} className="text-muted-foreground">
+          <time
+            dateTime={post.createdAt}
+            className="text-muted-foreground tabular-nums"
+          >
             {new Intl.DateTimeFormat(locale, {
               year: "numeric",
               month: "short",
@@ -79,14 +84,14 @@ function Post({ post, href }: { post: DiscussionPost; href?: string }) {
               prefetch={false}
               aria-label={t("permalink")}
               title={t("permalink")}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 ease-out hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-8"
             >
               <LinkIcon className="size-4" aria-hidden="true" />
             </Link>
           )}
         </span>
       </div>
-      <p className="break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
+      <p className="max-w-[65ch] break-words whitespace-pre-wrap leading-relaxed text-pretty [overflow-wrap:anywhere]">
         {post.text}
       </p>
     </div>
@@ -122,6 +127,7 @@ export function TrackComments({
   const t = useTranslations("Comments");
   const locale = useLocale();
   const router = useRouter();
+  const headingId = useId();
   const [data, setData] = useState<TrackCommentsPage | null>(null);
   const [failed, setFailed] = useState<UiError | null>(null);
   const [notice, setNotice] = useState<UiError | null>(null);
@@ -279,29 +285,55 @@ export function TrackComments({
   }
   return (
     <section
-      aria-label={t("title")}
+      aria-labelledby={headingId}
       id="comments"
       className="space-y-5 border-t pt-6"
     >
-      <h2 className="text-xl font-semibold">{t("title")}</h2>
+      <h2
+        id={headingId}
+        className="text-xl font-semibold tracking-tight text-balance"
+      >
+        {t("title")}
+      </h2>
       {notice && !failed && (
-        <p role="alert" className="text-sm text-destructive">
-          {t(`errors.${notice}`)}
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>{t(`errors.${notice}`)}</AlertDescription>
+        </Alert>
       )}
       {failed ? (
-        <div className="space-y-2">
-          <p role="alert">{t(`errors.${failed}`)}</p>
-          <Button variant="outline" onClick={reload}>
-            {t("retry")}
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription className="space-y-3 [&_p:not(:last-child)]:mb-0">
+            <p>{t(`errors.${failed}`)}</p>
+            <Button variant="outline" className="min-h-11" onClick={reload}>
+              {t("retry")}
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : !data ? (
-        <p role="status">{t("loading")}</p>
+        <div role="status" className="space-y-4">
+          <span className="sr-only">{t("loading")}</span>
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="space-y-2" aria-hidden="true">
+              <div className="flex items-center gap-2">
+                <Skeleton className="size-6 rounded-full" />
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              <Skeleton className="h-4 w-full max-w-lg" />
+              <Skeleton className="h-4 w-3/4 max-w-md" />
+            </div>
+          ))}
+        </div>
       ) : (
         <>
           {data.comments.length === 0 && (
-            <p className="text-muted-foreground">{t("empty")}</p>
+            <div className="flex items-center gap-3 rounded-xl border border-dashed border-border/60 bg-muted/20 p-5 text-sm text-muted-foreground">
+              <ChatCircleTextIcon
+                aria-hidden="true"
+                className="size-5 shrink-0"
+              />
+              <p>{t("empty")}</p>
+            </div>
           )}
           <ol className="space-y-6">
             {data.comments.map((comment) => (
@@ -309,7 +341,7 @@ export function TrackComments({
                 key={comment.id}
                 id={`comment-${comment.id}`}
                 tabIndex={-1}
-                className="scroll-mt-6 space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                className="scroll-mt-6 space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <Post
                   post={comment}
@@ -373,9 +405,12 @@ export function TrackComments({
             </Button>
           )}
           {form === "confirm" && (
-            <p role="status">
+            <p role="status" className="text-sm text-muted-foreground">
               {t("confirm")}{" "}
-              <Link href="/settings" className="underline underline-offset-4">
+              <Link
+                href="/settings"
+                className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
+              >
                 {t("settings")}
               </Link>
             </p>
@@ -417,7 +452,7 @@ function PostForm({
   const id = useId();
   const [text, setText] = useState("");
   const [error, setError] = useState<UiError | null>(null);
-  const alert = useRef<HTMLParagraphElement>(null);
+  const alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (error) alert.current?.focus({ preventScroll: true });
   }, [error]);
@@ -439,7 +474,7 @@ function PostForm({
           setError(errorCode(cause));
         }
       }}
-      className="space-y-3"
+      className="max-w-2xl space-y-3"
     >
       <label htmlFor={id} className="block text-sm font-medium">
         {t(reply ? "replyText" : "text")}
@@ -458,15 +493,15 @@ function PostForm({
         {t("hint")}
       </p>
       {error && (
-        <p
+        <Alert
           ref={alert}
           id={`${id}-error`}
           tabIndex={-1}
-          role="alert"
-          className="text-sm text-destructive"
+          variant="destructive"
+          className="outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          {t(`errors.${error}`)}
-        </p>
+          <AlertDescription>{t(`errors.${error}`)}</AlertDescription>
+        </Alert>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy} className="min-h-11">
@@ -513,6 +548,7 @@ function CommentPagination({
               if (page <= 1) event.preventDefault();
             }}
             prefetch={false}
+            className="min-h-11"
           />
         </PaginationItem>
         {numbers.map((value, index) => (
@@ -528,6 +564,7 @@ function CommentPagination({
                 isActive={value === page}
                 aria-label={t("page", { page: value })}
                 prefetch={false}
+                className="size-11 tabular-nums"
               >
                 {value}
               </PaginationLink>
@@ -544,6 +581,7 @@ function CommentPagination({
               if (page >= pages) event.preventDefault();
             }}
             prefetch={false}
+            className="min-h-11"
           />
         </PaginationItem>
       </PaginationContent>

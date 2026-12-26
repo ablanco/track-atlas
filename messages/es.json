@@ -77,7 +77,7 @@
     "dark": "Cambiar al tema oscuro"
   },
   "Home": {
-    "eyebrow": "VE UN POCO MÁS ALLÁ",
+    "eyebrow": "Ve un poco más allá",
     "title": "Encuentra tu rumbo.",
     "highlight": "Vive una aventura.",
     "description": "Hay grandes tracks ahí fuera. Encuentra los que van en tu dirección, descubre sus detalles y trae tus propios recorridos.",
@@ -88,13 +88,13 @@
     "navActivities": "Actividades",
     "menu": "En esta página",
     "mapLabel": "Mapa topográfico ilustrativo con tracks de ejemplo y una zona de búsqueda",
-    "sample": "VISTA DEL PRODUCTO · TRACKS DE EJEMPLO",
+    "sample": "Vista del producto · Tracks de ejemplo",
     "sampleName": "El camino con mejores vistas",
     "sampleActivity": "Senderismo · 12,4 km",
     "sampleMetric": "Rango de elevación · 420 m",
     "sampleMatch": "Encuentra tracks que van en tu dirección",
     "search": {
-      "eyebrow": "MENOS BUSCAR. MÁS EXPLORAR.",
+      "eyebrow": "Menos buscar. Más explorar.",
       "title": "Busca con un sentido",
       "highlight": "de la orientación.",
       "description": "Un lugar es solo el comienzo. Busca en el mapa, dibuja tu dirección y encuentra tracks para tu día ideal.",
@@ -117,7 +117,7 @@
       "matches": "{count} tracks de ejemplo"
     },
     "activities": {
-      "eyebrow": "A TU RITMO. EN TU TERRENO.",
+      "eyebrow": "A tu ritmo. En tu terreno.",
       "title": "Un atlas.",
       "highlight": "Mil formas de salir.",
       "description": "Desde un paseo tranquilo hasta una salida llena de barro, encuentra tracks para disfrutar al aire libre a tu manera.",
@@ -130,7 +130,7 @@
       "other": "¿Buscas algo diferente? Explora otras actividades"
     },
     "collection": {
-      "eyebrow": "LOS BUENOS RECORRIDOS MERECEN UN HOGAR",
+      "eyebrow": "Los buenos recorridos merecen un hogar",
       "title": "Guarda tus tracks.",
       "highlight": "Comparte posibilidades.",
       "description": "Sube tu GPX, repasa sus detalles y crea un atlas a tu medida.",
@@ -143,7 +143,7 @@
       "notice": "Para subir tracks necesitas una cuenta gratuita y confirmar tu correo."
     },
     "openSource": {
-      "eyebrow": "CREADO EN ABIERTO",
+      "eyebrow": "Creado en abierto",
       "title": "Gratis.",
       "highlight": "Código abierto.",
       "description": "Explora tracks públicos sin cuenta. Crea una cuenta gratuita para subir los tuyos. ¿Quieres saber cómo funciona por dentro? El código también está abierto a tu curiosidad.",
@@ -151,7 +151,7 @@
       "link": "Ver en GitHub"
     },
     "final": {
-      "eyebrow": "EL CAMINO EMPIEZA AQUÍ",
+      "eyebrow": "El camino empieza aquí",
       "title": "Tu próxima aventura",
       "highlight": "tiene un punto de partida.",
       "description": "Encuentra un track que te llame. O comparte uno que merezca seguirse."
@@ -235,7 +235,7 @@
       "removeError": "No hemos podido eliminar tu foto. Inténtalo de nuevo.",
       "empty": "No has subido ningún avatar",
       "imageAlt": "Tu avatar guardado",
-      "imageUnavailable": "No se ha podido cargar tu avatar guardado.",
+      "imageUnavailable": "No pudimos cargar tu avatar guardado.",
       "submit": "Subir avatar",
       "pending": "Subiendo avatar…",
       "success": "Avatar guardado.",
@@ -335,6 +335,12 @@
     "language": "Idioma",
     "skip": "Saltar al contenido",
     "explore": "Explorar tracks"
+  },
+  "NotFound": {
+    "title": "Página no encontrada",
+    "description": "Esta página no existe o se ha movido.",
+    "explore": "Explorar tracks",
+    "home": "Ir al inicio"
   },
   "Metadata": {
     "title": "Track Atlas — Encuentra tu rumbo. Conserva el camino.",
@@ -545,8 +551,8 @@
       "unauthorized": "Tu sesión ha caducado. Inicia sesión desde el menú y vuelve a intentarlo.",
       "emailUnconfirmed": "Confirma tu correo en los ajustes de la cuenta antes de reintentarlo.",
       "invalidMetadata": "Revisa los datos obligatorios y los límites de los campos.",
-      "invalidRequest": "No se ha podido aceptar la solicitud de subida. Revisa el formulario y vuelve a intentarlo.",
-      "forbidden": "No se ha podido autorizar la solicitud de subida. Recarga la página y vuelve a intentarlo.",
+      "invalidRequest": "No pudimos aceptar tu solicitud de subida. Revisa el formulario y vuelve a intentarlo.",
+      "forbidden": "No pudimos autorizar tu solicitud de subida. Recarga la página y vuelve a intentarlo.",
       "processingTimeout": "El procesamiento ha tardado demasiado. Conservamos el formulario; vuelve a intentarlo.",
       "invalidFile": "Elige un archivo GPX UTF-8 válido.",
       "unsupportedStructure": "Usa un archivo GPX con tracks y segmentos grabados. Las rutas no son compatibles, aunque el archivo también contenga tracks.",
@@ -823,7 +829,7 @@
       "status": "Estado",
       "byte_size": "Bytes",
       "content_type": "Tipo de contenido",
-      "sha256": "SHA256",
+      "sha256": "SHA-256",
       "avatar_128_bytes": "Bytes avatar 128",
       "avatar_24_bytes": "Bytes avatar 24",
       "delete_after": "Eliminar después",
@@ -865,10 +871,10 @@
       "size": "Tamaño",
       "format": "Formato",
       "popularity": "Popularidad",
-      "voter_id": "Id del votante",
+      "voter_id": "ID del votante",
       "direction": "Sentido del voto",
-      "author_id": "Id del autor",
-      "comment_id": "Id del comentario",
+      "author_id": "ID del autor",
+      "comment_id": "ID del comentario",
       "text": "Texto"
     },
     "errors": {
@@ -1497,7 +1503,7 @@
     "page": "Página {page} de {pages}",
     "follow": "Seguir",
     "following": "Siguiendo",
-    "changeFailed": "No se pudo cambiar el seguimiento. Inténtalo de nuevo."
+    "changeFailed": "No pudimos actualizar el seguimiento. Inténtalo de nuevo."
   },
   "DigestPreferences": {
     "title": "Resumen diario de tracks",
@@ -1527,6 +1533,6 @@
     "confirm": "Confirmar baja",
     "done": "Has desactivado los resúmenes.",
     "invalid": "Este enlace no es válido, ha caducado o ya se ha usado.",
-    "settings": "Iniciar sesión en Configuración"
+    "settings": "Iniciar sesión en configuración"
   }
 }

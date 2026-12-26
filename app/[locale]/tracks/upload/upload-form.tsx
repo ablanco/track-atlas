@@ -5,6 +5,7 @@ import { usePhotoDrafts } from "@/components/use-photo-drafts";
 
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -13,7 +14,9 @@ import {
 import { useTranslations } from "next-intl";
 import { useRouter, Link } from "@/i18n/navigation";
 import { type ActivityType, tagKey, TrackError } from "@/tracks/validation";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
   TooltipTrigger,
@@ -53,6 +56,7 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const t = useTranslations("Tracks");
   const router = useRouter();
+  const previewHeadingId = useId();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<{
     file: File;
@@ -83,7 +87,7 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
   const uncertain = attemptState === "uncertain";
   const file = useRef<HTMLInputElement>(null);
   const tagInput = useRef<HTMLInputElement>(null);
-  const summary = useRef<HTMLParagraphElement>(null);
+  const summary = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (error && !pending) summary.current?.focus();
   }, [error, pending]);
@@ -269,21 +273,26 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
   return (
     <form aria-label={t("title")} noValidate onSubmit={submit} className="mt-8">
       {error && (
-        <p
+        <Alert
           ref={summary}
-          role="alert"
+          variant="destructive"
           tabIndex={-1}
-          className="mb-6 rounded-md border border-destructive p-4 text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mb-6 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          {error === "check"
-            ? t("check")
-            : errorMessage(error, invalidTrack, invalidSegment)}
-          {(error === "unauthorized" || error === "emailUnconfirmed") && (
-            <Link href="/settings" className="ml-2 underline">
-              {t("settings")}
-            </Link>
-          )}
-        </p>
+          <AlertDescription>
+            {error === "check"
+              ? t("check")
+              : errorMessage(error, invalidTrack, invalidSegment)}
+            {(error === "unauthorized" || error === "emailUnconfirmed") && (
+              <Link
+                href="/settings"
+                className="ml-2 inline-flex min-h-11 items-center underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
+              >
+                {t("settings")}
+              </Link>
+            )}
+          </AlertDescription>
+        </Alert>
       )}
       <fieldset disabled={!ready || !attempt.canEdit} className="min-w-0">
         <FieldGroup>
@@ -298,6 +307,7 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
                 setName(e.target.value);
                 setError("");
               }}
+              className="min-h-11"
             />
             <FieldDescription id="track-name-hint">
               {t("nameHint")}
@@ -343,19 +353,24 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
           </Field>
           {selectedFile && (
             <section
-              aria-label={t("preview.title")}
-              className="space-y-3 rounded-md border p-4"
+              aria-labelledby={previewHeadingId}
+              className="space-y-3 rounded-xl border border-border/60 bg-card p-5 shadow-xs"
             >
-              <h2 className="text-lg font-semibold">{t("preview.title")}</h2>
+              <h2
+                id={previewHeadingId}
+                className="text-lg font-semibold tracking-tight text-balance"
+              >
+                {t("preview.title")}
+              </h2>
               {currentPreview?.value ? (
                 <>
-                  <p role="status">
+                  <p role="status" className="text-sm font-medium tabular-nums">
                     {t("preview.count", {
                       count: currentPreview.value.trackCount,
                     })}
                   </p>
                   <ol
-                    className="max-h-64 list-decimal space-y-1 overflow-auto break-words pl-6"
+                    className="max-h-64 list-decimal space-y-1 overflow-auto break-words pl-6 text-sm tabular-nums"
                     tabIndex={0}
                     aria-label={t("preview.titles")}
                   >
@@ -363,26 +378,29 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
                       <li key={index}>{title}</li>
                     ))}
                   </ol>
-                  <p>{t("preview.photos")}</p>
+                  <p className="text-sm">{t("preview.photos")}</p>
                   <p className="text-sm text-muted-foreground">
                     {t("preview.shared")}
                   </p>
                 </>
               ) : currentPreview?.error ? (
                 <>
-                  <p role="alert" className="text-destructive">
-                    {errorMessage(
-                      currentPreview.error.code,
-                      currentPreview.error.track ?? null,
-                      currentPreview.error.segment ?? null,
-                    )}
-                  </p>
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      {errorMessage(
+                        currentPreview.error.code,
+                        currentPreview.error.track ?? null,
+                        currentPreview.error.segment ?? null,
+                      )}
+                    </AlertDescription>
+                  </Alert>
                   {["processingTimeout", "unavailable"].includes(
                     currentPreview.error.code,
                   ) && (
                     <Button
                       type="button"
                       variant="outline"
+                      className="min-h-11"
                       onClick={() => {
                         setPreview(null);
                         setPreviewRun((run) => run + 1);
@@ -393,7 +411,15 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
                   )}
                 </>
               ) : (
-                <p role="status">{t("preview.loading")}</p>
+                <div role="status" className="space-y-2.5">
+                  <span className="sr-only">{t("preview.loading")}</span>
+                  <Skeleton className="h-4 w-44" aria-hidden="true" />
+                  <Skeleton
+                    className="h-4 w-full max-w-sm"
+                    aria-hidden="true"
+                  />
+                  <Skeleton className="h-4 w-3/4 max-w-xs" aria-hidden="true" />
+                </div>
               )}
             </section>
           )}
@@ -427,7 +453,7 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
               {[1, 2, 3, 4, 5].map((value) => (
                 <FieldLabel
                   key={value}
-                  className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-input px-3"
+                  className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input px-3 tabular-nums transition-[color,background-color,border-color,transform] duration-200 ease-out hover:bg-muted active:scale-[0.98] has-data-checked:border-primary has-data-checked:bg-accent has-data-checked:text-accent-foreground"
                 >
                   <RadioGroupItem
                     value={String(value)}
@@ -485,7 +511,7 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
                 {tags.map((tag) => (
                   <li
                     key={tag}
-                    className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted pl-3 text-sm"
+                    className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/40 bg-muted/60 pl-3 text-sm font-medium"
                   >
                     <span className="min-w-0 break-words">{tag}</span>
                     <Button
@@ -522,7 +548,10 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
               aria-describedby="track-visibility-hint"
             >
               {(["private", "public"] as const).map((value) => (
-                <label key={value} className="flex min-h-11 items-center gap-3">
+                <label
+                  key={value}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 transition-colors duration-200 ease-out hover:bg-muted/60"
+                >
                   <RadioGroupItem value={value} />
                   {t(value)}
                 </label>

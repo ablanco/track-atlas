@@ -1,22 +1,28 @@
 import { getTranslations } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
+import { BookmarkSimpleIcon } from "@phosphor-icons/react/dist/ssr/BookmarkSimple";
+import { NotFoundView } from "@/components/not-found-view";
 
 export default async function ListNotFound() {
   const t = await getTranslations("Lists");
+  const notFoundT = await getTranslations("NotFound");
+
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-content flex-1 space-y-4 px-5 py-12"
-    >
-      <h1 className="text-2xl font-semibold">{t("notFound")}</h1>
-      <Link
-        href="/lists"
-        prefetch={false}
-        className="inline-block min-h-11 underline"
-      >
-        {t("title")}
-      </Link>
-    </main>
+    <NotFoundView
+      icon={
+        <BookmarkSimpleIcon size={28} aria-hidden="true" focusable="false" />
+      }
+      title={t("notFound")}
+      primaryHref="/lists"
+      primaryPrefetch={false}
+      primaryLabel={
+        <>
+          <ArrowLeftIcon size={16} aria-hidden="true" focusable="false" />
+          {t("title")}
+        </>
+      }
+      secondaryHref="/tracks"
+      secondaryLabel={notFoundT("explore")}
+    />
   );
 }

@@ -51,10 +51,10 @@ export function EmailConfirmation({
   }, [initialCooldownSeconds, state]);
   return (
     <div className="mt-4 rounded-md bg-muted p-4">
-      <span className="inline-block rounded-full border border-border px-3 py-1 text-xs font-semibold">
+      <span className="inline-block rounded-md border border-border px-2.5 py-1 text-xs font-medium tracking-wide">
         {t("notConfirmed")}
       </span>
-      <p className="mt-3 text-sm text-muted-foreground">
+      <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
         {t("statusDescription")}
       </p>
       <Button
@@ -71,14 +71,14 @@ export function EmailConfirmation({
           ref={message}
           tabIndex={-1}
           role={state.formError ? "alert" : "status"}
-          variant={state.formError ? "destructive" : "default"}
+          variant={state.formError ? "destructive" : "success"}
           className="mt-3"
         >
           {t(state.formError ?? "requested")}
         </Alert>
       )}
       {remaining > 0 && (
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm tabular-nums text-muted-foreground">
           {t("cooldown", { seconds: remaining })}
         </p>
       )}

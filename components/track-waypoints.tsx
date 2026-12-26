@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Marker } from "react-map-gl/maplibre";
 import { useTranslations } from "next-intl";
 import { MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
@@ -101,7 +101,7 @@ function WaypointIcon({
       weight="regular"
       aria-hidden="true"
       data-poi-category={Object.hasOwn(icons, category) ? category : "generic"}
-      className="shrink-0 rounded-full bg-background"
+      className="shrink-0"
     />
   );
 }
@@ -138,6 +138,7 @@ export function TrackWaypoints({
   children: (endpoints: Endpoints) => React.ReactNode;
 }) {
   const t = useTranslations("Tracks.map");
+  const headingId = useId();
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [popupPage, setPopupPage] = useState(0);
@@ -242,7 +243,7 @@ export function TrackWaypoints({
             ].join("; ")}
             aria-haspopup="dialog"
             aria-expanded={selected === group.key}
-            className="flex size-11 cursor-pointer items-center justify-center rounded-md text-primary drop-shadow focus-visible:outline-2 focus-visible:outline-ring"
+            className="flex size-11 cursor-pointer items-center justify-center rounded-md text-primary drop-shadow transition-transform duration-200 ease-out hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             onClick={(event) => {
               event.stopPropagation();
               trigger.current = event.currentTarget;
@@ -250,7 +251,7 @@ export function TrackWaypoints({
               setSelected(group.key);
             }}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background shadow-xs">
               <WaypointIcon
                 size={24}
                 category={
@@ -271,7 +272,7 @@ export function TrackWaypoints({
           ref={popup}
           role="dialog"
           aria-modal="false"
-          aria-label={t("waypoints")}
+          aria-labelledby={headingId}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
@@ -279,10 +280,15 @@ export function TrackWaypoints({
               close();
             }
           }}
-          className="absolute bottom-12 left-2 z-20 max-h-64 w-72 max-w-[calc(100%-1rem)] overflow-y-auto rounded-md border bg-popover p-2 text-sm text-popover-foreground shadow"
+          className="absolute bottom-12 left-2 z-(--z-floating) max-h-64 w-72 max-w-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-border/80 bg-popover/95 p-3 text-sm text-popover-foreground shadow-md backdrop-blur-xs"
         >
           <div className="flex items-center justify-between gap-2">
-            <strong>{t("waypoints")}</strong>
+            <h3
+              id={headingId}
+              className="text-sm font-semibold tracking-tight text-balance"
+            >
+              {t("waypoints")}
+            </h3>
             <Button
               size="icon"
               variant="ghost"
@@ -312,7 +318,9 @@ export function TrackWaypoints({
                     <WaypointIcon category={waypoint.category} size={20} />
                     {t(`categories.${waypoint.category}`)}
                   </p>
-                  {waypoint.description && <p>{waypoint.description}</p>}
+                  {waypoint.description && (
+                    <p className="text-pretty">{waypoint.description}</p>
+                  )}
                 </li>
               ))}
           </ol>
@@ -327,7 +335,7 @@ export function TrackWaypoints({
         </div>
       )}
       {groups.length > markerPageSize && (
-        <div className="absolute bottom-12 left-2 z-10 max-w-[calc(100%-1rem)] rounded-md bg-background p-2 text-foreground shadow">
+        <div className="absolute bottom-12 left-2 z-(--z-sticky) max-w-[calc(100%-1rem)] rounded-lg border border-border/80 bg-popover/95 p-2 text-popover-foreground shadow-sm backdrop-blur-xs">
           <WaypointPages
             page={page}
             size={markerPageSize}
@@ -361,7 +369,7 @@ function WaypointPages({
       aria-label={t("waypointPages")}
       className="flex flex-wrap items-center gap-1 text-xs"
     >
-      <span aria-live="polite">
+      <span aria-live="polite" className="tabular-nums">
         {t("waypointRange", {
           first: page * size + 1,
           last: Math.min((page + 1) * size, total),

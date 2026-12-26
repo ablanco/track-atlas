@@ -28,7 +28,9 @@ import {
 } from "@/tracks/explore-query";
 import { ExploreFilterDrawer } from "@/components/explore-filter-drawer";
 import { ExploreFilters } from "@/components/explore-filters";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Pagination,
   PaginationContent,
@@ -43,6 +45,7 @@ import { UserListIcon } from "@phosphor-icons/react/dist/csr/UserList";
 import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
 import { EyeClosedIcon } from "@phosphor-icons/react/dist/csr/EyeClosed";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import type {
   ExploreResult,
@@ -448,11 +451,31 @@ export function TrackExplorer({
   );
   if (listFailure)
     return (
-      <main id="main-content" tabIndex={-1} className="p-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-12"
+      >
         {listFailure === "unauthorized" && authLabels ? (
           <ListSessionPrompt labels={authLabels} />
         ) : (
-          <p role="alert">{lists("errors.notFound")}</p>
+          <>
+            <Alert variant="destructive">
+              <WarningCircleIcon aria-hidden="true" />
+              <AlertDescription>{lists("errors.notFound")}</AlertDescription>
+            </Alert>
+            <Link
+              href="/lists"
+              prefetch={false}
+              className={buttonVariants({
+                variant: "outline",
+                className: "min-h-11",
+              })}
+            >
+              <ArrowLeftIcon aria-hidden="true" />
+              {lists("title")}
+            </Link>
+          </>
         )}
       </main>
     );
@@ -462,78 +485,82 @@ export function TrackExplorer({
       tabIndex={-1}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="shrink-0 border-b px-3 py-2">
-        <h1 className="sr-only">
-          {result?.list
-            ? result.list.name
-            : result?.collection
-              ? t("collectionOwner", { name: result.collection.name })
-              : t(ownerId ? "collection" : "title")}
-        </h1>
+      <h1 className="sr-only">
+        {result?.list
+          ? result.list.name
+          : result?.collection
+            ? t("collectionOwner", { name: result.collection.name })
+            : t(ownerId ? "collection" : "title")}
+      </h1>
+      <div className="shrink-0 border-b px-3 py-1">
         {(invalid || !validQuery) && (
-          <p role="alert" className="text-sm text-destructive">
-            {t("invalidFilters")}{" "}
-            <Button
-              type="button"
-              variant="link"
-              onClick={() =>
-                update((params) => {
-                  for (const key of [...params.keys()]) params.delete(key);
-                })
-              }
-            >
-              {t("clear")}
-            </Button>
-          </p>
+          <Alert variant="destructive" className="my-1">
+            <WarningCircleIcon aria-hidden="true" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+              <span>{t("invalidFilters")}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="max-sm:min-h-11"
+                onClick={() =>
+                  update((params) => {
+                    for (const key of [...params.keys()]) params.delete(key);
+                  })
+                }
+              >
+                {t("clear")}
+              </Button>
+            </AlertDescription>
+          </Alert>
         )}
-        <div className="flex items-center gap-3 overflow-x-auto py-1">
-          <div className="relative min-w-0 flex-1 lg:w-56 lg:flex-none">
-            <MagnifyingGlassIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              className="pl-9"
-              disabled={!hydrated}
-              aria-label={t("search")}
-              placeholder={t("search")}
-              value={text}
-              onChange={(event) => {
-                const value = event.target.value;
-                setDraft({ query, text: value });
-                pendingSearch.current = value;
-                if (timer.current) clearTimeout(timer.current);
-                timer.current = setTimeout(() => {
-                  update((params) => params.delete("page"));
-                }, 300);
-              }}
-            />
+        <search aria-label={t("filters")}>
+          <div className="flex items-center gap-3 overflow-x-auto py-1">
+            <div className="relative min-w-0 flex-1 lg:w-56 lg:flex-none">
+              <MagnifyingGlassIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                type="search"
+                className="pl-9 max-sm:h-11"
+                disabled={!hydrated}
+                aria-label={t("search")}
+                placeholder={t("search")}
+                value={text}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setDraft({ query, text: value });
+                  pendingSearch.current = value;
+                  if (timer.current) clearTimeout(timer.current);
+                  timer.current = setTimeout(() => {
+                    update((params) => params.delete("page"));
+                  }, 300);
+                }}
+              />
+            </div>
+            {validQuery && (
+              <>
+                <div className="hidden lg:contents">
+                  <ExploreFilters {...filterProps} />
+                </div>
+                <ExploreFilterDrawer disabled={!hydrated} active={hasFilters}>
+                  <ExploreFilters {...filterProps} layout="drawer" />
+                </ExploreFilterDrawer>
+              </>
+            )}
+            {uploadRequestId && (
+              <Link
+                href={`/users/${ownerId}/tracks`}
+                className="inline-flex min-h-11 shrink-0 items-center text-sm underline underline-offset-4"
+              >
+                {t("allTracks")}
+              </Link>
+            )}
           </div>
-          {validQuery && (
-            <>
-              <div className="hidden lg:contents">
-                <ExploreFilters {...filterProps} />
-              </div>
-              <ExploreFilterDrawer disabled={!hydrated} active={hasFilters}>
-                <ExploreFilters {...filterProps} layout="drawer" />
-              </ExploreFilterDrawer>
-            </>
-          )}
-          {uploadRequestId && (
-            <Link
-              href={`/users/${ownerId}/tracks`}
-              className="inline-flex min-h-11 shrink-0 items-center text-sm underline underline-offset-4"
-            >
-              {t("allTracks")}
-            </Link>
-          )}
-        </div>
+        </search>
       </div>
-      <div
-        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 lg:hidden"
-        aria-label={t("view")}
-      >
+      <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-(--z-floating) -translate-x-1/2 lg:hidden">
         <Button
           type="button"
           className="h-11 gap-2 rounded-full px-5 shadow-lg"
@@ -559,12 +586,14 @@ export function TrackExplorer({
               <Link
                 href="/lists"
                 prefetch={false}
-                className="flex w-fit items-center gap-2 pb-1 text-sm underline underline-offset-4"
+                className="flex w-fit items-center gap-2 pb-1 text-sm text-muted-foreground underline underline-offset-4 transition-colors duration-200 hover:text-foreground max-sm:min-h-11"
               >
                 <ArrowLeftIcon aria-hidden="true" className="size-4" />
                 {lists("title")}
               </Link>
-              <h2 className="break-words font-semibold">{result.list.name}</h2>
+              <h2 className="text-lg font-semibold tracking-tight text-balance break-words">
+                {result.list.name}
+              </h2>
               <div className="flex flex-wrap gap-2">
                 <ListActions
                   list={result.list}
@@ -582,58 +611,112 @@ export function TrackExplorer({
             </div>
           )}
           {result?.collection && (
-            <div className="flex items-center gap-2 border-b p-4 text-sm">
-              <Avatar aria-hidden="true">
-                {result.collection.avatarUrl && (
-                  <AvatarImage
-                    src={result.collection.avatarUrl}
-                    alt=""
-                    referrerPolicy="no-referrer"
+            <div className="space-y-2 border-b p-4 text-sm">
+              <Link
+                href="/tracks"
+                className="flex w-fit items-center gap-2 text-sm text-muted-foreground underline-offset-4 transition-colors duration-200 hover:text-foreground hover:underline max-sm:min-h-11"
+              >
+                <ArrowLeftIcon aria-hidden="true" className="size-4" />
+                {t("title")}
+              </Link>
+              <div className="flex items-center gap-2">
+                <Avatar aria-hidden="true">
+                  {result.collection.avatarUrl && (
+                    <AvatarImage
+                      src={result.collection.avatarUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                    />
+                  )}
+                  <AvatarFallback>
+                    {Array.from(result.collection.name)[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="min-w-0 flex-1 font-medium break-words">
+                  {result.collection.name}
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground tabular-nums">
+                  <UserListIcon
+                    aria-hidden="true"
+                    weight="regular"
+                    className="size-4"
                   />
-                )}
-                <AvatarFallback>
-                  {Array.from(result.collection.name)[0]}
-                </AvatarFallback>
-              </Avatar>
-              <span className="min-w-0 flex-1 break-words">
-                {result.collection.name}
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground">
-                <UserListIcon
-                  aria-hidden="true"
-                  weight="regular"
-                  className="size-4"
-                />
-                {t("followers", { count: result.collection.followerCount })}
-              </span>
+                  {t("followers", { count: result.collection.followerCount })}
+                </span>
+              </div>
             </div>
           )}
           {error ? (
-            <p role="alert">
-              {t("unavailable")}{" "}
-              <button
-                onClick={() => {
-                  setFailedQuery(null);
-                  setSnapshot(null);
-                  setAttempt((x) => x + 1);
-                }}
-              >
-                {t("retry")}
-              </button>
-            </p>
+            <div className="p-4">
+              <Alert variant="destructive">
+                <WarningCircleIcon aria-hidden="true" />
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span>{t("unavailable")}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="max-sm:min-h-11"
+                    onClick={() => {
+                      setFailedQuery(null);
+                      setSnapshot(null);
+                      setAttempt((x) => x + 1);
+                    }}
+                  >
+                    {t("retry")}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            </div>
           ) : !result ? (
-            <p role="status">{t("loading")}</p>
+            <div role="status" className="min-h-0 flex-1 overflow-hidden">
+              <span className="sr-only">{t("loading")}</span>
+              <div className="border-b px-4 py-3.5">
+                <Skeleton className="h-4 w-32" />
+              </div>
+              <div className="divide-y">
+                {Array.from({ length: 5 }, (_, index) => (
+                  <div
+                    key={index}
+                    className="relative flex items-start gap-2 px-3 py-2.5 pl-5"
+                  >
+                    <Skeleton className="absolute inset-y-0 left-0 w-1.5 rounded-none" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="h-3.5 w-1/2" />
+                    </div>
+                    <Skeleton className="size-8 shrink-0 rounded-md" />
+                    <Skeleton className="size-8 shrink-0 rounded-md" />
+                    <Skeleton className="size-8 shrink-0 rounded-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
           ) : (
             <div
               ref={list}
               className="min-h-0 flex-1 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-20"
             >
-              <p role="status" className="p-4 text-sm">
+              <p
+                role="status"
+                className="px-4 py-3 text-sm text-muted-foreground tabular-nums"
+              >
                 {t("count", { count: result.total })}
               </p>
               {result.tracks.length === 0 && (
-                <div className="space-y-3 p-4">
-                  <p>
+                <div className="mx-4 mb-4 space-y-3 rounded-xl border border-dashed bg-card/50 p-6 text-center">
+                  {result.scopeCount > 0 ? (
+                    <MagnifyingGlassIcon
+                      aria-hidden="true"
+                      className="mx-auto size-8 text-muted-foreground"
+                    />
+                  ) : (
+                    <MapTrifoldIcon
+                      aria-hidden="true"
+                      className="mx-auto size-8 text-muted-foreground"
+                    />
+                  )}
+                  <p className="text-sm text-pretty text-muted-foreground">
                     {listId && result.scopeCount === 0
                       ? lists("emptyList")
                       : t(
@@ -644,193 +727,218 @@ export function TrackExplorer({
                             : "noMatches",
                         )}
                   </p>
-                  {result.scopeCount > 0 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        update((params) => {
-                          for (const key of [...params.keys()])
-                            params.delete(key);
-                        })
-                      }
-                    >
-                      {t("clear")}
-                    </Button>
+                  {(result.scopeCount > 0 ||
+                    (listId && result.scopeCount === 0)) && (
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {result.scopeCount > 0 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="max-sm:min-h-11"
+                          onClick={() =>
+                            update((params) => {
+                              for (const key of [...params.keys()])
+                                params.delete(key);
+                            })
+                          }
+                        >
+                          {t("clear")}
+                        </Button>
+                      )}
+                      {listId && result.scopeCount === 0 && (
+                        <Link
+                          href="/tracks"
+                          className={buttonVariants({
+                            variant: "outline",
+                            className: "max-sm:min-h-11",
+                          })}
+                        >
+                          {t("title")}
+                        </Link>
+                      )}
+                    </div>
                   )}
                 </div>
               )}
-              <ul aria-label={t("results")}>
-                {result.tracks.map((track) => (
-                  <li
-                    key={track.id}
-                    ref={(node) => {
-                      if (node) entries.current.set(track.id, node);
-                      else entries.current.delete(track.id);
-                    }}
-                    onMouseEnter={() => setHoveredId(track.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                    onFocusCapture={() => setFocusedId(track.id)}
-                    onBlurCapture={(event) => {
-                      if (!event.currentTarget.contains(event.relatedTarget))
-                        setFocusedId(null);
-                    }}
-                    className={`relative cursor-pointer border-b px-3 py-2 pl-5 ${selectedId === track.id ? "bg-accent ring-2 ring-inset ring-ring" : ""}`}
-                    onClick={(event) => {
-                      if (!(event.target as HTMLElement).closest("a, button"))
-                        setSelection({ result, id: track.id });
-                    }}
-                  >
-                    <div className="flex items-start gap-2">
-                      <button
-                        type="button"
-                        className="absolute inset-y-0 left-0 w-1.5 focus-visible:w-3 focus-visible:outline-2 focus-visible:outline-ring"
-                        style={{
-                          backgroundColor: getExploreTrackColor(
-                            snapshot!.slots[track.id],
-                          ),
-                        }}
-                        aria-label={t("selectTrack", { name: track.name })}
-                        aria-pressed={selectedId === track.id}
-                        onClick={() => setSelection({ result, id: track.id })}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          className="block break-words text-sm leading-5 font-semibold hover:underline"
-                          href={`/tracks/${track.id}`}
-                          prefetch={false}
-                        >
-                          {track.name}
-                        </Link>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                          <ExploreEntryHint
-                            label={tracks(`activities.${track.activity}`)}
-                          >
-                            <ActivityIcon activity={track.activity} />
-                          </ExploreEntryHint>
-                          <span>
-                            {t("difficultyValue", {
-                              value: track.difficulty,
-                            })}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {formatExploreDistance(
-                              track.distanceMeters,
-                              locale,
-                            )}
-                          </span>
-                        </div>
-                        {statuses[track.id] !== "ready" && (
-                          <div
-                            className="text-xs text-muted-foreground"
-                            role="status"
-                          >
-                            {(statuses[track.id] ?? "loading") === "loading" &&
-                              t("pathLoading")}
-                            {statuses[track.id] === "error" && (
-                              <>
-                                <span>{t("pathError")}</span>
-                                <Button
-                                  type="button"
-                                  variant="link"
-                                  size="sm"
-                                  aria-label={t("retryPath", {
-                                    name: track.name,
-                                  })}
-                                  onClick={() =>
-                                    setRetry((previous) => ({
-                                      id: track.id,
-                                      attempt: (previous?.attempt ?? 0) + 1,
-                                    }))
-                                  }
-                                >
-                                  {t("retry")}
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="max-sm:min-h-11 max-sm:min-w-11"
-                        aria-label={t(
-                          snapshot!.hidden.has(track.id)
-                            ? "showOnMap"
-                            : "hideOnMap",
-                          { name: track.name },
-                        )}
-                        title={t(
-                          snapshot!.hidden.has(track.id)
-                            ? "showOnMap"
-                            : "hideOnMap",
-                          { name: track.name },
-                        )}
-                        aria-pressed={!snapshot!.hidden.has(track.id)}
-                        onClick={() => {
-                          setSelection(null);
-                          setHoveredId(null);
+              {result.tracks.length > 0 && (
+                <ul aria-label={t("results")}>
+                  {result.tracks.map((track) => (
+                    <li
+                      key={track.id}
+                      ref={(node) => {
+                        if (node) entries.current.set(track.id, node);
+                        else entries.current.delete(track.id);
+                      }}
+                      onMouseEnter={() => setHoveredId(track.id)}
+                      onMouseLeave={() => setHoveredId(null)}
+                      onFocusCapture={() => setFocusedId(track.id)}
+                      onBlurCapture={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget))
                           setFocusedId(null);
-                          setSnapshot((current) => {
-                            if (!current || current.result !== result)
-                              return current;
-                            const hidden = new Set(current.hidden);
-                            if (hidden.has(track.id)) hidden.delete(track.id);
-                            else hidden.add(track.id);
-                            return { ...current, hidden };
-                          });
-                        }}
-                      >
-                        {snapshot!.hidden.has(track.id) ? (
-                          <EyeClosedIcon aria-hidden="true" weight="regular" />
-                        ) : (
-                          <EyeIcon aria-hidden="true" weight="regular" />
-                        )}
-                      </Button>
-                      <BookmarkPicker
-                        key={`${track.id}:${attempt}`}
-                        trackId={track.id}
-                        authLabels={authLabels}
-                        initialBookmarked={track.isBookmarked ?? false}
-                        onUnauthorized={listId ? onListUnauthorized : undefined}
-                        onMembershipChange={(changedListId, contains) => {
-                          if (changedListId === listId && !contains) {
-                            setSnapshot(null);
-                            setAttempt((value) => value + 1);
-                          }
-                        }}
-                      />
-                      <div className="flex shrink-0 flex-col items-center gap-0.5">
-                        <ExploreEntryHint
-                          label={track.owner.name}
-                          href={`/users/${track.owner.id}/tracks`}
+                      }}
+                      className={`relative cursor-pointer border-b px-3 py-2.5 pl-5 transition-colors duration-200 ${selectedId === track.id ? "bg-accent ring-2 ring-inset ring-ring" : "hover:bg-accent/50"}`}
+                      onClick={(event) => {
+                        if (!(event.target as HTMLElement).closest("a, button"))
+                          setSelection({ result, id: track.id });
+                      }}
+                    >
+                      <div className="flex items-start gap-2">
+                        <button
+                          type="button"
+                          className="absolute inset-y-0 left-0 w-1.5 origin-left transition-transform duration-200 focus-visible:scale-x-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                          style={{
+                            backgroundColor: getExploreTrackColor(
+                              snapshot!.slots[track.id],
+                            ),
+                          }}
+                          aria-label={t("selectTrack", { name: track.name })}
+                          aria-pressed={selectedId === track.id}
+                          onClick={() => setSelection({ result, id: track.id })}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            className="block break-words text-sm leading-5 font-semibold hover:underline"
+                            href={`/tracks/${track.id}`}
+                            prefetch={false}
+                          >
+                            {track.name}
+                          </Link>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground tabular-nums">
+                            <ExploreEntryHint
+                              label={tracks(`activities.${track.activity}`)}
+                            >
+                              <ActivityIcon activity={track.activity} />
+                            </ExploreEntryHint>
+                            <span>
+                              {t("difficultyValue", {
+                                value: track.difficulty,
+                              })}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                              {formatExploreDistance(
+                                track.distanceMeters,
+                                locale,
+                              )}
+                            </span>
+                          </div>
+                          {statuses[track.id] !== "ready" && (
+                            <div
+                              className="text-xs text-muted-foreground"
+                              role="status"
+                            >
+                              {(statuses[track.id] ?? "loading") ===
+                                "loading" && t("pathLoading")}
+                              {statuses[track.id] === "error" && (
+                                <>
+                                  <span>{t("pathError")}</span>
+                                  <Button
+                                    type="button"
+                                    variant="link"
+                                    size="sm"
+                                    className="max-sm:min-h-11"
+                                    aria-label={t("retryPath", {
+                                      name: track.name,
+                                    })}
+                                    onClick={() =>
+                                      setRetry((previous) => ({
+                                        id: track.id,
+                                        attempt: (previous?.attempt ?? 0) + 1,
+                                      }))
+                                    }
+                                  >
+                                    {t("retry")}
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="max-sm:min-h-11 max-sm:min-w-11"
+                          aria-label={t(
+                            snapshot!.hidden.has(track.id)
+                              ? "showOnMap"
+                              : "hideOnMap",
+                            { name: track.name },
+                          )}
+                          title={t(
+                            snapshot!.hidden.has(track.id)
+                              ? "showOnMap"
+                              : "hideOnMap",
+                            { name: track.name },
+                          )}
+                          aria-pressed={!snapshot!.hidden.has(track.id)}
+                          onClick={() => {
+                            setSelection(null);
+                            setHoveredId(null);
+                            setFocusedId(null);
+                            setSnapshot((current) => {
+                              if (!current || current.result !== result)
+                                return current;
+                              const hidden = new Set(current.hidden);
+                              if (hidden.has(track.id)) hidden.delete(track.id);
+                              else hidden.add(track.id);
+                              return { ...current, hidden };
+                            });
+                          }}
                         >
-                          <Avatar size="sm" aria-hidden="true">
-                            {track.owner.avatarUrl && (
-                              <AvatarImage
-                                src={track.owner.avatarUrl}
-                                alt=""
-                                referrerPolicy="no-referrer"
-                              />
-                            )}
-                            <AvatarFallback>
-                              {Array.from(track.owner.name)[0]}
-                            </AvatarFallback>
-                          </Avatar>
-                        </ExploreEntryHint>
-                        {track.visibility === "private" && (
-                          <span className="rounded bg-muted px-1.5 text-xs leading-4 text-muted-foreground">
-                            {t("private")}
-                          </span>
-                        )}
+                          {snapshot!.hidden.has(track.id) ? (
+                            <EyeClosedIcon
+                              aria-hidden="true"
+                              weight="regular"
+                            />
+                          ) : (
+                            <EyeIcon aria-hidden="true" weight="regular" />
+                          )}
+                        </Button>
+                        <BookmarkPicker
+                          key={`${track.id}:${attempt}`}
+                          trackId={track.id}
+                          authLabels={authLabels}
+                          initialBookmarked={track.isBookmarked ?? false}
+                          onUnauthorized={
+                            listId ? onListUnauthorized : undefined
+                          }
+                          onMembershipChange={(changedListId, contains) => {
+                            if (changedListId === listId && !contains) {
+                              setSnapshot(null);
+                              setAttempt((value) => value + 1);
+                            }
+                          }}
+                        />
+                        <div className="flex shrink-0 flex-col items-center gap-0.5">
+                          <ExploreEntryHint
+                            label={track.owner.name}
+                            href={`/users/${track.owner.id}/tracks`}
+                          >
+                            <Avatar size="sm" aria-hidden="true">
+                              {track.owner.avatarUrl && (
+                                <AvatarImage
+                                  src={track.owner.avatarUrl}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                />
+                              )}
+                              <AvatarFallback>
+                                {Array.from(track.owner.name)[0]}
+                              </AvatarFallback>
+                            </Avatar>
+                          </ExploreEntryHint>
+                          {track.visibility === "private" && (
+                            <span className="rounded bg-muted px-1.5 text-xs leading-4 text-muted-foreground">
+                              {t("private")}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {result.pageCount > 1 && (
                 <Pagination
                   aria-label={t("pagination")}
@@ -855,6 +963,7 @@ export function TrackExplorer({
                             <PaginationLink
                               href={`${pathname}${params.size ? `?${params}` : ""}`}
                               prefetch={false}
+                              className="max-sm:size-11"
                               aria-label={t("page", { page })}
                               isActive={page === result.page}
                               onClick={(event) => {

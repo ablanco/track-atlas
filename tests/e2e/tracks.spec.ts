@@ -2155,7 +2155,7 @@ for (const locale of ["en", "es"] as const) {
       );
       await page.reload();
       await expect(
-        page.getByRole("status").filter({
+        page.getByRole("alert").filter({
           hasText: en
             ? "Charts could not be loaded"
             : "No se pudieron cargar las gráficas",

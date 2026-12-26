@@ -77,7 +77,7 @@
     "dark": "Passa al tema scuro"
   },
   "Home": {
-    "eyebrow": "ANDARE UN PO' OLTRE",
+    "eyebrow": "Andare un po’ oltre",
     "title": "Trova la tua strada.",
     "highlight": "Rendila un'avventura.",
     "description": "Ti aspettano percorsi straordinari. Trova quelli che vanno nella tua direzione, esplorali nei dettagli e porta con te le tue avventure.",
@@ -88,13 +88,13 @@
     "navActivities": "Attività",
     "menu": "In questa pagina",
     "mapLabel": "Carta topografica illustrativa con tracce campione e un'area di ricerca",
-    "sample": "ANTEPRIMA DEL PRODOTTO · TRACCE ESEMPIO",
+    "sample": "Anteprima del prodotto · Tracce esempio",
     "sampleName": "Il giro panoramico",
     "sampleActivity": "Escursionismo · 12,4 km",
     "sampleMetric": "Intervallo di altitudine · 420 m",
     "sampleMatch": "Trova tracce nella tua direzione",
     "search": {
-      "eyebrow": "MENO SCORRIMENTO. PIÙ ESPLORAZIONE.",
+      "eyebrow": "Meno scorrimento. Più esplorazione.",
       "title": "Una ricerca con",
       "highlight": "senso dell’orientamento.",
       "description": "Un luogo è solo l'inizio. Cerca sulla mappa, traccia la tua direzione e trova i percorsi adatti al tuo tipo di giornata.",
@@ -117,7 +117,7 @@
       "matches": "{count} tracce di esempio"
     },
     "activities": {
-      "eyebrow": "IL TUO RITMO. IL TUO TERRENO.",
+      "eyebrow": "Il tuo ritmo. Il tuo terreno.",
       "title": "Un atlante.",
       "highlight": "Tante strade da percorrere.",
       "description": "Da una passeggiata tranquilla a un giro nel fango, trova le tracce per il modo in cui ami uscire.",
@@ -130,7 +130,7 @@
       "other": "Qualcosa di diverso? Esplora altre attività"
     },
     "collection": {
-      "eyebrow": "I BUONI VIAGGI MERITANO UNA CASA",
+      "eyebrow": "I buoni viaggi meritano una casa",
       "title": "Conserva le tracce.",
       "highlight": "Condividi le possibilità.",
       "description": "Carica il tuo GPX, riscopri i dettagli e crea un atlante a tua misura.",
@@ -143,7 +143,7 @@
       "notice": "Per caricare sono necessari un account gratuito e un'e-mail confermata."
     },
     "openSource": {
-      "eyebrow": "SVILUPPATO ALLA LUCE DEL SOLE",
+      "eyebrow": "Sviluppato alla luce del sole",
       "title": "Gratuito da usare.",
       "highlight": "Codice aperto.",
       "description": "Esplora le tracce pubbliche senza un account. Crea un account gratuito per caricare le tue. Vuoi scoprire come funziona? Anche il codice è a tua disposizione.",
@@ -151,7 +151,7 @@
       "link": "Visualizza su GitHub"
     },
     "final": {
-      "eyebrow": "LÀ FUORI INIZIA DA QUI",
+      "eyebrow": "Là fuori inizia da qui",
       "title": "La tua prossima avventura",
       "highlight": "ha un punto di partenza.",
       "description": "Trova una traccia che ti ispira. Oppure condividine una che vale la pena seguire."
@@ -235,14 +235,14 @@
       "removeError": "Non è stato possibile rimuovere la tua foto. Per favore riprova.",
       "empty": "Nessun avatar caricato",
       "imageAlt": "Il tuo avatar salvato",
-      "imageUnavailable": "Non è stato possibile caricare il tuo avatar salvato.",
+      "imageUnavailable": "Non siamo riusciti a caricare il tuo avatar salvato.",
       "submit": "Carica l'avatar",
       "pending": "Caricamento dell'avatar...",
       "success": "Avatar salvato.",
       "errors": {
         "invalidFile": "Scegli un'immagine valida e non animata.",
         "tooLarge": "Scegli un'immagine non più grande di 5 MiB.",
-        "quotaExceeded": "Il limite di archiviazione dei file è stato raggiunto.",
+        "quotaExceeded": "Hai raggiunto il limite di archiviazione dei file.",
         "unauthorized": "La tua sessione non è più valida. Accedi nuovamente per caricare un avatar.",
         "unavailable": "Non è stato possibile caricare il tuo avatar. Per favore riprova."
       }
@@ -335,6 +335,12 @@
     "language": "Lingua",
     "skip": "Vai al contenuto",
     "explore": "Esplora le tracce"
+  },
+  "NotFound": {
+    "title": "Pagina non trovata",
+    "description": "Questa pagina non esiste o è stata spostata.",
+    "explore": "Esplora le tracce",
+    "home": "Vai alla pagina iniziale"
   },
   "Metadata": {
     "title": "Track Atlas — Trova la tua strada. Continua il viaggio.",
@@ -545,8 +551,8 @@
       "unauthorized": "La tua sessione è scaduta. Accedi nuovamente utilizzando il menu, quindi riprova.",
       "emailUnconfirmed": "Conferma la tua email nelle impostazioni dell'account prima di riprovare.",
       "invalidMetadata": "Controlla i metadati richiesti e i limiti dei campi.",
-      "invalidRequest": "Non è stato possibile accettare la richiesta di caricamento. Controlla il modulo e riprova.",
-      "forbidden": "Non è stato possibile autorizzare la richiesta di caricamento. Ricarica questa pagina e riprova.",
+      "invalidRequest": "Non siamo riusciti ad accettare la tua richiesta di caricamento. Controlla il modulo e riprova.",
+      "forbidden": "Non siamo riusciti ad autorizzare la tua richiesta di caricamento. Ricarica questa pagina e riprova.",
       "processingTimeout": "L'elaborazione ha richiesto troppo tempo. Il tuo modulo viene mantenuto; riprova.",
       "invalidFile": "Scegli un file GPX UTF-8 valido.",
       "unsupportedStructure": "Utilizza un file GPX contenente tracce e segmenti registrati. I percorsi non sono supportati, nemmeno lungo i percorsi.",
@@ -555,7 +561,7 @@
       "conflict": "Questa richiesta ha un carico utile diverso. Modificare un campo o selezionare nuovamente il file per avviare una nuova richiesta.",
       "processing": "Questo caricamento è ancora in fase di elaborazione. Attendere brevemente, quindi riprovare senza modificare il modulo.",
       "unavailable": "Il caricamento è temporaneamente non disponibile. Il tuo modulo viene mantenuto; riprova.",
-      "quotaExceeded": "La quota dei file del tuo account è stata raggiunta.",
+      "quotaExceeded": "Hai raggiunto la quota di file del tuo account.",
       "invalidSegment": "Ogni segmento deve contenere almeno due punti e avere lunghezza positiva.",
       "invalidSegmentNumber": "Il segmento {segment} deve contenere almeno due punti e avere una lunghezza positiva. Controlla il file GPX e riprova.",
       "tooManySegments": "Il file GPX supera il limite di 100 segmenti.",
@@ -823,7 +829,7 @@
       "status": "Stato",
       "byte_size": "Dimensione in byte",
       "content_type": "Tipo di contenuto",
-      "sha256": "Sha256",
+      "sha256": "SHA-256",
       "avatar_128_bytes": "Avatar 128 byte",
       "avatar_24_bytes": "Avatar 24 byte",
       "delete_after": "Elimina dopo",
@@ -1497,7 +1503,7 @@
     "page": "Pagina {page} di {pages}",
     "follow": "Segui",
     "following": "Seguito",
-    "changeFailed": "Impossibile modificare il seguito. Riprova."
+    "changeFailed": "Non siamo riusciti ad aggiornare il seguito. Riprova."
   },
   "DigestPreferences": {
     "title": "Riepilogo giornaliero dei track",

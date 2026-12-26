@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import * as rootParams from "next/root-params";
 import { routing } from "@/i18n/routing";
 import { Toaster } from "@/components/ui/toast";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeProvider } from "@/components/theme-provider";
 import { FooterControls } from "@/components/footer-controls";
 import { ExplorerFooter } from "@/components/explorer-footer";
@@ -41,6 +42,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -49,15 +51,22 @@ export default async function RootLayout({
           <NextIntlClientProvider>
             <a
               href="#main-content"
-              className="sr-only z-50 rounded-md bg-card px-4 py-3 text-foreground focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+              className="sr-only z-(--z-skip) rounded-md border border-border bg-card px-4 py-3 font-medium text-foreground shadow-lg focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
             >
               {nav("skip")}
             </a>
             <SiteHeader>
               <Suspense
                 fallback={
-                  <span role="status" className="text-xs text-muted-foreground">
-                    {auth("loading")}
+                  <span
+                    role="status"
+                    className="inline-flex min-h-11 items-center"
+                  >
+                    <Skeleton
+                      aria-hidden="true"
+                      className="h-9 w-11 rounded-md bg-current/15 sm:w-20"
+                    />
+                    <span className="sr-only">{auth("loading")}</span>
                   </span>
                 }
               >

@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { checkUploadConfirmation } from "./confirmation-action";
 
@@ -9,10 +10,11 @@ export function ConfirmationCheck() {
   const t = useTranslations("Tracks");
   const [pending, startTransition] = useTransition();
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
       disabled={pending}
-      className="cursor-pointer py-3 text-left underline underline-offset-4 disabled:cursor-wait disabled:opacity-50"
+      className="min-h-11"
       onClick={() => {
         startTransition(async () => {
           try {
@@ -33,6 +35,6 @@ export function ConfirmationCheck() {
       }}
     >
       {t("checkConfirmation")}
-    </button>
+    </Button>
   );
 }

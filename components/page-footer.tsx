@@ -9,11 +9,13 @@ export async function PageFooter({ children }: { children: ReactNode }) {
   return (
     <footer className={styles.footer}>
       <div className={styles.brand}>
-        <div className="flex items-center gap-2 text-xl font-bold">
+        <div className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
           <BrandMark />
           Track Atlas
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">{t("footer")}</p>
+        <p className="mt-3 max-w-[45ch] text-sm text-pretty text-muted-foreground">
+          {t("footer")}
+        </p>
         <p className="mt-2 text-xs text-muted-foreground">{t("status")}</p>
       </div>
       <div className={styles.controls}>{children}</div>

@@ -246,7 +246,7 @@ export function SignupForm({
                     href={`/legal/${document}/${legalRevisions[versionField]}`}
                     target="_blank"
                     rel="noopener"
-                    className="underline underline-offset-4"
+                    className="underline underline-offset-4 transition-colors hover:text-primary"
                   >
                     {chunks}
                   </Link>
@@ -267,11 +267,7 @@ export function SignupForm({
         resetSignal={state}
         unavailable={labels.captcha}
       />
-      <Button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 w-full disabled:cursor-wait"
-      >
+      <Button type="submit" disabled={pending} className="min-h-11 w-full">
         {pending ? labels.pending : labels.submit}
       </Button>
       <p

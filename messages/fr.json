@@ -77,7 +77,7 @@
     "dark": "Passer au thème sombre"
   },
   "Home": {
-    "eyebrow": "ALLER UN PEU PLUS LOIN",
+    "eyebrow": "Aller un peu plus loin",
     "title": "Trouvez votre chemin.",
     "highlight": "Faites-en une aventure.",
     "description": "De belles traces vous attendent. Trouvez celles qui vont dans votre direction, explorez-les en détail et emportez vos propres aventures.",
@@ -88,13 +88,13 @@
     "navActivities": "Activités",
     "menu": "Sur cette page",
     "mapLabel": "Carte topographique illustrative avec des exemples de traces et une zone de recherche",
-    "sample": "APERÇU DU PRODUIT · EXEMPLES DE PISTES",
+    "sample": "Aperçu du produit · Exemples de pistes",
     "sampleName": "Le chemin panoramique",
     "sampleActivity": "Randonnée · 12,4 km",
     "sampleMetric": "Plage d'altitude · 420 m",
     "sampleMatch": "Trouvez des traces dans votre direction",
     "search": {
-      "eyebrow": "MOINS DE DÉFILEMENT. PLUS D'EXPLORATION.",
+      "eyebrow": "Moins de défilement. Plus d’exploration.",
       "title": "Une recherche qui a",
       "highlight": "le sens de l’orientation.",
       "description": "Un lieu n'est que le début. Recherchez sur la carte, tracez votre direction et trouvez des traces adaptées à votre type de journée.",
@@ -117,7 +117,7 @@
       "matches": "{count} traces d’exemple"
     },
     "activities": {
-      "eyebrow": "VOTRE RYTHME. VOTRE TERRAIN.",
+      "eyebrow": "Votre rythme. Votre terrain.",
       "title": "Un atlas.",
       "highlight": "Tant de chemins à parcourir.",
       "description": "D'une promenade tranquille à une balade boueuse, trouvez des traces correspondant à la façon dont vous aimez sortir.",
@@ -130,7 +130,7 @@
       "other": "Quelque chose de différent ? Découvrez d'autres activités"
     },
     "collection": {
-      "eyebrow": "LES BONS VOYAGES MÉRITENT UNE MAISON",
+      "eyebrow": "Les bons voyages méritent une maison",
       "title": "Gardez les traces.",
       "highlight": "Partagez les possibilités.",
       "description": "Importez votre GPX, retrouvez tous les détails et construisez un atlas à votre image.",
@@ -143,7 +143,7 @@
       "notice": "Un compte gratuit et une adresse e-mail confirmée sont nécessaires pour importer des traces."
     },
     "openSource": {
-      "eyebrow": "DÉVELOPPÉ EN TOUTE TRANSPARENCE",
+      "eyebrow": "Développé en toute transparence",
       "title": "Utilisation gratuite.",
       "highlight": "Code ouvert.",
       "description": "Explorez les traces publiques sans compte. Créez un compte gratuit pour importer les vôtres. Envie de découvrir les coulisses ? Le code est ouvert à tous.",
@@ -151,7 +151,7 @@
       "link": "Voir sur GitHub"
     },
     "final": {
-      "eyebrow": "LÀ-BAS COMMENCE ICI",
+      "eyebrow": "Là-bas commence ici",
       "title": "Votre prochaine aventure",
       "highlight": "a un point de départ.",
       "description": "Trouvez une trace qui vous inspire. Ou partagez-en une qui mérite le détour."
@@ -235,14 +235,14 @@
       "removeError": "Nous n'avons pas pu supprimer votre photo. Veuillez réessayer.",
       "empty": "Aucun avatar téléchargé",
       "imageAlt": "Votre avatar enregistré",
-      "imageUnavailable": "Votre avatar enregistré n'a pas pu être chargé.",
+      "imageUnavailable": "Nous n’avons pas pu charger votre avatar enregistré.",
       "submit": "Télécharger un avatar",
       "pending": "Téléchargement de l'avatar…",
       "success": "Avatar enregistré.",
       "errors": {
         "invalidFile": "Choisissez une image valide et non animée.",
         "tooLarge": "Choisissez une image ne dépassant pas 5 Mio.",
-        "quotaExceeded": "Votre limite de stockage de fichiers a été atteinte.",
+        "quotaExceeded": "Vous avez atteint votre limite de stockage de fichiers.",
         "unauthorized": "Votre session n'est plus valable. Connectez-vous à nouveau pour télécharger un avatar.",
         "unavailable": "Nous n'avons pas pu télécharger votre avatar. Veuillez réessayer."
       }
@@ -335,6 +335,12 @@
     "language": "Langue",
     "skip": "Passer au contenu",
     "explore": "Explorer les traces"
+  },
+  "NotFound": {
+    "title": "Page introuvable",
+    "description": "Cette page n’existe pas ou a été déplacée.",
+    "explore": "Explorer les traces",
+    "home": "Aller à l’accueil"
   },
   "Metadata": {
     "title": "Track Atlas — Trouvez votre chemin. Gardez le voyage.",
@@ -545,8 +551,8 @@
       "unauthorized": "Votre session a expiré. Connectez-vous à nouveau à l'aide du menu, puis réessayez.",
       "emailUnconfirmed": "Confirmez votre adresse e-mail dans les paramètres du compte avant de réessayer.",
       "invalidMetadata": "Vérifiez les métadonnées requises et les limites des champs.",
-      "invalidRequest": "La demande de téléchargement n'a pas pu être acceptée. Vérifiez le formulaire et réessayez.",
-      "forbidden": "La demande de téléchargement n'a pas pu être autorisée. Actualisez cette page et réessayez.",
+      "invalidRequest": "Nous n’avons pas pu accepter votre demande de téléversement. Vérifiez le formulaire et réessayez.",
+      "forbidden": "Nous n’avons pas pu autoriser votre demande de téléversement. Actualisez cette page et réessayez.",
       "processingTimeout": "Le traitement a pris trop de temps. Votre formulaire est conservé ; essayer à nouveau.",
       "invalidFile": "Choisissez un fichier GPX UTF-8 valide.",
       "unsupportedStructure": "Utilisez un fichier GPX contenant des traces et des segments enregistrés. Les itinéraires ne sont pas pris en charge, même le long des traces.",
@@ -555,7 +561,7 @@
       "conflict": "Cette requête a une charge utile différente. Modifiez un champ ou sélectionnez à nouveau le fichier pour lancer une nouvelle demande.",
       "processing": "Ce téléchargement est toujours en cours de traitement. Attendez brièvement, puis réessayez sans modifier le formulaire.",
       "unavailable": "Le téléchargement est temporairement indisponible. Votre formulaire est conservé ; essayer à nouveau.",
-      "quotaExceeded": "Le quota de fichiers de votre compte a été atteint.",
+      "quotaExceeded": "Vous avez atteint le quota de fichiers de votre compte.",
       "invalidSegment": "Chaque segment doit contenir au moins deux points et avoir une longueur positive.",
       "invalidSegmentNumber": "Le segment {segment} doit contenir au moins deux points et avoir une longueur positive. Vérifiez le fichier GPX et réessayez.",
       "tooManySegments": "Le fichier GPX dépasse la limite de 100 segments.",
@@ -823,7 +829,7 @@
       "status": "Statut",
       "byte_size": "Taille en octets",
       "content_type": "Type de contenu",
-      "sha256": "Sha256",
+      "sha256": "SHA-256",
       "avatar_128_bytes": "Avatar 128 octets",
       "avatar_24_bytes": "Avatar 24 octets",
       "delete_after": "Supprimer après",
@@ -1497,7 +1503,7 @@
     "page": "Page {page} sur {pages}",
     "follow": "S’abonner",
     "following": "Abonné",
-    "changeFailed": "Impossible de modifier l’abonnement. Réessayez."
+    "changeFailed": "Nous n’avons pas pu mettre à jour l’abonnement. Réessayez."
   },
   "DigestPreferences": {
     "title": "Récapitulatif quotidien des tracks",

@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Popover } from "@base-ui/react/popover";
 import { BookmarkSimpleIcon } from "@phosphor-icons/react/dist/csr/BookmarkSimple";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import type { TrackListPicker, TrackListErrorCode } from "@/tracks/list-types";
+import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { Skeleton } from "./ui/skeleton";
 import { LoginModal, type AuthLabels } from "./auth-control";
 import { ListNameForm } from "./list-name-form";
 import { listRequest, listError } from "./list-request";
@@ -164,7 +167,7 @@ export function BookmarkPicker({
   }
   return (
     <>
-      <Popover.Root
+      <Popover
         open={open}
         onOpenChange={(value) => {
           if (!value) {
@@ -176,7 +179,7 @@ export function BookmarkPicker({
           setError(null);
         }}
       >
-        <Popover.Trigger
+        <PopoverTrigger
           render={
             <Button
               ref={trigger}
@@ -201,70 +204,83 @@ export function BookmarkPicker({
             weight={filled ? "fill" : "regular"}
           />
           {size === "toolbox" && t("bookmark")}
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Positioner
-            sideOffset={6}
-            collisionPadding={16}
-            className="z-50"
-          >
-            <Popover.Popup
-              onClick={(event) => event.stopPropagation()}
-              aria-label={t("bookmark")}
-              className="w-80 max-w-[calc(100vw-2rem)] max-h-[min(32rem,calc(100dvh-2rem))] overflow-y-auto rounded-md border bg-popover p-4 text-popover-foreground shadow-md"
-            >
-              {data ? (
-                <PickerChoices
-                  data={data}
-                  busy={busy}
-                  toggle={toggle}
-                  onPendingChange={(pending) => {
-                    if (operation === operations.current) setBusy(pending);
-                  }}
-                  trackId={trackId}
-                  onCreated={(list) => {
-                    if (operation !== operations.current) return;
-                    setData((previous) => ({
-                      lists: [
-                        { ...list, containsTrack: true },
-                        ...(previous?.lists ?? []),
-                      ],
-                    }));
+        </PopoverTrigger>
+        <PopoverContent
+          sideOffset={6}
+          onClick={(event) => event.stopPropagation()}
+          aria-label={t("bookmark")}
+          className="max-h-[min(32rem,var(--available-height))]"
+        >
+          {data ? (
+            <PickerChoices
+              data={data}
+              busy={busy}
+              toggle={toggle}
+              onPendingChange={(pending) => {
+                if (operation === operations.current) setBusy(pending);
+              }}
+              trackId={trackId}
+              onCreated={(list) => {
+                if (operation !== operations.current) return;
+                setData((previous) => ({
+                  lists: [
+                    { ...list, containsTrack: true },
+                    ...(previous?.lists ?? []),
+                  ],
+                }));
+                setError(null);
+                setFilled(true);
+                onMembershipChange?.(list.id, true);
+              }}
+              onUnauthorized={() => {
+                if (operation !== operations.current) return;
+                setData(null);
+                setFilled(false);
+                setOpen(false);
+                setLogin(true);
+                onUnauthorized?.();
+              }}
+            />
+          ) : (
+            <div role="status" className="space-y-3">
+              <span className="sr-only">{t("loading")}</span>
+              <Skeleton className="h-9 w-full" />
+              <div className="space-y-2 py-1">
+                {Array.from({ length: 3 }, (_, index) => (
+                  <div key={index} className="flex items-center gap-3 py-2">
+                    <Skeleton className="size-4 shrink-0 rounded" />
+                    <Skeleton className="h-4 w-3/4" />
+                  </div>
+                ))}
+              </div>
+              <div className="border-t pt-3 space-y-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-9 w-full" />
+              </div>
+            </div>
+          )}
+          {error && (
+            <Alert variant="destructive" className="mt-3">
+              <WarningCircleIcon aria-hidden="true" />
+              <AlertDescription className="space-y-2">
+                <p>{t(`errors.${error}`)}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="max-sm:min-h-11"
+                  onClick={() => {
                     setError(null);
-                    setFilled(true);
-                    onMembershipChange?.(list.id, true);
+                    setAttempt((x) => x + 1);
                   }}
-                  onUnauthorized={() => {
-                    if (operation !== operations.current) return;
-                    setData(null);
-                    setFilled(false);
-                    setOpen(false);
-                    setLogin(true);
-                    onUnauthorized?.();
-                  }}
-                />
-              ) : (
-                <p role="status">{t("loading")}</p>
-              )}
-              {error && (
-                <p role="alert" className="mt-2 text-sm text-destructive">
-                  {t(`errors.${error}`)}{" "}
-                  <Button
-                    variant="link"
-                    size="sm"
-                    onClick={() => {
-                      setError(null);
-                      setAttempt((x) => x + 1);
-                    }}
-                  >
-                    {t("retry")}
-                  </Button>
-                </p>
-              )}
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
-      </Popover.Root>
+                >
+                  {t("retry")}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </PopoverContent>
+      </Popover>
       {login && authLabels && (
         <LoginModal
           locale={locale}
@@ -309,22 +325,24 @@ function PickerChoices({
         placeholder={t("search")}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
+        className="max-sm:h-11"
       />
       <div className="max-h-56 overflow-y-auto">
         {choices.length === 0 && (
-          <p className="py-3 text-sm text-muted-foreground">
+          <p className="py-3 text-sm text-pretty text-muted-foreground">
             {t(data.lists.length ? "noMatches" : "emptyPicker")}
           </p>
         )}
         {choices.map((list) => (
           <label
             key={list.id}
-            className="flex min-h-11 items-center gap-3 break-words text-sm"
+            className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 break-words text-sm transition-colors duration-200 hover:bg-accent/50"
           >
             <input
               type="checkbox"
               checked={list.containsTrack}
               disabled={busy}
+              className="size-4 shrink-0 rounded border-input accent-primary"
               onChange={(e) => toggle(list.id, e.target.checked)}
             />
             {list.name}

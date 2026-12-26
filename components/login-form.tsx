@@ -93,13 +93,13 @@ export function LoginForm({
     <>
       <DialogTitle
         id={titleId}
-        className="pr-10 text-2xl font-semibold tracking-tight"
+        className="pr-10 text-2xl font-semibold tracking-tight text-balance"
       >
         {labels.title}
       </DialogTitle>
       <DialogDescription
         id={descriptionId}
-        className="mt-2 text-sm text-muted-foreground"
+        className="mt-2 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground"
       >
         {labels.description}
       </DialogDescription>
@@ -175,14 +175,10 @@ export function LoginForm({
           unavailable={labels.captcha}
           challengeUrl="/api/altcha/login/challenge"
         />
-        <Button
-          type="submit"
-          disabled={pending}
-          className="min-h-11 w-full disabled:cursor-wait"
-        >
+        <Button type="submit" disabled={pending} className="min-h-11 w-full">
           {pending ? labels.pending : labels.submit}
         </Button>
-        <Alert role="status" aria-live="polite" className=" empty:hidden">
+        <Alert role="status" className="empty:hidden">
           {pending ? labels.pending : ""}
         </Alert>
       </form>
@@ -195,7 +191,7 @@ export function LoginForm({
             if (pending) event.preventDefault();
             else onNavigate();
           }}
-          className="font-semibold text-primary underline underline-offset-4"
+          className="font-semibold text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
         >
           {labels.signup}
         </Link>

@@ -17,8 +17,6 @@
   --color-map-track-primary: var(--map-track-primary);
   --color-map-track-secondary: var(--map-track-secondary);
   --color-map-track-outline: var(--map-track-outline);
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -58,6 +56,20 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-2xs: 0 1px rgb(var(--shadow-color) / 0.06);
+  --shadow-xs: 0 1px 2px 0 rgb(var(--shadow-color) / 0.07);
+  --shadow-sm:
+    0 1px 3px 0 rgb(var(--shadow-color) / 0.1),
+    0 1px 2px -1px rgb(var(--shadow-color) / 0.1);
+  --shadow-md:
+    0 4px 6px -1px rgb(var(--shadow-color) / 0.11),
+    0 2px 4px -2px rgb(var(--shadow-color) / 0.1);
+  --shadow-lg:
+    0 10px 15px -3px rgb(var(--shadow-color) / 0.12),
+    0 4px 6px -4px rgb(var(--shadow-color) / 0.1);
+  --shadow-xl:
+    0 20px 25px -5px rgb(var(--shadow-color) / 0.14),
+    0 8px 10px -6px rgb(var(--shadow-color) / 0.1);
 }
 
 @layer base {
@@ -121,7 +133,17 @@
     @apply border-border outline-ring/50;
   }
   html {
+    scroll-behavior: smooth;
     @apply font-sans;
+  }
+
+  altcha-widget {
+    --altcha-color-base: var(--card);
+    --altcha-color-base-content: var(--foreground);
+    --altcha-color-primary: var(--primary);
+    --altcha-color-primary-content: var(--primary-foreground);
+    --altcha-color-neutral: var(--border);
+    --altcha-color-neutral-content: var(--foreground);
   }
 }
 
@@ -210,9 +232,11 @@ altcha-widget .altcha-checkbox-wrap:has(:disabled) label {
   --accent-foreground: #073b53;
   --destructive: oklch(0.577 0.245 27.325);
   --success: oklch(0.527 0.154 150.069);
-  --info: oklch(0.97 0.02 240);
-  --info-foreground: oklch(0.4 0.1 240);
-  --info-border: oklch(0.85 0.06 240);
+  --info: oklch(0.97 0.02 210);
+  --info-foreground: oklch(0.4 0.1 210);
+  --info-border: oklch(0.85 0.06 210);
+  --shadow-color: 7 59 83;
+  --overlay: rgb(3 25 36 / 0.28);
   --border: #779294;
   --input: #779294;
   --ring: #137b69;
@@ -249,9 +273,11 @@ altcha-widget .altcha-checkbox-wrap:has(:disabled) label {
   --accent-foreground: #f7f8f4;
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.792 0.209 151.711);
-  --info: oklch(0.28 0.05 240);
-  --info-foreground: oklch(0.9 0.05 240);
-  --info-border: oklch(0.45 0.08 240);
+  --info: oklch(0.28 0.05 210);
+  --info-foreground: oklch(0.9 0.05 210);
+  --info-border: oklch(0.45 0.08 210);
+  --shadow-color: 2 14 21;
+  --overlay: rgb(2 14 21 / 0.58);
   --border: #5b858b;
   --input: #5b858b;
   --ring: #64c8a8;

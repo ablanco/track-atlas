@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
 import { ThumbsDownIcon } from "@phosphor-icons/react/dist/csr/ThumbsDown";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { TrackVote, TrackVotes } from "@/tracks/votes";
@@ -65,7 +66,11 @@ export function TrackPopularity() {
   const { state } = useVoting();
   const locale = useLocale();
   return (
-    <span data-testid="vote-popularity" aria-live="polite">
+    <span
+      data-testid="vote-popularity"
+      aria-live="polite"
+      className="tabular-nums"
+    >
       {new Intl.NumberFormat(locale).format(state.popularity)}
     </span>
   );
@@ -128,15 +133,18 @@ export function TrackVoting() {
       {state.needsConfirmation && (
         <p className="text-sm text-muted-foreground">
           {t("confirm")}{" "}
-          <Link href="/settings" className="underline underline-offset-4">
+          <Link
+            href="/settings"
+            className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
+          >
             {t("settings")}
           </Link>
         </p>
       )}
       {failed && (
-        <p role="alert" className="text-sm text-destructive">
-          {t("failed")}
-        </p>
+        <Alert variant="destructive" className="px-3 py-2">
+          <AlertDescription className="text-xs">{t("failed")}</AlertDescription>
+        </Alert>
       )}
     </section>
   );

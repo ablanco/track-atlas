@@ -36,6 +36,10 @@ export const test = base.extend<{ browserErrors: void }>({
           text.includes("useInsertionEffect must not schedule updates")
         ) {
           errors.push(`Insertion effect console error: ${text}`);
+        } else if (
+          text.includes('Each child in a list should have a unique "key" prop')
+        ) {
+          errors.push(`React key console error: ${text}`);
         }
       };
       page.on("pageerror", onPageError);
@@ -45,7 +49,7 @@ export const test = base.extend<{ browserErrors: void }>({
       page.off("console", onConsole);
       expect(
         errors,
-        "Uncaught page errors, blocking routes, hydration mismatches, client script errors and insertion effect updates",
+        "Uncaught page errors, blocking routes, hydration mismatches, client script errors, insertion effect updates, and missing React keys",
       ).toEqual([]);
     },
     { auto: true },

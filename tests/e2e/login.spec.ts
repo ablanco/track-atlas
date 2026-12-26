@@ -421,7 +421,7 @@ test("modal contains keyboard focus and fits mobile dark theme", async ({
   await expectColor(
     page.locator("[data-slot=dialog-overlay]"),
     "background-color",
-    "rgb(0 0 0 / 10%)",
+    "rgb(2 14 21 / 58%)",
   );
   for (const key of ["Tab", "Shift+Tab"]) {
     for (let i = 0; i < 12; i++) {

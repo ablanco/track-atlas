@@ -110,7 +110,7 @@ export function AdminSidebar() {
                             aria-current={
                               model === child.model ? "page" : undefined
                             }
-                            className="h-auto min-h-11 [&>span:last-child]:whitespace-normal"
+                            className="h-auto min-h-11 data-active:font-medium [&>span:last-child]:whitespace-normal"
                             render={
                               <Link
                                 href={"/admin/" + child.model}

@@ -16,8 +16,11 @@
   The proxy adds no-referrer, private/no-store, and noindex/nofollow headers.
 - `i18n/routing.ts` uses always-prefixed locales and English as the default.
   `proxy.ts` negotiates unprefixed routes such as `/signup`, excluding API,
-  framework, and file paths. Unsupported language prefixes are rejected by the
-  locale layout instead of becoming nested locale redirects.
+  framework, and file paths. Unsupported language prefixes rewrite internally to
+  `/_not-found` with `X-Robots-Tag: noindex, nofollow` so they return HTTP 404
+  with the standalone branded `app/global-not-found.tsx` document instead of
+  becoming nested locale redirects (`app/[locale]/layout.tsx` and
+  `i18n/request.ts` retain locale checks as defense in depth).
 - `i18n/navigation.ts` supplies locale-aware links/navigation. The language
   switcher uses the shared shadcn select with a decorative Phosphor flag and
   native language names. Options come from the supported locales in
@@ -223,8 +226,11 @@ headings use `tracking-tight` and `text-wrap: balance`, and long-form prose caps
 measure around `65ch` with `text-wrap: pretty`. Localized unknown paths under
 `/[locale]/[...rest]` render the branded `app/[locale]/not-found.tsx` view,
 matching the entity-level `not-found.tsx` pages for Tracks, Lists, and user
-collections while unsupported root locale prefixes still return HTTP 404 without
-redirect.
+collections. Unsupported root locale prefixes rewrite to `/_not-found` and
+render `app/global-not-found.tsx` (enabled via `experimental.globalNotFound`,
+preserving `app/[locale]/layout.tsx` as the root layout for `next/root-params`)
+with HTTP 404, no redirect, Track Atlas branding, theme support, a primary `/en`
+link, and links to all six supported languages.
 All password fields use `components/password-input.tsx`: initially masked inputs
 using shadcn `InputGroupInput` with a localized `InputGroupButton` inside an
 inline-end `InputGroupAddon`, using Phosphor Eye/EyeClosed icons. The input group

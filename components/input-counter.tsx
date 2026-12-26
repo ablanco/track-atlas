@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import {
   getCounterAnnouncement,
   getCounterState,
+  type CounterAnnouncement,
   type CounterStatus,
   type CounterUnit,
 } from "@/lib/input-counter";
@@ -36,29 +37,32 @@ export function InputCounter({
   const state = getCounterState(safeCount, safeMax);
   const [tracked, setTracked] = useState<{
     status: CounterStatus;
-    announcement: string;
+    announcement: CounterAnnouncement | null;
   }>(() => ({
     status: state.status,
-    announcement: "",
+    announcement: null,
   }));
 
   if (tracked.status !== state.status) {
     const transition = getCounterAnnouncement(tracked.status, state);
-    let announcement = tracked.announcement;
-    if (transition?.kind === "clear") {
-      announcement = "";
-    } else if (transition?.kind === "approaching") {
-      announcement = t(`${unit}.approaching`, {
-        remaining: transition.remaining,
-      });
-    } else if (transition?.kind === "limit") {
-      announcement = t(`${unit}.limit`, { max: safeMax });
-    } else if (transition?.kind === "exceeded") {
-      announcement = t(`${unit}.exceeded`, {
-        excess: transition.excess,
-      });
-    }
+    const announcement =
+      transition?.kind === "clear"
+        ? null
+        : (transition ?? tracked.announcement);
     setTracked({ status: state.status, announcement });
+  }
+
+  let announcementText = "";
+  if (tracked.announcement?.kind === "approaching") {
+    announcementText = t(`${unit}.approaching`, {
+      remaining: tracked.announcement.remaining,
+    });
+  } else if (tracked.announcement?.kind === "limit") {
+    announcementText = t(`${unit}.limit`, { max: safeMax });
+  } else if (tracked.announcement?.kind === "exceeded") {
+    announcementText = t(`${unit}.exceeded`, {
+      excess: tracked.announcement.excess,
+    });
   }
 
   return (
@@ -75,7 +79,7 @@ export function InputCounter({
         {t(`${unit}.count`, { count: safeCount, max: safeMax })}
       </span>
       <span aria-live="polite" aria-atomic="true" className="sr-only">
-        {tracked.announcement}
+        {announcementText}
       </span>
     </>
   );

@@ -74,11 +74,13 @@ in English/Spanish and light/dark themes, with shared hydration assertions.
 ## Track discussion backend
 
 `tracks/comments.ts` provides request-specific, server-only comment/reply services.
-`tracks/comment-types.ts` contains browser-safe result contracts; account IDs,
-email addresses, full surnames, stored-file identifiers and modification timestamps
-are excluded. Active authors use their current display name or first name and
-surname initial. Inactive authors retain text but expose a null name/avatar and a
-deactivated flag for localized presentation.
+`tracks/comment-types.ts` contains browser-safe result contracts and the frozen
+`DISCUSSION_LIMITS` constant (`text: 2000`) shared by server validation and live
+form counters; account IDs, email addresses, full surnames, stored-file
+identifiers and modification timestamps are excluded. Active authors use their
+current display name or first name and surname initial. Inactive authors retain
+text but expose a null name/avatar and a deactivated flag for localized
+presentation.
 
 `GET /api/tracks/:id/comments?page=N` reads ten top-level comments, oldest first,
 with UUID tie-breaking; each includes its one existing owner reply. The alternative
@@ -229,7 +231,9 @@ Leave comment follows the list, including an empty list and guest reads. Guests
 open the existing login/recovery dialog; unconfirmed accounts receive an account
 settings link. Eligible accounts get an inline textarea; only eligible owners
 see Reply on unanswered parents. Both entry controls use labeled ChatCircleText
-icons. Submit and Cancel disable during creation, validation counts trimmed
+icons, and both comment and owner-reply textareas display live `InputCounter`
+character counters bound to `DISCUSSION_LIMITS.text` via `aria-describedby`.
+Submit and Cancel disable during creation, validation counts trimmed
 Unicode code points, and server errors remain authoritative. Recoverable errors
 retain drafts; uncertain transport failures advise checking the discussion
 before resubmitting and never automatically retry creation.

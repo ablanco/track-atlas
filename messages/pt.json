@@ -455,7 +455,7 @@
     "difficulty": "Dificuldade",
     "difficultyHint": "1 é o menos difícil; 5 é o mais difícil para esta atividade. Esta é a sua avaliação, não uma classificação de segurança.",
     "tags": "Etiquetas",
-    "tagHint": "Opcional: adicione até 10 tags de até 30 caracteres cada. Tags multipalavras são bem-vindas. Enter adiciona uma tag.",
+    "tagHint": "Opcional: adicione até 10 etiquetas de até 30 caracteres cada. Etiquetas multipalavras são bem-vindas. Enter adiciona uma etiqueta.",
     "add": "Adicionar etiqueta",
     "remove": "Remover {tag}",
     "tagAdded": "Adicionado {tag}.",
@@ -1544,9 +1544,9 @@
   "InputCounter": {
     "characters": {
       "count": "{count, number} / {max, number} caracteres",
-      "approaching": "{remaining, plural, one {# caráter restante.} other {# caracteres restantes.}}",
+      "approaching": "{remaining, plural, one {# carácter restante.} other {# caracteres restantes.}}",
       "limit": "Limite de caracteres atingido ({max, number}).",
-      "exceeded": "{excess, plural, one {# caráter acima do limite.} other {# caracteres acima do limite.}}"
+      "exceeded": "{excess, plural, one {# carácter acima do limite.} other {# caracteres acima do limite.}}"
     },
     "tags": {
       "count": "{count, number} / {max, number} etiquetas",

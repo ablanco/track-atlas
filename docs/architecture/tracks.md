@@ -109,7 +109,9 @@ Preview count/titles are
 advisory: server results remain authoritative. No client cleanup removes outputs
 after a missing response.
 
-`tracks/validation.ts` owns allowlisted metadata and the shared activity catalog.
+`tracks/validation.ts` owns allowlisted metadata, the shared activity catalog,
+and the browser-safe `TRACK_LIMITS` bounds and `trimmedCodePointLength` helper
+shared between server validation and live form counters.
 Names/descriptions are trimmed plain text (200/5,000 Unicode code points); tags
 are optional (0–10, up to 30 Unicode code points each) and
 retain trimmed display spelling/order and deduplicate with NFKC plus
@@ -120,7 +122,8 @@ uploader identity/avatar and downloadable GPX contents: singleton files remain
 unchanged and can expose metadata, waypoints and locations beyond the map;
 multi-track outputs isolate each Track but retain names, timestamps and track-local
 extensions. The UI never promises complete metadata removal. Both languages use
-shared fields and radio groups. `activity-grid.tsx` presents the 16 activities as
+shared fields and radio groups, with live `InputCounter` character and tag
+counters on the name, description, tag-count, and tag-draft fields. `activity-grid.tsx` presents the 16 activities as
 single-select tiles in two columns on small screens and four from the `sm`
 breakpoint. Each tile places a regular-weight Phosphor icon above its localized
 name; terrain/snow badges distinguish related activities. Icons are decorative,
@@ -141,7 +144,9 @@ metadata and full-data metric summaries, with lazy map/chart visualizations.
 The description stays within a readable `max-w-[65ch]` prose measure.
 Collection navigation is provided by the explorer. Owners can enter inline edit
 mode on the details page to replace title, description, activity, difficulty,
-tags and visibility. Track GPX files, geometry and calculated measurements are not
+tags and visibility, with the same live `InputCounter` character and tag
+counters for title, description, tags, and tag drafts (using phrasing-only
+markup inside the `<h1>` title field). Track GPX files, geometry and calculated measurements are not
 editable. A single Save commits all metadata and tags atomically; Cancel discards
 the draft. Later saves overwrite earlier metadata without conflict detection.
 Recoverable errors retain inputs and focus an error summary. Successful saves

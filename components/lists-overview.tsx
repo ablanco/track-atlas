@@ -20,7 +20,7 @@ import {
   PaginationEllipsis,
   PaginationItem,
 } from "./ui/pagination";
-import { Skeleton } from "./ui/skeleton";
+import { ListsOverviewSkeleton } from "./lists-overview-skeleton";
 
 export function ListsOverview({ labels }: { labels: AuthLabels }) {
   const t = useTranslations("Lists");
@@ -129,27 +129,7 @@ export function ListsOverview({ labels }: { labels: AuthLabels }) {
           </AlertDescription>
         </Alert>
       ) : !result ? (
-        <div
-          role="status"
-          className="divide-y divide-border rounded-xl border border-border/60 bg-card shadow-xs"
-        >
-          <span className="sr-only">{t("loading")}</span>
-          {Array.from({ length: 3 }, (_, index) => (
-            <div
-              key={index}
-              className="flex flex-wrap items-center justify-between gap-3 p-4"
-            >
-              <div className="min-w-0 flex-1 space-y-2">
-                <Skeleton className="h-5 w-44" />
-                <Skeleton className="h-4 w-24" />
-              </div>
-              <div className="flex gap-2">
-                <Skeleton className="h-8 w-16" />
-                <Skeleton className="h-8 w-16" />
-              </div>
-            </div>
-          ))}
-        </div>
+        <ListsOverviewSkeleton label={t("loading")} />
       ) : (
         <>
           {result.lists.length === 0 ? (

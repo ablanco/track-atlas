@@ -332,7 +332,7 @@ function AdminPanelState() {
         </Alert>
       )}
       {!snapshot && !error && (
-        <div role="status" aria-live="polite" className="space-y-6">
+        <div role="status" className="space-y-6">
           <span className="sr-only">{t("loading")}</span>
           {!model ? (
             <>

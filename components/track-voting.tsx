@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
 import { ThumbsDownIcon } from "@phosphor-icons/react/dist/csr/ThumbsDown";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import type { TrackVote, TrackVotes } from "@/tracks/votes";
@@ -141,9 +142,9 @@ export function TrackVoting() {
         </p>
       )}
       {failed && (
-        <p role="alert" className="text-sm text-destructive">
-          {t("failed")}
-        </p>
+        <Alert variant="destructive" className="px-3 py-2">
+          <AlertDescription className="text-xs">{t("failed")}</AlertDescription>
+        </Alert>
       )}
     </section>
   );

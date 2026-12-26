@@ -8,7 +8,7 @@ import { getDb } from "@/db";
 import { getSettingsProfile } from "@/auth/settings";
 import { getCurrentUser, SESSION_COOKIE_NAME } from "@/auth/session";
 import { Link } from "@/i18n/navigation";
-import { Alert } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UploadLogin } from "@/components/upload-login";
 import { getAuthLabels } from "@/components/auth-labels";
@@ -37,11 +37,8 @@ async function EligibleUpload() {
     );
   } catch {
     return (
-      <Alert
-        variant="destructive"
-        className="mt-7 border-destructive/40 bg-destructive/5"
-      >
-        {t("errors.unavailable")}
+      <Alert variant="destructive" className="mt-7">
+        <AlertDescription>{t("errors.unavailable")}</AlertDescription>
       </Alert>
     );
   }

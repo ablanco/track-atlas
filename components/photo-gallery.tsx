@@ -51,38 +51,42 @@ export function PhotoGallery({
         {t("title")}
       </h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {photos.slice(0, 5).map((photo, i) => {
-          const featured = i === 0 && photos.length >= 3;
-          return (
-            <button
-              key={photo.id}
-              type="button"
-              className={cn(
-                "group relative min-h-32 overflow-hidden rounded-lg transition-transform duration-200 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                featured && "col-span-2 min-h-44 sm:col-span-1 sm:min-h-32",
-              )}
-              onClick={() => {
-                setCurrent(i);
-                setSelected(i);
-              }}
-              aria-label={`${t("title")} ${i + 1} / ${photos.length}`}
-            >
-              <img
+        {(() => {
+          const visible = photos.slice(0, 5);
+          return visible.map((photo, i) => {
+            const featured =
+              i === 0 && visible.length >= 3 && visible.length % 2 === 1;
+            return (
+              <button
+                key={photo.id}
+                type="button"
                 className={cn(
-                  "w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105",
-                  featured ? "h-44 sm:h-32" : "h-32",
+                  "group relative min-h-32 overflow-hidden rounded-lg transition-transform duration-200 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  featured && "col-span-2 min-h-44 sm:col-span-1 sm:min-h-32",
                 )}
-                src={src(photo.id, "thumbnail", "webp")}
-                alt={photo.caption}
-              />
-              {i === 4 && photos.length > 5 && (
-                <span className="absolute inset-0 grid place-items-center bg-[#071f2b]/75 text-2xl font-semibold text-white tabular-nums backdrop-blur-[2px] transition-colors duration-200 ease-out group-hover:bg-[#071f2b]/65">
-                  +{photos.length - 5}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                onClick={() => {
+                  setCurrent(i);
+                  setSelected(i);
+                }}
+                aria-label={`${t("title")} ${i + 1} / ${photos.length}`}
+              >
+                <img
+                  className={cn(
+                    "w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105",
+                    featured ? "h-44 sm:h-32" : "h-32",
+                  )}
+                  src={src(photo.id, "thumbnail", "webp")}
+                  alt={photo.caption}
+                />
+                {i === 4 && photos.length > 5 && (
+                  <span className="absolute inset-0 grid place-items-center bg-[rgb(var(--shadow-color)/0.78)] text-2xl font-semibold text-(--brand-white) tabular-nums backdrop-blur-[2px] transition-colors duration-200 ease-out group-hover:bg-[rgb(var(--shadow-color)/0.68)]">
+                    +{photos.length - 5}
+                  </span>
+                )}
+              </button>
+            );
+          });
+        })()}
       </div>
       <Dialog
         open={selected !== null}

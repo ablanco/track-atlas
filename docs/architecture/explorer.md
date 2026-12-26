@@ -172,7 +172,7 @@ the persisted full paths or their samples.
 ### Spatial controls and map lifecycle
 
 Spatial controls share the floating basemap panel inside the map, including in
-mobile Map view. Arrow and Line use labeled icon buttons, with a question-icon search tooltip
+mobile Map view. Arrow and Line use labeled icon buttons, with a question-icon search help Popover disclosure
 on the right of the same row. On mobile, map help uses a compact Help disclosure
 in the bottom-right corner above attribution, beside the floating view switch. A map failure keeps the controls available in its fallback panel.
 The Map search checkbox commits current geographic

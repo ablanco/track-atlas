@@ -1,6 +1,8 @@
 "use client";
 
 import { Component, Suspense, lazy, type ReactNode } from "react";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
 import type { TrackChart } from "./track-charts-renderer";
@@ -41,20 +43,20 @@ class ChartErrorBoundary extends Component<
   render() {
     if (this.state.failed)
       return (
-        <div
-          role="alert"
-          className="space-y-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
-        >
-          <p className="max-w-prose text-pretty">{this.props.failure}</p>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => window.location.reload()}
-          >
-            {this.props.retry}
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <WarningCircleIcon aria-hidden="true" />
+          <AlertDescription className="space-y-3 [&_p:not(:last-child)]:mb-0">
+            <p className="max-w-prose text-pretty">{this.props.failure}</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => window.location.reload()}
+            >
+              {this.props.retry}
+            </Button>
+          </AlertDescription>
+        </Alert>
       );
     return this.props.children;
   }

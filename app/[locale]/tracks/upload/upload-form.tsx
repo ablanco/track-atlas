@@ -14,6 +14,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useRouter, Link } from "@/i18n/navigation";
 import { type ActivityType, tagKey, TrackError } from "@/tracks/validation";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -86,7 +87,7 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
   const uncertain = attemptState === "uncertain";
   const file = useRef<HTMLInputElement>(null);
   const tagInput = useRef<HTMLInputElement>(null);
-  const summary = useRef<HTMLParagraphElement>(null);
+  const summary = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (error && !pending) summary.current?.focus();
   }, [error, pending]);
@@ -272,24 +273,26 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
   return (
     <form aria-label={t("title")} noValidate onSubmit={submit} className="mt-8">
       {error && (
-        <p
+        <Alert
           ref={summary}
-          role="alert"
+          variant="destructive"
           tabIndex={-1}
-          className="mb-6 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="mb-6 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          {error === "check"
-            ? t("check")
-            : errorMessage(error, invalidTrack, invalidSegment)}
-          {(error === "unauthorized" || error === "emailUnconfirmed") && (
-            <Link
-              href="/settings"
-              className="ml-2 inline-flex min-h-11 items-center underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
-            >
-              {t("settings")}
-            </Link>
-          )}
-        </p>
+          <AlertDescription>
+            {error === "check"
+              ? t("check")
+              : errorMessage(error, invalidTrack, invalidSegment)}
+            {(error === "unauthorized" || error === "emailUnconfirmed") && (
+              <Link
+                href="/settings"
+                className="ml-2 inline-flex min-h-11 items-center underline underline-offset-4 transition-colors duration-200 ease-out hover:text-foreground"
+              >
+                {t("settings")}
+              </Link>
+            )}
+          </AlertDescription>
+        </Alert>
       )}
       <fieldset disabled={!ready || !attempt.canEdit} className="min-w-0">
         <FieldGroup>
@@ -382,16 +385,15 @@ export function UploadForm({ ownerId }: { ownerId: string }) {
                 </>
               ) : currentPreview?.error ? (
                 <>
-                  <p
-                    role="alert"
-                    className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-                  >
-                    {errorMessage(
-                      currentPreview.error.code,
-                      currentPreview.error.track ?? null,
-                      currentPreview.error.segment ?? null,
-                    )}
-                  </p>
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      {errorMessage(
+                        currentPreview.error.code,
+                        currentPreview.error.track ?? null,
+                        currentPreview.error.segment ?? null,
+                      )}
+                    </AlertDescription>
+                  </Alert>
                   {["processingTimeout", "unavailable"].includes(
                     currentPreview.error.code,
                   ) && (

@@ -170,6 +170,11 @@ export default function TrackMapRenderer({ id }: { id: string }) {
             {t("loading")}
           </p>
         )}
+        {path.polar && (
+          <p className="pointer-events-auto rounded-lg border border-border/80 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-sm backdrop-blur-xs">
+            {t("polar")}
+          </p>
+        )}
       </div>
       <Map
         ref={map}
@@ -378,11 +383,6 @@ export default function TrackMapRenderer({ id }: { id: string }) {
                   : "outdoorFailure",
           )}
         />
-      )}
-      {path.polar && (
-        <p className="absolute right-2 bottom-10 z-(--z-sticky) max-w-[70%] rounded-lg border border-border/80 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-sm backdrop-blur-xs">
-          {t("polar")}
-        </p>
       )}
     </div>
   );

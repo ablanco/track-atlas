@@ -7,7 +7,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FollowingOverviewSkeleton } from "@/components/following-overview-skeleton";
 import { UserMinusIcon } from "@phosphor-icons/react/dist/csr/UserMinus";
 import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
@@ -100,26 +100,7 @@ function FollowingList({ current }: { current: number }) {
           </AlertDescription>
         </Alert>
       )}
-      {loading && (
-        <div
-          role="status"
-          className="divide-y divide-border rounded-xl border border-border/60 bg-card shadow-xs"
-        >
-          <span className="sr-only">{t("loading")}</span>
-          {Array.from({ length: 3 }, (_, index) => (
-            <div
-              key={index}
-              className="flex flex-wrap items-center justify-between gap-3 p-4"
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <Skeleton className="size-8 shrink-0 rounded-full" />
-                <Skeleton className="h-5 w-40" />
-              </div>
-              <Skeleton className="h-9 w-24" />
-            </div>
-          ))}
-        </div>
-      )}
+      {loading && <FollowingOverviewSkeleton label={t("loading")} />}
       {data && (
         <>
           {data.items.length ? (

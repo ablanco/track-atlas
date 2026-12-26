@@ -250,7 +250,7 @@ export function DigestPreferences() {
             </Button>
           )
         ) : (
-          <div role="status" aria-live="polite" className="space-y-5">
+          <div role="status" className="space-y-5">
             <span className="sr-only">{t("loading")}</span>
             <div className="flex items-center gap-3">
               <Skeleton className="h-6 w-11 rounded-full" />

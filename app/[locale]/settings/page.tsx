@@ -186,11 +186,7 @@ export default async function SettingsPage() {
       </p>
       <Suspense
         fallback={
-          <div
-            role="status"
-            aria-live="polite"
-            className="mt-7 divide-y divide-border"
-          >
+          <div role="status" className="mt-7 divide-y divide-border">
             <span className="sr-only">{t("loading")}</span>
             <div className="space-y-5 py-7">
               <Skeleton className="h-7 w-40" />

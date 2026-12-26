@@ -62,9 +62,9 @@ export default async function Page() {
           <main
             id="main-content"
             tabIndex={-1}
-            className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8"
+            className="w-full flex-1 px-4 py-6 md:px-8"
           >
-            <div role="status" aria-live="polite" className="space-y-6">
+            <div role="status" className="space-y-6">
               <span className="sr-only">{t("loading")}</span>
               <div className="space-y-2">
                 <Skeleton className="h-4 w-24" />

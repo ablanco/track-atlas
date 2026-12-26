@@ -30,6 +30,7 @@ import {
   type TrackInput,
   type TrackFieldErrors,
 } from "@/tracks/validation";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -111,7 +112,7 @@ export function TrackEditor({
   const [tagDraft, setTagDraft] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const busy = useRef(false);
-  const alert = useRef<HTMLParagraphElement>(null);
+  const alert = useRef<HTMLDivElement>(null);
   const focusEdit = useRef(false);
   const dirty =
     editing &&
@@ -260,18 +261,16 @@ export function TrackEditor({
         noValidate
       />
       <div className="space-y-3">
-        <p
-          ref={alert}
-          tabIndex={-1}
-          role="alert"
-          className={
-            message
-              ? "rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              : "sr-only"
-          }
-        >
-          {message}
-        </p>
+        {message && (
+          <Alert
+            ref={alert}
+            tabIndex={-1}
+            variant="destructive"
+            className="outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <AlertDescription>{message}</AlertDescription>
+          </Alert>
+        )}
         {success && (
           <p role="status" className="text-sm text-muted-foreground">
             {t("edit.saved")}
@@ -298,12 +297,9 @@ export function TrackEditor({
           </DialogTitle>
           <DialogDescription>{t("edit.deleteDescription")}</DialogDescription>
           {deleteOpen && message && (
-            <p
-              role="alert"
-              className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-            >
-              {message}
-            </p>
+            <Alert variant="destructive">
+              <AlertDescription>{message}</AlertDescription>
+            </Alert>
           )}
           <DialogFooter>
             <Button

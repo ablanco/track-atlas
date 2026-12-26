@@ -178,7 +178,7 @@ export function LoginForm({
         <Button type="submit" disabled={pending} className="min-h-11 w-full">
           {pending ? labels.pending : labels.submit}
         </Button>
-        <Alert role="status" aria-live="polite" className="empty:hidden">
+        <Alert role="status" className="empty:hidden">
           {pending ? labels.pending : ""}
         </Alert>
       </form>

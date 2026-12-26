@@ -1,10 +1,12 @@
 import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { getDb } from "@/db";
 import { SESSION_COOKIE_NAME } from "@/auth/session";
 import { getTrackSamples } from "@/tracks/service";
 import { prepareTrackCharts } from "@/tracks/chart-data";
 import { TrackCharts } from "@/components/track-charts";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 /** Independent streamed visualization: never blocks details or the download. */
@@ -32,21 +34,21 @@ export async function AnalyticsCharts({
   }
   if (!series)
     return (
-      <div
-        role="status"
-        className="space-y-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
-      >
-        <p className="max-w-prose text-pretty">{t("chartFailure")}</p>
-        <Button
-          render={<a href="" />}
-          nativeButton={false}
-          role="link"
-          variant="outline"
-          className="min-h-11"
-        >
-          {t("chartRetry")}
-        </Button>
-      </div>
+      <Alert variant="destructive">
+        <WarningCircleIcon aria-hidden="true" />
+        <AlertDescription className="space-y-3 [&_p:not(:last-child)]:mb-0">
+          <p className="max-w-prose text-pretty">{t("chartFailure")}</p>
+          <Button
+            render={<a href="" />}
+            nativeButton={false}
+            role="link"
+            variant="outline"
+            className="min-h-11 no-underline!"
+          >
+            {t("chartRetry")}
+          </Button>
+        </AlertDescription>
+      </Alert>
     );
 
   const common = {

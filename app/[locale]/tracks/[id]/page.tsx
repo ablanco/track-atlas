@@ -35,7 +35,7 @@ import {
   formatRecordedDuration,
 } from "@/tracks/format";
 import { Link } from "@/i18n/navigation";
-import { Alert } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -152,11 +152,8 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
   } catch (error) {
     unstable_rethrow(error);
     return (
-      <Alert
-        variant="destructive"
-        className="border-destructive/40 bg-destructive/5"
-      >
-        {t("detailsUnavailable")}
+      <Alert variant="destructive">
+        <AlertDescription>{t("detailsUnavailable")}</AlertDescription>
       </Alert>
     );
   }

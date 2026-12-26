@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ChatCircleTextIcon } from "@phosphor-icons/react/dist/csr/ChatCircleText";
 import { UserIcon } from "@phosphor-icons/react/dist/csr/User";
 import { LinkIcon } from "@phosphor-icons/react/dist/csr/Link";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -295,20 +296,19 @@ export function TrackComments({
         {t("title")}
       </h2>
       {notice && !failed && (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
-        >
-          {t(`errors.${notice}`)}
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>{t(`errors.${notice}`)}</AlertDescription>
+        </Alert>
       )}
       {failed ? (
-        <div className="space-y-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-          <p role="alert">{t(`errors.${failed}`)}</p>
-          <Button variant="outline" className="min-h-11" onClick={reload}>
-            {t("retry")}
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription className="space-y-3 [&_p:not(:last-child)]:mb-0">
+            <p>{t(`errors.${failed}`)}</p>
+            <Button variant="outline" className="min-h-11" onClick={reload}>
+              {t("retry")}
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : !data ? (
         <div role="status" className="space-y-4">
           <span className="sr-only">{t("loading")}</span>
@@ -452,7 +452,7 @@ function PostForm({
   const id = useId();
   const [text, setText] = useState("");
   const [error, setError] = useState<UiError | null>(null);
-  const alert = useRef<HTMLParagraphElement>(null);
+  const alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (error) alert.current?.focus({ preventScroll: true });
   }, [error]);
@@ -493,15 +493,15 @@ function PostForm({
         {t("hint")}
       </p>
       {error && (
-        <p
+        <Alert
           ref={alert}
           id={`${id}-error`}
           tabIndex={-1}
-          role="alert"
-          className="text-sm text-destructive"
+          variant="destructive"
+          className="outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          {t(`errors.${error}`)}
-        </p>
+          <AlertDescription>{t(`errors.${error}`)}</AlertDescription>
+        </Alert>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy} className="min-h-11">

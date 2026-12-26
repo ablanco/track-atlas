@@ -677,7 +677,10 @@
     "showOnMap": "Mostrar no mapa: {name}",
     "hideOnMap": "Ocultar no mapa: {name}",
     "showMap": "Mostrar no mapa",
-    "hideMap": "Ocultar no mapa"
+    "hideMap": "Ocultar no mapa",
+    "invalidNumber": "Introduza um número igual ou superior a 0.",
+    "numberTooLarge": "Introduza um número até 1.000.000.000.",
+    "invalidDistanceRange": "A distância mínima não pode exceder a distância máxima."
   },
   "ExploreMap": {
     "title": "Mapa de percursos de resultados",

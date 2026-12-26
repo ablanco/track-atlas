@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
 import {
   Popover,
@@ -31,17 +31,37 @@ type Props = {
   onChange(change: (params: URLSearchParams) => void): void;
 };
 
+type NumericFieldError = "invalidNumber" | "numberTooLarge";
+
+type ParsedNumericDraft =
+  | { ok: true; value: string | null; number: number | null }
+  | { ok: false; error: NumericFieldError };
+
+function parseNumericDraft(raw: string, badInput: boolean): ParsedNumericDraft {
+  if (badInput) return { ok: false, error: "invalidNumber" };
+  const trimmed = raw.trim();
+  if (trimmed === "") return { ok: true, value: null, number: null };
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed))
+    return { ok: false, error: "invalidNumber" };
+  const number = Number(trimmed);
+  if (!Number.isFinite(number) || number > 1e9)
+    return { ok: false, error: "numberTooLarge" };
+  return { ok: true, value: trimmed, number };
+}
+
 function RangeFilter({
   label,
   inline,
   active,
   disabled,
+  onOpenChange,
   children,
 }: {
   label: string;
   inline?: boolean;
   active: boolean;
   disabled?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
   if (inline)
@@ -52,7 +72,7 @@ function RangeFilter({
       </fieldset>
     );
   return (
-    <Popover>
+    <Popover onOpenChange={onOpenChange}>
       <PopoverTrigger
         render={
           <Button
@@ -93,6 +113,9 @@ export function ExploreFilters({
   const tracks = useTranslations("Tracks");
   const isDrawer = layout === "drawer";
   const params = new URLSearchParams(query);
+  const committedMinDistance = params.get("minDistance") ?? "";
+  const committedMaxDistance = params.get("maxDistance") ?? "";
+  const committedMaxElevation = params.get("maxElevationRange") ?? "";
   const maxDistance = Math.max(0.1, Math.ceil(bounds.maxDistanceKm * 10) / 10);
   const maxElevation = Math.max(1, Math.ceil(bounds.maxElevationRangeMeters));
   const distance = [
@@ -100,6 +123,80 @@ export function ExploreFilters({
     Number(params.get("maxDistance") ?? maxDistance),
   ];
   const elevation = [Number(params.get("maxElevationRange") ?? maxElevation)];
+
+  const minDistanceRef = useRef<HTMLInputElement>(null);
+  const maxDistanceRef = useRef<HTMLInputElement>(null);
+  const maxElevationRef = useRef<HTMLInputElement>(null);
+  const pushedMinRef = useRef(new Set<string>());
+  const pushedMaxRef = useRef(new Set<string>());
+  const pushedElevationRef = useRef(new Set<string>());
+
+  const minDistanceErrorId = useId();
+  const maxDistanceErrorId = useId();
+  const distanceRangeErrorId = useId();
+  const elevationErrorId = useId();
+
+  const [minError, setMinError] = useState<{
+    allowed: readonly string[];
+    error: NumericFieldError;
+  } | null>(null);
+  const [maxError, setMaxError] = useState<{
+    allowed: readonly string[];
+    error: NumericFieldError;
+  } | null>(null);
+  const [rangeError, setRangeError] = useState<{
+    allowedMin: readonly string[];
+    allowedMax: readonly string[];
+  } | null>(null);
+  const [elevationError, setElevationError] = useState<{
+    allowed: readonly string[];
+    error: NumericFieldError;
+  } | null>(null);
+  const [distanceResetCount, setDistanceResetCount] = useState(0);
+  const [elevationResetCount, setElevationResetCount] = useState(0);
+
+  // Sync only when a field's committed URL value changes externally (slider,
+  // Clear filters, history navigation). Unrelated URL updates, scope bounds,
+  // and this component's own in-flight pushState commits leave drafts intact.
+  useEffect(() => {
+    if (pushedMinRef.current.delete(committedMinDistance)) return;
+    if (minDistanceRef.current) {
+      minDistanceRef.current.value = committedMinDistance;
+    }
+  }, [committedMinDistance]);
+
+  useEffect(() => {
+    if (pushedMaxRef.current.delete(committedMaxDistance)) return;
+    if (maxDistanceRef.current) {
+      maxDistanceRef.current.value = committedMaxDistance;
+    }
+  }, [committedMaxDistance]);
+
+  useEffect(() => {
+    if (pushedElevationRef.current.delete(committedMaxElevation)) return;
+    if (maxElevationRef.current) {
+      maxElevationRef.current.value = committedMaxElevation;
+    }
+  }, [committedMaxElevation]);
+
+  const activeMinError =
+    minError && minError.allowed.includes(committedMinDistance)
+      ? minError.error
+      : null;
+  const activeMaxError =
+    maxError && maxError.allowed.includes(committedMaxDistance)
+      ? maxError.error
+      : null;
+  const activeRangeError = Boolean(
+    rangeError &&
+    rangeError.allowedMin.includes(committedMinDistance) &&
+    rangeError.allowedMax.includes(committedMaxDistance),
+  );
+  const activeElevationError =
+    elevationError && elevationError.allowed.includes(committedMaxElevation)
+      ? elevationError.error
+      : null;
+
   function change(key: string, value: string | null) {
     onChange((next) => {
       if (value === null) next.delete(key);
@@ -118,7 +215,16 @@ export function ExploreFilters({
       next.delete("page");
     });
   }
+  function clearDistanceErrors() {
+    setMinError(null);
+    setMaxError(null);
+    setRangeError(null);
+  }
   function commitDistance(values: number[]) {
+    pushedMinRef.current.clear();
+    pushedMaxRef.current.clear();
+    clearDistanceErrors();
+    setDistanceResetCount((count) => count + 1);
     onChange((next) => {
       const [min, max] = values;
       if (min > 0) next.set("minDistance", String(min));
@@ -128,31 +234,128 @@ export function ExploreFilters({
       next.delete("page");
     });
   }
-  // Reset only this field when its committed URL value changes. Other controls
-  // and newly authorized bounds must leave a focused, uncommitted draft alone.
-  const numeric = (key: string, label: string, step: number) => (
-    <label className="grid gap-1 text-sm">
-      {label}
-      <Input
-        key={params.get(key) ?? ""}
-        type="number"
-        min={0}
-        step={step}
-        className={isDrawer ? "min-h-11 tabular-nums" : "tabular-nums"}
-        aria-label={label}
-        defaultValue={params.get(key) ?? ""}
-        placeholder={t("unlimited")}
-        onBlur={(event) => {
-          const input = event.currentTarget;
-          if (input.validity.valid)
-            change(key, input.value === "" ? null : input.value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
-        }}
-      />
-    </label>
-  );
+  function commitDistanceInputs(source: "min" | "max") {
+    const minInput = minDistanceRef.current;
+    const maxInput = maxDistanceRef.current;
+    if (!minInput || !maxInput) return;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlMin = urlParams.get("minDistance") ?? "";
+    const urlMax = urlParams.get("maxDistance") ?? "";
+    const allowedMin = [committedMinDistance, urlMin];
+    const allowedMax = [committedMaxDistance, urlMax];
+
+    const minParsed = parseNumericDraft(
+      minInput.value,
+      minInput.validity.badInput,
+    );
+    const maxParsed = parseNumericDraft(
+      maxInput.value,
+      maxInput.validity.badInput,
+    );
+
+    if (source === "min" && !minParsed.ok) {
+      setMinError({ allowed: allowedMin, error: minParsed.error });
+      setRangeError(null);
+      return;
+    }
+    if (source === "max" && !maxParsed.ok) {
+      setMaxError({ allowed: allowedMax, error: maxParsed.error });
+      setRangeError(null);
+      return;
+    }
+
+    const committedMinNumber = urlMin === "" ? null : Number(urlMin);
+    const committedMaxNumber = urlMax === "" ? null : Number(urlMax);
+    const effectiveMin = minParsed.ok ? minParsed.number : committedMinNumber;
+    const effectiveMax = maxParsed.ok ? maxParsed.number : committedMaxNumber;
+
+    setMinError(
+      minParsed.ok ? null : { allowed: allowedMin, error: minParsed.error },
+    );
+    setMaxError(
+      maxParsed.ok ? null : { allowed: allowedMax, error: maxParsed.error },
+    );
+
+    if (
+      effectiveMin !== null &&
+      effectiveMax !== null &&
+      effectiveMin > effectiveMax
+    ) {
+      setRangeError({ allowedMin, allowedMax });
+      return;
+    }
+
+    setRangeError(null);
+
+    const normalizedMin =
+      minParsed.ok && minParsed.number !== null ? String(minParsed.number) : "";
+    const normalizedMax =
+      maxParsed.ok && maxParsed.number !== null ? String(maxParsed.number) : "";
+    const minChanged = minParsed.ok && normalizedMin !== urlMin;
+    const maxChanged = maxParsed.ok && normalizedMax !== urlMax;
+
+    if (!minChanged && !maxChanged) return;
+
+    if (minChanged && normalizedMin !== committedMinDistance) {
+      pushedMinRef.current.add(normalizedMin);
+    }
+    if (maxChanged && normalizedMax !== committedMaxDistance) {
+      pushedMaxRef.current.add(normalizedMax);
+    }
+
+    onChange((next) => {
+      if (minParsed.ok) {
+        if (minParsed.value === null) next.delete("minDistance");
+        else next.set("minDistance", minParsed.value);
+      }
+      if (maxParsed.ok) {
+        if (maxParsed.value === null) next.delete("maxDistance");
+        else next.set("maxDistance", maxParsed.value);
+      }
+      next.delete("page");
+    });
+  }
+  function commitElevationInput() {
+    const input = maxElevationRef.current;
+    if (!input) return;
+    const urlElevation =
+      new URLSearchParams(window.location.search).get("maxElevationRange") ??
+      "";
+    const parsed = parseNumericDraft(input.value, input.validity.badInput);
+    if (!parsed.ok) {
+      setElevationError({
+        allowed: [committedMaxElevation, urlElevation],
+        error: parsed.error,
+      });
+      return;
+    }
+    setElevationError(null);
+    const normalized = parsed.number === null ? "" : String(parsed.number);
+    if (normalized === urlElevation) return;
+    if (normalized !== committedMaxElevation) {
+      pushedElevationRef.current.add(normalized);
+    }
+    change("maxElevationRange", parsed.value);
+  }
+
+  const minDistanceInvalid = Boolean(activeMinError || activeRangeError);
+  const maxDistanceInvalid = Boolean(activeMaxError || activeRangeError);
+  const minDistanceDescribedBy =
+    [
+      activeMinError ? minDistanceErrorId : null,
+      activeRangeError ? distanceRangeErrorId : null,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const maxDistanceDescribedBy =
+    [
+      activeMaxError ? maxDistanceErrorId : null,
+      activeRangeError ? distanceRangeErrorId : null,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
   return (
     <>
       <Select
@@ -253,6 +456,7 @@ export function ExploreFilters({
         label={t("distance")}
         active={params.has("minDistance") || params.has("maxDistance")}
         disabled={disabled}
+        onOpenChange={clearDistanceErrors}
       >
         <Slider
           min={0}
@@ -264,15 +468,95 @@ export function ExploreFilters({
           onValueCommitted={commitDistance}
         />
         <div className="grid grid-cols-2 gap-3">
-          {numeric("minDistance", t("minDistance"), 0.1)}
-          {numeric("maxDistance", t("maxDistance"), 0.1)}
+          <div className="grid content-start gap-1">
+            <label className="grid gap-1 text-sm">
+              {t("minDistance")}
+              <Input
+                ref={minDistanceRef}
+                key={distanceResetCount}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step={0.1}
+                className={isDrawer ? "min-h-11 tabular-nums" : "tabular-nums"}
+                aria-label={t("minDistance")}
+                aria-invalid={minDistanceInvalid}
+                aria-describedby={minDistanceDescribedBy}
+                defaultValue={committedMinDistance}
+                placeholder={t("unlimited")}
+                onInput={() => {
+                  setMinError(null);
+                  setRangeError(null);
+                }}
+                onBlur={() => commitDistanceInputs("min")}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") commitDistanceInputs("min");
+                }}
+              />
+            </label>
+            {activeMinError && (
+              <p
+                id={minDistanceErrorId}
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {t(activeMinError)}
+              </p>
+            )}
+          </div>
+          <div className="grid content-start gap-1">
+            <label className="grid gap-1 text-sm">
+              {t("maxDistance")}
+              <Input
+                ref={maxDistanceRef}
+                key={distanceResetCount}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step={0.1}
+                className={isDrawer ? "min-h-11 tabular-nums" : "tabular-nums"}
+                aria-label={t("maxDistance")}
+                aria-invalid={maxDistanceInvalid}
+                aria-describedby={maxDistanceDescribedBy}
+                defaultValue={committedMaxDistance}
+                placeholder={t("unlimited")}
+                onInput={() => {
+                  setMaxError(null);
+                  setRangeError(null);
+                }}
+                onBlur={() => commitDistanceInputs("max")}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") commitDistanceInputs("max");
+                }}
+              />
+            </label>
+            {activeMaxError && (
+              <p
+                id={maxDistanceErrorId}
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {t(activeMaxError)}
+              </p>
+            )}
+          </div>
         </div>
+        {activeRangeError && (
+          <p
+            id={distanceRangeErrorId}
+            role="alert"
+            className="mt-1.5 text-xs text-destructive"
+          >
+            {t("invalidDistanceRange")}
+          </p>
+        )}
       </RangeFilter>
       <RangeFilter
         inline={isDrawer}
         label={t("elevation")}
         active={params.has("maxElevationRange")}
         disabled={disabled}
+        onOpenChange={() => setElevationError(null)}
       >
         <Slider
           min={0}
@@ -281,14 +565,49 @@ export function ExploreFilters({
           key={JSON.stringify([elevation, maxElevation])}
           defaultValue={elevation.map((v) => Math.min(maxElevation, v))}
           labels={[t("maxElevation")]}
-          onValueCommitted={(values) =>
+          onValueCommitted={(values) => {
+            pushedElevationRef.current.clear();
+            setElevationError(null);
+            setElevationResetCount((count) => count + 1);
             change(
               "maxElevationRange",
               values[0] >= maxElevation ? null : String(values[0]),
-            )
-          }
+            );
+          }}
         />
-        {numeric("maxElevationRange", t("maxElevation"), 1)}
+        <label className="grid gap-1 text-sm">
+          {t("maxElevation")}
+          <Input
+            ref={maxElevationRef}
+            key={elevationResetCount}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step={1}
+            className={isDrawer ? "min-h-11 tabular-nums" : "tabular-nums"}
+            aria-label={t("maxElevation")}
+            aria-invalid={Boolean(activeElevationError)}
+            aria-describedby={
+              activeElevationError ? elevationErrorId : undefined
+            }
+            defaultValue={committedMaxElevation}
+            placeholder={t("unlimited")}
+            onInput={() => setElevationError(null)}
+            onBlur={commitElevationInput}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") commitElevationInput();
+            }}
+          />
+        </label>
+        {activeElevationError && (
+          <p
+            id={elevationErrorId}
+            role="alert"
+            className="mt-1.5 text-xs text-destructive"
+          >
+            {t(activeElevationError)}
+          </p>
+        )}
         <p className="mt-1 text-xs text-pretty text-muted-foreground">
           {t("elevationHint")}
         </p>
@@ -298,11 +617,18 @@ export function ExploreFilters({
         variant="outline"
         className={isDrawer ? "min-h-11 shrink-0" : "shrink-0"}
         disabled={disabled}
-        onClick={() =>
+        onClick={() => {
+          pushedMinRef.current.clear();
+          pushedMaxRef.current.clear();
+          pushedElevationRef.current.clear();
+          clearDistanceErrors();
+          setElevationError(null);
+          setDistanceResetCount((count) => count + 1);
+          setElevationResetCount((count) => count + 1);
           onChange((next) => {
             for (const key of [...next.keys()]) next.delete(key);
-          })
-        }
+          });
+        }}
       >
         {t("clear")}
       </Button>

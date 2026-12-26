@@ -677,7 +677,10 @@
     "showOnMap": "Afficher sur la carte : {name}",
     "hideOnMap": "Masquer sur la carte : {name}",
     "showMap": "Afficher sur la carte",
-    "hideMap": "Masquer sur la carte"
+    "hideMap": "Masquer sur la carte",
+    "invalidNumber": "Saisissez un nombre supérieur ou égal à 0.",
+    "numberTooLarge": "Saisissez un nombre inférieur ou égal à 1 000 000 000.",
+    "invalidDistanceRange": "La distance minimale ne peut pas dépasser la distance maximale."
   },
   "ExploreMap": {
     "title": "Carte des traces de résultats",

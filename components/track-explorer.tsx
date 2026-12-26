@@ -446,6 +446,54 @@ export function TrackExplorer({
     disabled: !hydrated,
     onChange: update,
   };
+  const toolbarScrollRef = useRef<HTMLDivElement>(null);
+  const [toolbarOverflow, setToolbarOverflow] = useState({
+    left: false,
+    right: false,
+  });
+  const updateToolbarOverflow = useCallback(() => {
+    const element = toolbarScrollRef.current;
+    if (!element) return;
+    const left = element.scrollLeft > 1;
+    const right =
+      element.scrollLeft + element.clientWidth < element.scrollWidth - 1;
+    setToolbarOverflow((previous) =>
+      previous.left === left && previous.right === right
+        ? previous
+        : { left, right },
+    );
+  }, []);
+  useEffect(() => {
+    const element = toolbarScrollRef.current;
+    if (!element) return;
+    const frame = requestAnimationFrame(updateToolbarOverflow);
+    element.addEventListener("scroll", updateToolbarOverflow, {
+      passive: true,
+    });
+    const observer = new ResizeObserver(updateToolbarOverflow);
+    observer.observe(element);
+    let active = true;
+    document.fonts?.ready.then(() => {
+      if (active) updateToolbarOverflow();
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+      element.removeEventListener("scroll", updateToolbarOverflow);
+      observer.disconnect();
+    };
+  }, [listFailure, updateToolbarOverflow]);
+  useEffect(() => {
+    const frame = requestAnimationFrame(updateToolbarOverflow);
+    return () => cancelAnimationFrame(frame);
+  }, [
+    filterProps.isOwner,
+    validQuery,
+    uploadRequestId,
+    query,
+    hydrated,
+    updateToolbarOverflow,
+  ]);
   const hasFilters = [...searchParams.keys()].some(
     (key) => key !== "q" && key !== "page" && key !== "created",
   );
@@ -515,47 +563,68 @@ export function TrackExplorer({
           </Alert>
         )}
         <search aria-label={t("filters")}>
-          <div className="flex items-center gap-3 overflow-x-auto py-1">
-            <div className="relative min-w-0 flex-1 lg:w-56 lg:flex-none">
-              <MagnifyingGlassIcon
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                type="search"
-                className="pl-9 max-sm:h-11"
-                disabled={!hydrated}
-                aria-label={t("search")}
-                placeholder={t("search")}
-                value={text}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setDraft({ query, text: value });
-                  pendingSearch.current = value;
-                  if (timer.current) clearTimeout(timer.current);
-                  timer.current = setTimeout(() => {
-                    update((params) => params.delete("page"));
-                  }, 300);
-                }}
-              />
+          <div
+            className="relative"
+            data-overflow-left={toolbarOverflow.left ? "true" : "false"}
+            data-overflow-right={toolbarOverflow.right ? "true" : "false"}
+          >
+            <div
+              ref={toolbarScrollRef}
+              className="flex items-center gap-3 overflow-x-auto py-1"
+            >
+              <div className="relative min-w-0 flex-1 lg:w-56 lg:flex-none">
+                <MagnifyingGlassIcon
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  type="search"
+                  className="pl-9 max-sm:h-11"
+                  disabled={!hydrated}
+                  aria-label={t("search")}
+                  placeholder={t("search")}
+                  value={text}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDraft({ query, text: value });
+                    pendingSearch.current = value;
+                    if (timer.current) clearTimeout(timer.current);
+                    timer.current = setTimeout(() => {
+                      update((params) => params.delete("page"));
+                    }, 300);
+                  }}
+                />
+              </div>
+              {validQuery && (
+                <>
+                  <div className="hidden lg:contents">
+                    <ExploreFilters {...filterProps} />
+                  </div>
+                  <ExploreFilterDrawer disabled={!hydrated} active={hasFilters}>
+                    <ExploreFilters {...filterProps} layout="drawer" />
+                  </ExploreFilterDrawer>
+                </>
+              )}
+              {uploadRequestId && (
+                <Link
+                  href={`/users/${ownerId}/tracks`}
+                  className="inline-flex min-h-11 shrink-0 items-center text-sm underline underline-offset-4"
+                >
+                  {t("allTracks")}
+                </Link>
+              )}
             </div>
-            {validQuery && (
-              <>
-                <div className="hidden lg:contents">
-                  <ExploreFilters {...filterProps} />
-                </div>
-                <ExploreFilterDrawer disabled={!hydrated} active={hasFilters}>
-                  <ExploreFilters {...filterProps} layout="drawer" />
-                </ExploreFilterDrawer>
-              </>
+            {toolbarOverflow.left && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-linear-to-r from-background to-transparent"
+              />
             )}
-            {uploadRequestId && (
-              <Link
-                href={`/users/${ownerId}/tracks`}
-                className="inline-flex min-h-11 shrink-0 items-center text-sm underline underline-offset-4"
-              >
-                {t("allTracks")}
-              </Link>
+            {toolbarOverflow.right && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-background to-transparent"
+              />
             )}
           </div>
         </search>

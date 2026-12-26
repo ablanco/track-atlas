@@ -43,7 +43,14 @@ subtree across query and metadata updates: unrelated changes preserve focused
 numeric drafts. Each numeric field resets only when its own committed URL value
 changes; each slider resets for its own values or authorized scope bounds.
 Base UI/shadcn sliders commit on release and numeric inputs commit on blur or
-Enter. Distance controls use 0.1 km steps and elevation
+Enter. Numeric inputs validate inline against the shared URL query rules
+(non-negative decimals up to 1,000,000,000 and `minDistance <= maxDistance`),
+marking offending inputs with `aria-invalid` and linking localized `role="alert"`
+messages via `aria-describedby` inside the popover or mobile drawer without
+mutating the URL or triggering the page-level invalid-filters banner. Valid
+recovery (including adjusting either distance bound to resolve an inverted
+range), slider commits, clearing filters, or Back/forward URL changes clear
+inline errors cleanly. Distance controls use 0.1 km steps and elevation
 uses metres. Result lengths always use localized kilometres, retaining significant
 digits for short nonzero tracks; detail formatting is unchanged. Matching counts
 use localized plurals. Search, filter choices and page are canonical URL state
@@ -67,7 +74,9 @@ Filters button. It opens a modal Base UI bottom drawer with vertically arranged
 controls and inline range sliders/inputs. The drawer traps focus, supports swipe,
 Escape and close-button dismissal, returns focus to its trigger, and closes on
 resize to desktop. Filter changes continue to update URL state immediately.
-Desktop controls scroll horizontally when needed instead of wrapping. Page titles
+Desktop controls scroll horizontally when needed instead of wrapping, with
+pointer-transparent left and right edge fade overlays driven by live scroll
+position and resize observation to signal off-screen controls. Page titles
 remain available to assistive technology without a visible heading row. Collection identity appears in the sidebar. The desktop explorer
 fills the remaining viewport with a scrollable sidebar and map. Mobile starts
 with the list and offers a floating button centered near the bottom of the viewport

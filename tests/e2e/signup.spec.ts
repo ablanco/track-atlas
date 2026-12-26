@@ -247,7 +247,7 @@ for (const locale of ["en", "es"])
     await page.goto(`/${locale}/signup`);
     await expect(page).toHaveURL(new RegExp(`/${locale}/signup$`));
     await expect(page.getByRole("main").getByRole("status")).toContainText(
-      locale === "en" ? "already signed in" : "Ya has iniciado sesión",
+      locale === "en" ? "already logged in" : "Ya has iniciado sesión",
     );
     await page.goBack();
     await expect(page.getByRole("main").locator("form")).toHaveCount(0);

@@ -97,7 +97,7 @@ async function account(
 async function expectCreatedToast(page: Page, en: boolean, count: number) {
   const notification = page.locator('[data-slot="toast"]');
   await expect(notification).toContainText(
-    en ? `${count} Tracks created` : `${count} tracks creados`,
+    en ? `${count} tracks created` : `${count} tracks creados`,
   );
   await expect(notification.getByRole("link")).toHaveCount(0);
   await expect(
@@ -4190,12 +4190,12 @@ test("multi-track preview refreshes file and title before enabling submission", 
   );
   await fillTrack(page, true, multi);
   const preview = page.getByRole("region", { name: "Upload preview" });
-  await expect(preview).toContainText("2 Tracks will be created");
+  await expect(preview).toContainText("2 tracks will be created");
   await expect(preview.getByRole("listitem")).toHaveText([
     "Private ridge 1",
     "Private ridge 2",
   ]);
-  await expect(preview).toContainText("Photos attach only to the first Track");
+  await expect(preview).toContainText("Photos attach only to the first track");
   await page.getByLabel("Name", { exact: true }).fill("New title");
   await expect(preview.getByRole("listitem")).toHaveText([
     "New title 1",
@@ -4331,7 +4331,7 @@ for (const locale of ["en", "es"] as const) {
         const html = await response.text();
         expect(html).not.toContain("Private ridge");
         expect(html).not.toContain(
-          en ? "2 Tracks created" : "2 tracks creados",
+          en ? "2 tracks created" : "2 tracks creados",
         );
       } finally {
         await guest.close();
@@ -4987,7 +4987,7 @@ for (const locale of ["en", "es"] as const) {
         await share.focus();
         await share.press("Enter");
         const dialog = page.getByRole("dialog", {
-          name: en ? "Copy Track link" : "Copiar enlace del track",
+          name: en ? "Copy track link" : "Copiar enlace del track",
         });
         await expect(dialog).toBeVisible();
         const url = dialog.getByRole("textbox", {
@@ -5069,7 +5069,7 @@ for (const locale of ["en", "es"] as const) {
     await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
     await expect(
       page.getByRole("dialog", {
-        name: locale === "en" ? "Copy Track link" : "Copiar enlace del track",
+        name: locale === "en" ? "Copy track link" : "Copiar enlace del track",
       }),
     ).toHaveCount(0);
     for (const synchronous of [false, true]) {
@@ -5088,12 +5088,12 @@ for (const locale of ["en", "es"] as const) {
       const toast = page.locator('[data-slot="toast"]');
       await expect(toast).toContainText(
         locale === "en"
-          ? "Could not share this Track"
+          ? "Could not share this track"
           : "No se pudo compartir este track",
       );
       await expect(
         page.getByRole("dialog", {
-          name: locale === "en" ? "Copy Track link" : "Copiar enlace del track",
+          name: locale === "en" ? "Copy track link" : "Copiar enlace del track",
         }),
       ).toHaveCount(0);
       await toast.hover();

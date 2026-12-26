@@ -356,7 +356,7 @@ test("login/logout from signup keeps signup route and toggles authenticated noti
   ).toBeVisible();
   await expect(page.getByRole("main").locator("form")).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("status")).toContainText(
-    "already signed in",
+    "already logged in",
   );
   expect(new URL(page.url()).pathname).toBe("/en/signup");
   await page.getByRole("button", { name: "Ada L.", exact: true }).click();

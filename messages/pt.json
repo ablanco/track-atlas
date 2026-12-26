@@ -27,24 +27,24 @@
       "resend": "Reenviar e-mail de confirmação",
       "requested": "E-mail de confirmação solicitado. Verifique sua caixa de entrada e pasta de spam.",
       "cooldown": "Você pode solicitar outro e-mail em {seconds} segundos.",
-      "unauthorized": "Faça login novamente para continuar.",
+      "unauthorized": "Inicie sessão novamente para continuar.",
       "throttled": "Aguarde antes de solicitar outro e-mail.",
       "forgot": "Esqueceu sua palavra-passe?",
       "recoveryTitle": "Redefinir sua palavra-passe",
       "recoveryDescription": "Digite seu e-mail e enviaremos um link de redefinição.",
       "email": "E-mail",
       "sendReset": "Enviar link de redefinição",
-      "backLogin": "Voltar para fazer login",
+      "backLogin": "Voltar para iniciar sessão",
       "checkEmail": "Verifique seu e-mail",
       "genericResponse": "Se existir uma conta ativa para esse endereço, enviaremos um link de redefinição de palavra-passe.",
       "checkSpam": "Verifique sua pasta de spam também. O link expira em 1 hora.",
       "password": "Nova palavra-passe",
       "passwordConfirmation": "Confirme a nova palavra-passe",
-      "resetDescription": "Depois de salvar, você será desconectado de todos os dispositivos.",
+      "resetDescription": "Depois de guardar, a sua sessão será terminada em todos os dispositivos.",
       "savePassword": "Guardar nova palavra-passe",
       "completedTitle": "Palavra-passe atualizada",
-      "completedDescription": "Você foi desconectado de todos os dispositivos. Faça login com sua nova palavra-passe.",
-      "login": "Faça login",
+      "completedDescription": "A sua sessão foi terminada em todos os dispositivos. Inicie sessão com a sua nova palavra-passe.",
+      "login": "Iniciar sessão",
       "newLink": "Solicite um novo link",
       "check": "Verifique os campos destacados.",
       "required": "Este campo é obrigatório.",
@@ -161,17 +161,17 @@
   },
   "Auth": {
     "settings": "Configurações",
-    "login": "Faça login",
-    "logout": "Sair",
-    "loggingOut": "Saindo…",
+    "login": "Iniciar sessão",
+    "logout": "Terminar sessão",
+    "loggingOut": "A terminar sessão…",
     "loading": "A carregar conta…",
     "retry": "Tentar novamente",
     "close": "Fechar",
     "title": "Bem vindo de volta",
-    "description": "Faça login em sua conta Track Atlas.",
+    "description": "Inicie sessão na sua conta Track Atlas.",
     "email": "E-mail",
     "password": "Palavra-passe",
-    "pending": "Fazendo login…",
+    "pending": "A iniciar sessão…",
     "signupPrompt": "Não tem uma conta?",
     "signup": "Crie uma conta",
     "check": "Verifique os campos destacados.",
@@ -196,7 +196,7 @@
     "common": {
       "check": "Verifique os campos destacados.",
       "unavailable": "Não foi possível concluir esta ação agora. Por favor, tente novamente.",
-      "unauthorized": "Sua sessão expirou ou não é mais válida. Volte à página inicial para fazer login novamente.",
+      "unauthorized": "A sua sessão expirou ou já não é válida. Volte à página inicial para iniciar sessão novamente.",
       "goHome": "Ir para a página inicial",
       "close": "Fechar",
       "cancel": "Cancelar",
@@ -243,7 +243,7 @@
         "invalidFile": "Escolha uma imagem válida e não animada.",
         "tooLarge": "Escolha uma imagem com no máximo 5 MiB.",
         "quotaExceeded": "Atingiu o seu limite de armazenamento de ficheiros.",
-        "unauthorized": "Sua sessão não é mais válida. Faça login novamente para enviar um avatar.",
+        "unauthorized": "A sua sessão já não é válida. Inicie sessão novamente para carregar um avatar.",
         "unavailable": "Não foi possível enviar seu avatar. Por favor, tente novamente."
       }
     },
@@ -257,15 +257,15 @@
       "pending": "Atualizando palavra-passe…",
       "success": "Palavra-passe atualizada.",
       "confirmTitle": "Atualizar sua palavra-passe?",
-      "confirmDescription": "Sua nova palavra-passe entrará em vigor imediatamente. Você permanecerá conectado aqui, mas seus outros dispositivos serão desconectados."
+      "confirmDescription": "A sua nova palavra-passe entrará em vigor imediatamente. Manterá a sessão iniciada aqui, mas a sessão será terminada nos outros dispositivos."
     },
     "deactivate": {
       "title": "Desativar conta",
-      "description": "Sua conta será desativada e você será desconectado de todos os dispositivos. As informações da sua conta armazenadas não serão excluídas.",
+      "description": "A sua conta será desativada e a sua sessão será terminada em todos os dispositivos. As informações armazenadas da sua conta não serão eliminadas.",
       "submit": "Desativar conta",
       "pending": "Desativando conta…",
       "confirmTitle": "Desativar sua conta?",
-      "confirmDescription": "Você será desconectado de todos os lugares e não poderá fazer login novamente. Isso desativa sua conta; isso não exclui suas informações armazenadas.",
+      "confirmDescription": "A sua sessão será terminada em todos os dispositivos e não poderá iniciar sessão novamente. Isto desativa a sua conta; não elimina as suas informações armazenadas.",
       "completed": "Sua conta foi desativada. Volte à página inicial para continuar."
     },
     "discussion": {
@@ -278,7 +278,7 @@
       "saved": "Preferências salvas.",
       "loading": "A carregar preferências…",
       "unavailable": "As preferências não estão disponíveis. Por favor, tente novamente.",
-      "unauthorized": "Sua sessão terminou. Faça login novamente para gerenciar preferências.",
+      "unauthorized": "A sua sessão terminou. Inicie sessão novamente para gerir as preferências.",
       "home": "Ir para a página inicial",
       "retry": "Tente novamente"
     }
@@ -439,7 +439,7 @@
     "detailsUnavailable": "Os detalhes do percurso estão temporariamente indisponíveis. Por favor, tente novamente mais tarde.",
     "loading": "A carregar…",
     "intro": "Importe um percurso GPX. As percursos são privadas, a menos que você opte por publicá-las.",
-    "guest": "Faça login usando o menu ou crie uma conta para fazer upload de um percurso.",
+    "guest": "Inicie sessão através do menu ou crie uma conta para carregar um percurso.",
     "signup": "Crie uma conta",
     "unconfirmed": "Confirme seu e-mail antes de enviar. Você pode reenviar a confirmação nas configurações da conta.",
     "settings": "Configurações da conta",
@@ -463,8 +463,8 @@
     "visibility": "Visibilidade",
     "private": "Privado",
     "public": "Público",
-    "publicWarning": "A publicação permite que qualquer pessoa visualize cado percurso, sua identidade e avatar exibidos. Os utilizadores logados podem baixar seu GPX. Os ficheiros de percurso única permanecem inalterados e podem expor carimbos de data/hora, metadados do autor, pontos de referência e outros locais além do mapa. Ficheiros multitrilha produzem ficheiros GPX independentes contendo apenas cado percurso; nomes, carimbos de data e hora e extensões locais de percurso permanecem. Revise seus ficheiros antes de publicar. As percursos públicas podem aparecer em mecanismos de busca e visualizações de links. Tornar um percurso privada, excluí-la ou desativar seu proprietário impede a recuperação pública futura, mas os mecanismos de pesquisa e os serviços de compartilhamento podem reter cópias anteriores.",
-    "publicHint": "Qualquer pessoa pode visualizar este percurso; Os downloads GPX exigem login. Os uploads de percurso única mantêm o original inalterado. Os uploads de vários percursos fornecem um GPX independente para cado percurso, retendo nomes, carimbos de data e hora e extensões locais do percurso. Encontre-o novamente em Minhos percursos ou em descoberta pública.",
+    "publicWarning": "A publicação permite que qualquer pessoa visualize cado percurso, sua identidade e avatar exibidos. Os utilizadores com sessão iniciada podem transferir o seu GPX. Os ficheiros de percurso única permanecem inalterados e podem expor carimbos de data/hora, metadados do autor, pontos de referência e outros locais além do mapa. Ficheiros multitrilha produzem ficheiros GPX independentes contendo apenas cado percurso; nomes, carimbos de data e hora e extensões locais de percurso permanecem. Revise seus ficheiros antes de publicar. As percursos públicas podem aparecer em mecanismos de busca e visualizações de links. Tornar um percurso privada, excluí-la ou desativar seu proprietário impede a recuperação pública futura, mas os mecanismos de pesquisa e os serviços de compartilhamento podem reter cópias anteriores.",
+    "publicHint": "Qualquer pessoa pode visualizar este percurso; as transferências GPX exigem início de sessão. Os uploads de percurso única mantêm o original inalterado. Os uploads de vários percursos fornecem um GPX independente para cado percurso, retendo nomes, carimbos de data e hora e extensões locais do percurso. Encontre-o novamente em Minhos percursos ou em descoberta pública.",
     "privateHint": "Somente você pode visualizar este percurso. Encontre-o novamente em Minhos percursos.",
     "submit": "Carregar percurso",
     "photosBlockingSubmit": "Aguarde até que todas as fotos terminem o upload. Tente novamente ou remova as fotos com falha para continuar.",
@@ -474,14 +474,14 @@
     "tagInvalid": "Use até 10 tags diferentes, cada uma com no máximo 30 caracteres.",
     "duplicate": "Esta tag já foi adicionada.",
     "download": "BaixarGPX",
-    "loginToDownload": "Faça login para baixar",
+    "loginToDownload": "Inicie sessão para transferir",
     "owner": "Enviado por",
     "uploaded": "Data de upload",
     "distance": "Distância",
     "points": "Pontos registrados",
     "length": "Comprimento",
     "gpxStudio": "Editar em GPX Studio",
-    "loginToGpxStudio": "Faça login para editar em GPX Studio",
+    "loginToGpxStudio": "Inicie sessão para editar no GPX Studio",
     "tools": "Ferramentas do percurso",
     "mainStats": "Principais estatísticas",
     "metadata": "Detalhes adicionais",
@@ -548,7 +548,7 @@
       "other": "Outro"
     },
     "errors": {
-      "unauthorized": "Sua sessão expirou. Faça login novamente usando o menu e tente novamente.",
+      "unauthorized": "A sua sessão expirou. Inicie sessão novamente através do menu e tente novamente.",
       "emailUnconfirmed": "Confirme seu e-mail nas configurações da conta antes de tentar novamente.",
       "invalidMetadata": "Verifique os metadados e limites de campo necessários.",
       "invalidRequest": "Não conseguimos aceitar o seu pedido de carregamento. Verifique o formulário e tente novamente.",
@@ -585,7 +585,7 @@
       "deletePermanently": "Eliminar permanentemente",
       "deleting": "Excluindo…",
       "privateWarning": "Somente você pode acessar um percurso privada. Torná-lo privado não permite recuperar cópias baixadas anteriormente.",
-      "unauthorized": "Sua sessão terminou. Faça login novamente antes de salvar ou eliminar. Seu rascunho ainda está aqui."
+      "unauthorized": "A sua sessão terminou. Inicie sessão novamente antes de guardar ou eliminar. O seu rascunho continua aqui."
     },
     "stillUnconfirmed": "Seu e-mail ainda não foi confirmado. Abra o link de confirmação em seu e-mail e tente novamente.",
     "checkConfirmation": "Confirmei meu e-mail — continuar",
@@ -610,7 +610,7 @@
     },
     "created": {
       "title": "Carregamento concluído",
-      "count": "{count, number} Percursos criadas"
+      "count": "{count, number} percursos criados"
     },
     "uncertain": "O upload pode ter sido concluído. Tente novamente o mesmo envio antes de editar; isso também funciona se o cronômetro de foto local expirou. Seu rascunho foi mantido.",
     "weather": {
@@ -701,7 +701,7 @@
     "retry": "Tentar novamente",
     "errors": {
       "trackLimit": "Uma lista pode conter no máximo 1.000 percursos.",
-      "unauthorized": "Faça login novamente.",
+      "unauthorized": "Inicie sessão novamente.",
       "unavailable": "Não foi possível salvar. Tente novamente.",
       "invalidRequest": "Insira um nome de 1 a 100 caracteres.",
       "notFound": "Esta lista ou percurso não está mais disponível.",
@@ -716,7 +716,7 @@
     "noMatches": "Nenhuma lista correspondente",
     "emptyPicker": "Crie sua primeira lista",
     "title": "Minhas listas",
-    "signIn": "Faça login para visualizar e gerenciar suas listas privadas.",
+    "signIn": "Inicie sessão para ver e gerir as suas listas privadas.",
     "rename": "Renomear",
     "delete": "Eliminar",
     "deleteTitle": "Eliminar “{name}”?",
@@ -759,7 +759,7 @@
     "navigation": "Procure modelos",
     "subtitle": "Inspecione registos atuais e gerencie contas e conteúdo.",
     "access": "Acesso de administrador necessário",
-    "accessHint": "Faça login com uma conta de administrador ativa para continuar.",
+    "accessHint": "Inicie sessão com uma conta de administrador ativa para continuar.",
     "yes": "Sim",
     "no": "Não",
     "all": "Todos os registos",
@@ -884,7 +884,7 @@
       "text": "Texto"
     },
     "errors": {
-      "unauthorized": "Sua sessão terminou. Faça login novamente.",
+      "unauthorized": "A sua sessão terminou. Inicie sessão novamente.",
       "forbidden": "Esta ação não é permitida. Verifique o acesso do administrador e as proteções da conta: seu próprio acesso e o último administrador ativo estão protegidos.",
       "invalidRequest": "Verifique os filtros e valores dos campos.",
       "notFound": "Este registo não existe mais.",
@@ -1001,7 +1001,7 @@
     "errors": {
       "unavailable": "Comentários não estão disponíveis. Por favor, tente novamente.",
       "uncertain": "A solicitação foi interrompida. Verifique os comentários antes de enviar novamente.",
-      "unauthorized": "Sua sessão terminou. Faça login novamente.",
+      "unauthorized": "A sua sessão terminou. Inicie sessão novamente.",
       "emailUnconfirmed": "Confirme seu e-mail antes de postar.",
       "forbidden": "Você não pode responder a este comentário.",
       "notFound": "Esta percurso ou comentário não está mais disponível.",
@@ -1466,13 +1466,13 @@
   },
   "LegalRenewal": {
     "title": "Revise os documentos legais atuais",
-    "description": "Antes de continuar, aceite os Termos e Condições e confirme que leu a Política de Privacidade. Você ainda pode ler os documentos legais, entrar em contato com privacy@trackatlas.net ou sair.",
+    "description": "Antes de continuar, aceite os Termos e Condições e confirme que leu a Política de Privacidade. Pode continuar a ler os documentos legais, contactar privacy@trackatlas.net ou terminar sessão.",
     "termsAccepted": "Aceito os <document>Termos e Condições</document>",
     "privacyAcknowledged": "Li a <document>Política de Privacidade</document>",
     "submit": "Aceite e continue",
     "pending": "A guardar…",
     "invalid": "Marque ambas as caixas para os documentos atuais. Se os documentos foram alterados, recarregue esta página e revise-os novamente.",
-    "unauthorized": "Sua sessão não está mais disponível. Faça login novamente.",
+    "unauthorized": "A sua sessão já não está disponível. Inicie sessão novamente.",
     "unavailable": "Não foi possível salvar. Por favor, tente novamente."
   },
   "PasswordStrength": {
@@ -1521,7 +1521,7 @@
     "saved": "Preferências salvas.",
     "loading": "A carregar preferências…",
     "unavailable": "As preferências não estão disponíveis. Por favor, tente novamente.",
-    "unauthorized": "Sua sessão terminou. Faça login novamente para gerenciar preferências.",
+    "unauthorized": "A sua sessão terminou. Inicie sessão novamente para gerir as preferências.",
     "home": "Ir para a página inicial",
     "retry": "Tente novamente"
   },

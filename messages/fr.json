@@ -34,7 +34,7 @@
       "recoveryDescription": "Entrez votre e-mail et nous vous enverrons un lien de réinitialisation.",
       "email": "Courriel",
       "sendReset": "Envoyer le lien de réinitialisation",
-      "backLogin": "Retour pour me connecter",
+      "backLogin": "Retour à la connexion",
       "checkEmail": "Vérifiez votre courrier électronique",
       "genericResponse": "Si un compte actif existe pour cette adresse, nous vous enverrons un lien de réinitialisation du mot de passe.",
       "checkSpam": "Vérifiez également votre dossier spam. Le lien expire dans 1 heure.",
@@ -610,7 +610,7 @@
     },
     "created": {
       "title": "Téléchargement terminé",
-      "count": "{count, number} Traces créées"
+      "count": "{count, number} traces créées"
     },
     "uncertain": "Le téléchargement est peut-être terminé. Réessayez la même soumission avant de la modifier ; cela fonctionne également si le minuteur photo local a expiré. Votre brouillon est conservé.",
     "weather": {

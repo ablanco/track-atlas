@@ -27,7 +27,7 @@
       "resend": "Invia nuovamente l'e-mail di conferma",
       "requested": "E-mail di conferma richiesta. Controlla la tua casella di posta e la cartella spam.",
       "cooldown": "Puoi richiedere un'altra email in {seconds} secondi.",
-      "unauthorized": "Effettua nuovamente l'accesso per continuare.",
+      "unauthorized": "Accedi di nuovo per continuare.",
       "throttled": "Attendi prima di richiedere un'altra email.",
       "forgot": "Ha dimenticato la password?",
       "recoveryTitle": "Reimposta la tua password",
@@ -463,7 +463,7 @@
     "visibility": "Visibilità",
     "private": "Privato",
     "public": "Pubblico",
-    "publicWarning": "La pubblicazione consente a chiunque di visualizzare ogni traccia, la tua identità visualizzata e il tuo avatar. Gli utenti registrati possono scaricare il suo GPX. I file a traccia singola rimangono invariati e possono esporre timestamp, metadati dell'autore, waypoint e altre posizioni oltre la mappa. I file multitraccia producono file GPX autonomi contenenti solo ciascuna traccia; rimangono nomi, timestamp ed estensioni locali della traccia. Controlla i tuoi file prima di pubblicarli. Le tracce pubbliche possono essere visualizzate nei motori di ricerca e nelle anteprime dei collegamenti. Rendere privata una traccia, eliminarla o disattivarne il proprietario ne interrompe il futuro recupero pubblico, ma i motori di ricerca e i servizi di condivisione potrebbero conservare le copie precedenti.",
+    "publicWarning": "La pubblicazione consente a chiunque di visualizzare ogni traccia, la tua identità visualizzata e il tuo avatar. Gli utenti connessi possono scaricare il suo GPX. I file a traccia singola rimangono invariati e possono esporre timestamp, metadati dell'autore, waypoint e altre posizioni oltre la mappa. I file multitraccia producono file GPX autonomi contenenti solo ciascuna traccia; rimangono nomi, timestamp ed estensioni locali della traccia. Controlla i tuoi file prima di pubblicarli. Le tracce pubbliche possono essere visualizzate nei motori di ricerca e nelle anteprime dei collegamenti. Rendere privata una traccia, eliminarla o disattivarne il proprietario ne interrompe il futuro recupero pubblico, ma i motori di ricerca e i servizi di condivisione potrebbero conservare le copie precedenti.",
     "publicHint": "Chiunque può visualizzare questa traccia; I download GPX richiedono l'accesso. I caricamenti a traccia singola mantengono l'originale invariato. I caricamenti multitraccia forniscono un GPX autonomo per ciascuna traccia, conservando nomi, timestamp ed estensioni locali della traccia. Ritrovalo in Le mie tracce o Scoperta pubblica.",
     "privateHint": "Solo tu puoi visualizzare questa traccia. Lo ritrovate in Le mie tracce.",
     "submit": "Carica traccia",
@@ -610,7 +610,7 @@
     },
     "created": {
       "title": "Caricamento completato",
-      "count": "{count, number} Tracce create"
+      "count": "{count, number} tracce create"
     },
     "uncertain": "Il caricamento potrebbe essere stato completato. Riprovare lo stesso invio prima di modificarlo; funziona anche se il timer fotografico locale è scaduto. La tua bozza viene mantenuta.",
     "weather": {
@@ -701,7 +701,7 @@
     "retry": "Riprova",
     "errors": {
       "trackLimit": "Un elenco può contenere al massimo 1.000 brani.",
-      "unauthorized": "Effettua nuovamente l'accesso.",
+      "unauthorized": "Accedi di nuovo.",
       "unavailable": "Impossibile salvare. Riprova.",
       "invalidRequest": "Immettere un nome composto da 1 a 100 caratteri.",
       "notFound": "Questo elenco o traccia non è più disponibile.",

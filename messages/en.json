@@ -40,10 +40,10 @@
       "checkSpam": "Check your spam folder too. The link expires in 1 hour.",
       "password": "New password",
       "passwordConfirmation": "Confirm new password",
-      "resetDescription": "After saving, you’ll be signed out on all devices.",
+      "resetDescription": "After saving, you’ll be logged out on all devices.",
       "savePassword": "Save new password",
       "completedTitle": "Password updated",
-      "completedDescription": "You’ve been signed out on all devices. Log in with your new password.",
+      "completedDescription": "You’ve been logged out on all devices. Log in with your new password.",
       "login": "Log in",
       "newLink": "Request a new link",
       "check": "Please check the highlighted fields.",
@@ -135,7 +135,7 @@
       "highlight": "Share the possibilities.",
       "description": "Upload your GPX, revisit the details, and build an atlas that feels like yours.",
       "keep": "Bring your own GPX",
-      "keepText": "See your recorded path, elevation, and speed on maps and charts. Download each Track’s GPX whenever you need it.",
+      "keepText": "See your recorded path, elevation, and speed on maps and charts. Download each track’s GPX whenever you need it.",
       "private": "Your tracks. Your choice.",
       "privateText": "New tracks start private. Publish the ones you want others to discover, and keep the rest to yourself.",
       "organize": "Plan your next outing",
@@ -257,15 +257,15 @@
       "pending": "Updating password…",
       "success": "Password updated.",
       "confirmTitle": "Update your password?",
-      "confirmDescription": "Your new password will take effect immediately. You’ll stay signed in here, but your other devices will be signed out."
+      "confirmDescription": "Your new password will take effect immediately. You’ll stay logged in here, but your other devices will be logged out."
     },
     "deactivate": {
       "title": "Deactivate account",
-      "description": "Your account will be disabled and you’ll be signed out on every device. Your stored account information will not be deleted.",
+      "description": "Your account will be disabled and you’ll be logged out on every device. Your stored account information will not be deleted.",
       "submit": "Deactivate account",
       "pending": "Deactivating account…",
       "confirmTitle": "Deactivate your account?",
-      "confirmDescription": "You’ll be signed out everywhere and won’t be able to log in again. This disables your account; it does not delete your stored information.",
+      "confirmDescription": "You’ll be logged out everywhere and won’t be able to log in again. This disables your account; it does not delete your stored information.",
       "completed": "Your account has been deactivated. Return to the homepage to continue."
     },
     "discussion": {
@@ -278,13 +278,13 @@
       "saved": "Preferences saved.",
       "loading": "Loading preferences…",
       "unavailable": "Preferences are unavailable. Please try again.",
-      "unauthorized": "Your session has ended. Sign in again to manage preferences.",
+      "unauthorized": "Your session has ended. Log in again to manage preferences.",
       "home": "Go to homepage",
       "retry": "Try again"
     }
   },
   "Signup": {
-    "alreadySignedIn": "You’re already signed in. Log out to create a different account.",
+    "alreadySignedIn": "You’re already logged in. Log out to create a different account.",
     "goHome": "Go to homepage",
     "title": "Create your account",
     "description": "Join Track Atlas. Create an account with your email and password.",
@@ -295,7 +295,7 @@
     "loading": "Loading signup…",
     "check": "Please check the highlighted fields.",
     "unavailable": "We couldn’t create your account right now. Please try again.",
-    "afterSignup": "You’ll be signed in and taken to the homepage.",
+    "afterSignup": "You’ll be logged in and taken to the homepage.",
     "passwordHint": "Maximum 1,024 UTF-8 bytes. Spaces are preserved.",
     "captcha": "Please complete verification and try again. If it cannot load, enable JavaScript and reload the page.",
     "fields": {
@@ -317,7 +317,7 @@
       "stale": "The documents have changed. Reload this page, read the linked documents and accept again.",
       "weak": "Choose a stronger password. Use several unrelated words or a password manager."
     },
-    "afterSignupUpload": "You’ll be signed in and taken to upload. Confirm your email to continue.",
+    "afterSignupUpload": "You’ll be logged in and taken to upload. Confirm your email to continue.",
     "termsAcceptance": "I accept the <document>Terms and Conditions</document>",
     "privacyAcknowledgment": "I have read the <document>Privacy Policy</document>",
     "birthdayFormat": "mm/dd/yyyy",
@@ -350,9 +350,9 @@
     "share": {
       "action": "Share",
       "copied": "Link copied",
-      "error": "Could not share this Track. Please try again.",
-      "manualTitle": "Copy Track link",
-      "manualHint": "Select and copy the link below to share this Track.",
+      "error": "Could not share this track. Please try again.",
+      "manualTitle": "Copy track link",
+      "manualHint": "Select and copy the link below to share this track.",
       "link": "Track link"
     },
     "map": {
@@ -439,7 +439,7 @@
     "detailsUnavailable": "Track details are temporarily unavailable. Please try again later.",
     "loading": "Loading…",
     "intro": "Import a GPX track. Tracks are private unless you choose to publish.",
-    "guest": "Sign in using the menu or create an account to upload a track.",
+    "guest": "Log in using the menu or create an account to upload a track.",
     "signup": "Create an account",
     "unconfirmed": "Confirm your email before uploading. You can resend the confirmation from account settings.",
     "settings": "Account settings",
@@ -463,8 +463,8 @@
     "visibility": "Visibility",
     "private": "Private",
     "public": "Public",
-    "publicWarning": "Publishing lets anyone view each Track, your displayed identity and avatar. Signed-in users can download its GPX. Single-track files remain unchanged and can expose timestamps, author metadata, waypoints and other locations beyond the map. Multi-track files produce standalone GPX files containing only each Track; names, timestamps and track-local extensions remain. Review your files before publishing. Public Tracks can appear in search engines and link previews. Making a Track private, deleting it or deactivating its owner stops future public retrieval, but search engines and sharing services may retain earlier copies.",
-    "publicHint": "Anyone can view this Track; GPX downloads require signing in. Single-track uploads keep the unchanged original. Multi-track uploads provide a standalone GPX for each Track, retaining names, timestamps and track-local extensions. Find it again in My tracks or public discovery.",
+    "publicWarning": "Publishing lets anyone view each track, your displayed identity and avatar. Logged-in users can download its GPX. Single-track files remain unchanged and can expose timestamps, author metadata, waypoints and other locations beyond the map. Multi-track files produce standalone GPX files containing only each track; names, timestamps and track-local extensions remain. Review your files before publishing. Public tracks can appear in search engines and link previews. Making a track private, deleting it or deactivating its owner stops future public retrieval, but search engines and sharing services may retain earlier copies.",
+    "publicHint": "Anyone can view this track; GPX downloads require logging in. Single-track uploads keep the unchanged original. Multi-track uploads provide a standalone GPX for each track, retaining names, timestamps and track-local extensions. Find it again in My tracks or public discovery.",
     "privateHint": "Only you can view this track. Find it again in My tracks.",
     "submit": "Upload track",
     "photosBlockingSubmit": "Wait until all photos finish uploading. Retry or remove any failed photos to continue.",
@@ -548,7 +548,7 @@
       "other": "Other"
     },
     "errors": {
-      "unauthorized": "Your session expired. Sign in again using the menu, then retry.",
+      "unauthorized": "Your session expired. Log in again using the menu, then retry.",
       "emailUnconfirmed": "Confirm your email in account settings before retrying.",
       "invalidMetadata": "Check the required metadata and field limits.",
       "invalidRequest": "We couldn’t accept your upload request. Check the form and try again.",
@@ -585,7 +585,7 @@
       "deletePermanently": "Delete permanently",
       "deleting": "Deleting…",
       "privateWarning": "Only you can access a private track. Making it private cannot recall previously downloaded copies.",
-      "unauthorized": "Your session has ended. Sign in again before saving or deleting. Your draft is still here."
+      "unauthorized": "Your session has ended. Log in again before saving or deleting. Your draft is still here."
     },
     "stillUnconfirmed": "Your email is still not confirmed. Open the confirmation link in your email, then try again.",
     "checkConfirmation": "I’ve confirmed my email — continue",
@@ -601,23 +601,23 @@
     "segments": "Segments",
     "preview": {
       "title": "Upload preview",
-      "titles": "Generated Track titles",
-      "count": "{count, plural, one {# Track will be created} other {# Tracks will be created}}",
-      "photos": "Photos attach only to the first Track listed above.",
-      "shared": "Description, activity, difficulty, tags and visibility apply to every Track. Edit each Track after creation to make individual changes. This preview is guidance; the server validates the complete file independently.",
+      "titles": "Generated track titles",
+      "count": "{count, plural, one {# track will be created} other {# tracks will be created}}",
+      "photos": "Photos attach only to the first track listed above.",
+      "shared": "Description, activity, difficulty, tags and visibility apply to every track. Edit each track after creation to make individual changes. This preview is guidance; the server validates the complete file independently.",
       "loading": "Preparing preview…",
       "retry": "Retry preview"
     },
     "created": {
       "title": "Upload complete",
-      "count": "{count, number} Tracks created"
+      "count": "{count, number} tracks created"
     },
     "uncertain": "The upload may have completed. Retry the same submission before editing; this also works if the local photo timer has expired. Your draft is retained.",
     "weather": {
       "selectDay": "Select a day for details.",
       "title": "Weather at the start point",
       "updated": "Provider updated: {time}.",
-      "unavailable": "Weather is currently unavailable. The rest of this Track remains available.",
+      "unavailable": "Weather is currently unavailable. The rest of this track remains available.",
       "loading": "Loading weather…",
       "missing": "Not available",
       "temperature": "Temperature",
@@ -759,7 +759,7 @@
     "navigation": "Browse models",
     "subtitle": "Inspect current records and manage accounts and content.",
     "access": "Administrator access required",
-    "accessHint": "Sign in with an active administrator account to continue.",
+    "accessHint": "Log in with an active administrator account to continue.",
     "yes": "Yes",
     "no": "No",
     "all": "All records",
@@ -884,7 +884,7 @@
       "text": "Text"
     },
     "errors": {
-      "unauthorized": "Your session has ended. Sign in again.",
+      "unauthorized": "Your session has ended. Log in again.",
       "forbidden": "This action is not allowed. Check administrator access and account safeguards: your own access and the last active administrator are protected.",
       "invalidRequest": "Check the filters and field values.",
       "notFound": "This record no longer exists.",
@@ -1466,13 +1466,13 @@
   },
   "LegalRenewal": {
     "title": "Review the current legal documents",
-    "description": "Before continuing, accept the Terms and Conditions and acknowledge that you have read the Privacy Policy. You can still read the legal documents, contact privacy@trackatlas.net or sign out.",
+    "description": "Before continuing, accept the Terms and Conditions and acknowledge that you have read the Privacy Policy. You can still read the legal documents, contact privacy@trackatlas.net or log out.",
     "termsAccepted": "I accept the <document>Terms and Conditions</document>",
     "privacyAcknowledged": "I have read the <document>Privacy Policy</document>",
     "submit": "Accept and continue",
     "pending": "Saving…",
     "invalid": "Check both boxes for the current documents. If the documents changed, reload this page and review them again.",
-    "unauthorized": "Your session is no longer available. Sign in again.",
+    "unauthorized": "Your session is no longer available. Log in again.",
     "unavailable": "Unable to save. Please try again."
   },
   "PasswordStrength": {
@@ -1500,7 +1500,7 @@
     "unfollow": "Unfollow",
     "pending": "Saving…",
     "loading": "Loading…",
-    "unauthorized": "Please sign in again to view or change who you follow.",
+    "unauthorized": "Please log in again to view or change who you follow.",
     "unavailable": "Following is unavailable. Please try again.",
     "retry": "Retry",
     "pagination": "Following pages",
@@ -1521,7 +1521,7 @@
     "saved": "Preferences saved.",
     "loading": "Loading preferences…",
     "unavailable": "Preferences are unavailable. Please try again.",
-    "unauthorized": "Your session has ended. Sign in again to manage preferences.",
+    "unauthorized": "Your session has ended. Log in again to manage preferences.",
     "home": "Go to homepage",
     "retry": "Try again"
   },

@@ -601,7 +601,7 @@
     "segments": "Segmente",
     "preview": {
       "title": "Vorschau hochladen",
-      "titles": "Generierte Titeltitel",
+      "titles": "Generierte Track-Titel",
       "count": "{count, plural, one {# Track wird erstellt} other {# Tracks werden erstellt}}",
       "photos": "Fotos werden nur an den ersten oben aufgeführten Track angehängt.",
       "shared": "Beschreibung, Aktivität, Schwierigkeit, Tags und Sichtbarkeit gelten für jeden Track. Bearbeiten Sie jeden Track nach der Erstellung, um individuelle Änderungen vorzunehmen. Bei dieser Vorschau handelt es sich um eine Orientierungshilfe. Der Server validiert die komplette Datei selbstständig.",
@@ -1500,7 +1500,7 @@
     "unfollow": "Nicht mehr folgen",
     "pending": "Wird gespeichert…",
     "loading": "Wird geladen…",
-    "unauthorized": "Melde dich erneut an, um gefolgte Personen anzuzeigen oder zu ändern.",
+    "unauthorized": "Melden Sie sich erneut an, um gefolgte Personen anzuzeigen oder zu ändern.",
     "unavailable": "Gefolgte Personen sind derzeit nicht verfügbar. Versuche es erneut.",
     "retry": "Erneut versuchen",
     "pagination": "Seiten der gefolgten Personen",

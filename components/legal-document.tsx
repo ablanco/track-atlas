@@ -150,5 +150,5 @@ export async function legalDocumentMetadata(
   const t = await getTranslations(
     `Legal.documents.${document}.${revision.messageKey}`,
   );
-  return { title: `${t("title")} · Track Atlas` };
+  return { title: `${t("title")} — Track Atlas` };
 }

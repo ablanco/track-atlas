@@ -139,7 +139,7 @@ for (const [locale, document, title] of [
   test(`${locale} ${document} has document-specific localized metadata`, async () => {
     const response = await fetch(`${base}/${locale}/legal/${document}`);
     assert.ok(
-      (await response.text()).includes(`<title>${title} · Track Atlas</title>`),
+      (await response.text()).includes(`<title>${title} — Track Atlas</title>`),
     );
   });
 }

@@ -65,6 +65,22 @@ reserve the remaining height for their map and independently scrolling results.
 The homepage adds marketing section links and uses a brand footer with language,
 theme, and GitHub controls.
 
+Viewport-height shells follow dynamic viewport units (`dvh`) so mobile browser
+toolbars do not jump or clip floating controls: `app/[locale]/layout.tsx` omits
+a fixed `h-full` on `<html>` and sizes `<body>` with `min-h-dvh flex flex-col`
+so standard routes fill short viewports while growing naturally on scrollable
+pages. Explorer routes (`/[locale]/tracks`, `/[locale]/users/[id]/tracks`, and
+`/[locale]/lists/[id]`) lock `body` to `height: 100dvh` in `app/globals.css`
+without setting `overflow: hidden` on `body`, allowing the explorer split view
+to bound internal scrolling and keep the floating footer and mobile Map/List
+pill within the dynamic viewport while private-list error/sign-in fallbacks
+remain scrollable. Shared overlays, dialogs, bottom drawers, explorer filter
+drawers, and the track photo lightbox also bound height with `dvh`
+(`min-h-dvh`, `100dvh`, `90dvh`, `85dvh`, `20dvh`). The desktop-only sticky
+administration sidebar (`components/admin/panel.tsx` and
+`components/ui/sidebar.tsx`) intentionally retains `svh` (`calc(100svh - 2rem)`
+/ `min-h-svh`) to avoid sticky-height jitter during vertical page scrolling.
+
 `components/ui/` contains the shadcn/ui Base UI Vega primitives used throughout
 existing pages: buttons, inputs, fields, alerts, avatars, dialogs, dropdown menus,
 and the theme switch. Forms retain React actions and existing server validation;

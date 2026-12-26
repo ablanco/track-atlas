@@ -16,8 +16,19 @@
   The proxy adds no-referrer, private/no-store, and noindex/nofollow headers.
 - `i18n/routing.ts` uses always-prefixed locales and English as the default.
   `proxy.ts` negotiates unprefixed routes such as `/signup`, excluding API,
-  framework, and file paths. Unsupported language prefixes are rejected by the
-  locale layout instead of becoming nested locale redirects.
+  framework, and file paths. `proxy.ts` strips any client-supplied internal
+  `x-track-atlas-not-found` header and tags unsupported BCP-47 language prefixes
+  (plus direct `/_not-found` requests in development) with that request header
+  and `X-Robots-Tag: noindex, nofollow`. `next.config.ts` `beforeFiles` rewrites
+  tagged requests internally to `/_not-found` in production (or `/` in
+  development, where `/_not-found` would match `/[locale]` whereas `/` has no
+  root `page.tsx`), bypassing Next.js 16.4.6's `x-middleware-rewrite` loopback
+  host normalization (`127.0.0.1` -> `localhost`) that would otherwise proxy
+  externally over HTTPS behind TLS termination (`next start --hostname
+127.0.0.1` receiving public `Host` and `X-Forwarded-*` headers). Tagged
+  requests return HTTP 404 with the standalone branded `app/global-not-found.tsx`
+  document instead of becoming nested locale redirects (`app/[locale]/layout.tsx`
+  and `i18n/request.ts` retain locale checks as defense in depth).
 - `i18n/navigation.ts` supplies locale-aware links/navigation. The language
   switcher uses the shared shadcn select with a decorative Phosphor flag and
   native language names. Options come from the supported locales in
@@ -65,6 +76,22 @@ reserve the remaining height for their map and independently scrolling results.
 The homepage adds marketing section links and uses a brand footer with language,
 theme, and GitHub controls.
 
+Viewport-height shells follow dynamic viewport units (`dvh`) so mobile browser
+toolbars do not jump or clip floating controls: `app/[locale]/layout.tsx` omits
+a fixed `h-full` on `<html>` and sizes `<body>` with `min-h-dvh flex flex-col`
+so standard routes fill short viewports while growing naturally on scrollable
+pages. Explorer routes (`/[locale]/tracks`, `/[locale]/users/[id]/tracks`, and
+`/[locale]/lists/[id]`) lock `body` to `height: 100dvh` in `app/globals.css`
+without setting `overflow: hidden` on `body`, allowing the explorer split view
+to bound internal scrolling and keep the floating footer and mobile Map/List
+pill within the dynamic viewport while private-list error/sign-in fallbacks
+remain scrollable. Shared overlays, dialogs, bottom drawers, explorer filter
+drawers, and the track photo lightbox also bound height with `dvh`
+(`min-h-dvh`, `100dvh`, `90dvh`, `85dvh`, `20dvh`). The desktop-only sticky
+administration sidebar (`components/admin/panel.tsx` and
+`components/ui/sidebar.tsx`) intentionally retains `svh` (`calc(100svh - 2rem)`
+/ `min-h-svh`) to avoid sticky-height jitter during vertical page scrolling.
+
 `components/ui/` contains the shadcn/ui Base UI Vega primitives used throughout
 existing pages: buttons, inputs, fields, alerts, avatars, dialogs, dropdown menus,
 and the theme switch. Forms retain React actions and existing server validation;
@@ -74,6 +101,32 @@ CAPTCHA remains the ALTCHA widget, with colors mapped to Vega tokens. Ordinary
 page structure and locale navigation retain semantic HTML. File inputs share a
 semantic-border vertical divider between the native file chooser button and the
 filename, including the avatar and Track upload pickers.
+
+### Avatar shape
+
+Track Atlas uses size-proportional rounded-square (squircle) avatars across
+`components/ui/avatar.tsx` rather than circles. Rounded-square corners align
+avatars with the application's geometric radius scale and visually distinguish
+user identities from circular cartographic map markers, waypoints, and the
+circular `BrandMark` emblem, while keeping the 128×128 Settings upload preview
+consistent with the Track details author portrait.
+
+- `Avatar` applies `rounded-md` (8px) for `sm` (24px: Track comments, Explorer
+  result-row uploaders, and `components/user-menu.tsx`, which keeps `size="sm"`
+  with `max-sm:size-8` on mobile so the avatar stays concentric with its
+  `rounded-md` trigger button), `rounded-lg` (10px) for `default` (32px:
+  Following list and Explorer collection headers), and `rounded-xl` (14px) for
+  `lg` (40px) as well as 128×128 portraits on Track details and Settings.
+- `AvatarImage`, `AvatarFallback`, and `Avatar`'s subtle `::after` inner border
+  ring use `rounded-[inherit]` so caller overrides propagate cleanly; the
+  Settings preview keeps `bg-muted object-contain` for full-aspect upload
+  inspection and `rounded-none after:hidden` for empty/unavailable text states.
+- `AvatarGroupCount` mirrors `Avatar`'s size-proportional radii, while
+  `AvatarBadge` remains `rounded-full` as a status dot.
+- Matching avatar `Skeleton` placeholders (`rounded-md` at 24px in Track
+  comments, `rounded-lg` at 32px in Following and Explorer rows) and the small
+  `ExploreEntryHint` button wrapper (`rounded-lg`) follow the same rounded-square
+  geometry. Administration views render no visual avatars.
 
 ### Action cursors
 
@@ -182,8 +235,13 @@ headings use `tracking-tight` and `text-wrap: balance`, and long-form prose caps
 measure around `65ch` with `text-wrap: pretty`. Localized unknown paths under
 `/[locale]/[...rest]` render the branded `app/[locale]/not-found.tsx` view,
 matching the entity-level `not-found.tsx` pages for Tracks, Lists, and user
-collections while unsupported root locale prefixes still return HTTP 404 without
-redirect.
+collections. Unsupported root locale prefixes are tagged by `proxy.ts` and
+rewritten internally via `next.config.ts` `beforeFiles` to `/_not-found` in
+production (or `/` in development) so they render `app/global-not-found.tsx`
+(enabled via `experimental.globalNotFound`, preserving `app/[locale]/layout.tsx`
+as the root layout for `next/root-params`) with HTTP 404, no redirect, Track
+Atlas branding, theme support, a primary `/en` link, and links to all six
+supported languages.
 All password fields use `components/password-input.tsx`: initially masked inputs
 using shadcn `InputGroupInput` with a localized `InputGroupButton` inside an
 inline-end `InputGroupAddon`, using Phosphor Eye/EyeClosed icons. The input group

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { loadEnvConfig } from "@next/env";
 import { Pool } from "pg";
+import { languageNames } from "../../i18n/languages";
 import { locales } from "../../i18n/locales";
 import { test, expect, selectLanguage, expectTheme } from "./fixtures";
 import { solveCaptcha } from "./captcha-helpers";
@@ -85,5 +86,63 @@ for (const locale of ["fr", "pt", "de", "it"] as const) {
           proof,
         ]);
     }
+  });
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`invalid locale ${theme}: /nl renders branded Track Atlas 404 and links to supported locales`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.setViewportSize({ width: 375, height: 900 });
+
+    const response = await page.goto("/nl");
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveURL(/\/nl$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expectTheme(page, theme);
+
+    await expect(page.getByRole("banner")).toContainText("Track Atlas");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Page not found",
+    );
+    await expect(page.getByText("404", { exact: true })).toBeVisible();
+
+    const languageNav = page.getByRole("navigation", {
+      name: "Supported languages",
+    });
+    for (const locale of locales) {
+      const link = languageNav.getByRole("link", {
+        name: languageNames[locale],
+        exact: true,
+      });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", `/${locale}`);
+      await expect(link).toHaveAttribute("lang", locale);
+    }
+
+    await page.getByRole("link", { name: "Continue in English" }).click();
+    await expect(page).toHaveURL(/\/en$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expectTheme(page, theme);
+
+    // Saved explicit preference overrides the opposite OS color scheme on /nl.
+    const savedTheme = theme === "light" ? "dark" : "light";
+    await page.evaluate(
+      (value) => localStorage.setItem("track-atlas-theme", value),
+      savedTheme,
+    );
+    const secondResponse = await page.goto("/nl/tracks");
+    expect(secondResponse?.status()).toBe(404);
+    await expect(page).toHaveURL(/\/nl\/tracks$/);
+    await expectTheme(page, savedTheme);
+
+    await page
+      .getByRole("navigation", { name: "Supported languages" })
+      .getByRole("link", { name: "Español", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/es$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expectTheme(page, savedTheme);
   });
 }

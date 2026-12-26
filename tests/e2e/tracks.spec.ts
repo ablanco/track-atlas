@@ -13,7 +13,6 @@ import {
   mapSegments,
   observeMap,
 } from "../helpers/map";
-import { createTranslator } from "next-intl";
 import { activityTypes } from "../../tracks/validation";
 import { locales } from "../../i18n/locales";
 import enMessages from "../../messages/en.json";

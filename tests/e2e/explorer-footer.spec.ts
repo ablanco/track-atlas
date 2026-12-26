@@ -292,3 +292,166 @@ for (const width of [375, 1042]) {
     await expect(drawer).toBeVisible();
   });
 }
+
+test("non-explorer shell grows with tall content and fills short viewports with min-h-dvh", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/en");
+  const tall = await page.evaluate(() => ({
+    innerHeight: window.innerHeight,
+    scrollHeight: document.documentElement.scrollHeight,
+    htmlHeight: document.documentElement.getBoundingClientRect().height,
+    bodyHeight: document.body.getBoundingClientRect().height,
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(tall.scrollHeight).toBeGreaterThan(tall.innerHeight);
+  expect(tall.bodyHeight).toBeGreaterThan(tall.innerHeight);
+  expect(tall.bodyHeight).toBeGreaterThanOrEqual(tall.scrollHeight - 1);
+  expect(tall.htmlHeight).toBeGreaterThanOrEqual(tall.scrollHeight - 1);
+  expect(tall.scrollWidth).toBeLessThanOrEqual(tall.innerWidth);
+
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.goto("/en/signup");
+  const short = await page.evaluate(() => ({
+    innerHeight: window.innerHeight,
+    bodyHeight: document.body.getBoundingClientRect().height,
+  }));
+  expect(short.bodyHeight).toBeGreaterThanOrEqual(short.innerHeight - 1);
+  const footerBox = (await page.getByRole("contentinfo").boundingBox())!;
+  expect(footerBox.y + footerBox.height).toBeGreaterThanOrEqual(
+    short.innerHeight - 1,
+  );
+});
+
+test("explorer shell locks to dynamic viewport height without clipping floating controls", async ({
+  page,
+}) => {
+  await stubBasemap(page);
+  const tracks = Array.from({ length: 20 }, (_, i) => ({
+    id: `10000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+    name: `Dynamic viewport track ${i + 1}`,
+    activity: "hiking",
+    difficulty: 3,
+    distanceMeters: 5000 + i * 250,
+    visibility: "public",
+    owner: {
+      id: "20000000-0000-4000-8000-000000000001",
+      name: "Walker",
+      avatarUrl: null,
+    },
+  }));
+  await page.route("**/api/tracks/explore?*", (route) =>
+    route.fulfill({
+      json: {
+        tracks,
+        total: tracks.length,
+        page: 1,
+        pageCount: 1,
+        scopeCount: tracks.length,
+        bounds: { maxDistanceKm: 20, maxElevationRangeMeters: 500 },
+        collection: null,
+        filters: {
+          q: "",
+          activities: [],
+          difficulties: [],
+          minDistanceKm: null,
+          maxDistanceKm: null,
+          maxElevationRangeMeters: null,
+          visibility: "all",
+          page: 1,
+        },
+      },
+    }),
+  );
+  await page.route("**/explore-geometry", (route) => route.abort());
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/en/tracks");
+  await expect(
+    page.getByRole("link", { name: "Dynamic viewport track 1", exact: true }),
+  ).toBeVisible();
+
+  const trigger = page.getByRole("button", {
+    name: "Information and preferences",
+    exact: true,
+  });
+
+  for (const viewport of [
+    { width: 375, height: 600 },
+    { width: 375, height: 812 },
+    { width: 667, height: 375 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const metrics = await page.evaluate(() => {
+      const list = document.querySelector("section ul")?.parentElement;
+      return {
+        innerHeight: window.innerHeight,
+        innerWidth: window.innerWidth,
+        bodyHeight: document.body.getBoundingClientRect().height,
+        bodyOverflowY: getComputedStyle(document.body).overflowY,
+        scrollHeight: document.documentElement.scrollHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        listScrollHeight: list?.scrollHeight ?? 0,
+        listClientHeight: list?.clientHeight ?? 0,
+      };
+    });
+    expect(
+      Math.abs(metrics.bodyHeight - metrics.innerHeight),
+    ).toBeLessThanOrEqual(1);
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+    expect(metrics.bodyOverflowY).not.toBe("hidden");
+    expect(metrics.listScrollHeight).toBeGreaterThan(metrics.listClientHeight);
+
+    await expect(trigger).toBeInViewport();
+    const triggerBox = (await trigger.boundingBox())!;
+    expect(triggerBox.x).toBeGreaterThanOrEqual(0);
+    expect(triggerBox.y).toBeGreaterThanOrEqual(0);
+    expect(triggerBox.x + triggerBox.width).toBeLessThanOrEqual(
+      viewport.width + 0.5,
+    );
+    expect(triggerBox.y + triggerBox.height).toBeLessThanOrEqual(
+      viewport.height + 0.5,
+    );
+
+    if (viewport.width < 1024) {
+      const switchButton = page.getByRole("button", {
+        name: "Map",
+        exact: true,
+      });
+      await expect(switchButton).toBeInViewport();
+      const switchBox = (await switchButton.boundingBox())!;
+      expect(switchBox.y).toBeGreaterThanOrEqual(0);
+      expect(switchBox.y + switchBox.height).toBeLessThanOrEqual(
+        viewport.height + 0.5,
+      );
+      expect(triggerBox.x + triggerBox.width).toBeLessThan(switchBox.x);
+
+      await switchButton.click();
+      const listButton = page.getByRole("button", {
+        name: "List",
+        exact: true,
+      });
+      await expect(listButton).toBeInViewport();
+      const mapMetrics = await page.evaluate(() => ({
+        innerHeight: window.innerHeight,
+        innerWidth: window.innerWidth,
+        scrollHeight: document.documentElement.scrollHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+      }));
+      expect(mapMetrics.scrollHeight).toBeLessThanOrEqual(
+        mapMetrics.innerHeight,
+      );
+      expect(mapMetrics.scrollWidth).toBeLessThanOrEqual(mapMetrics.innerWidth);
+      const listBox = (await listButton.boundingBox())!;
+      expect(listBox.y + listBox.height).toBeLessThanOrEqual(
+        viewport.height + 0.5,
+      );
+      expect(triggerBox.x + triggerBox.width).toBeLessThan(listBox.x);
+      await listButton.click();
+    }
+  }
+});

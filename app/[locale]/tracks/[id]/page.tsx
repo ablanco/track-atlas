@@ -392,7 +392,10 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
               aria-label={t("owner")}
               className="flex items-center gap-5"
             >
-              <Avatar className="size-32 shrink-0" aria-hidden="true">
+              <Avatar
+                className="size-32 shrink-0 rounded-xl"
+                aria-hidden="true"
+              >
                 <AvatarImage
                   src={`/api/tracks/${track.id}/avatar`}
                   alt=""

@@ -1,6 +1,7 @@
 "use client";
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
@@ -8,7 +9,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       attribute="data-theme"
       defaultTheme="system"
       enableSystem
-      storageKey="track-atlas-theme"
+      storageKey={THEME_STORAGE_KEY}
     >
       {children}
     </NextThemesProvider>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
-import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { PageFooter } from "@/components/page-footer";
 import { HeaderAuth } from "@/components/header-auth";
@@ -15,17 +14,8 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { FooterControls } from "@/components/footer-controls";
 import { ExplorerFooter } from "@/components/explorer-footer";
 import { SiteHeader } from "@/components/site-header";
+import { geistMono, geistSans } from "../fonts";
 import "../globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -44,9 +34,9 @@ export default async function RootLayout({
       lang={locale}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
-      <body className="h-full min-h-full flex flex-col">
+      <body className="min-h-dvh flex flex-col">
         <ThemeProvider>
           <NextIntlClientProvider>
             <a

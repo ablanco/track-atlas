@@ -85,10 +85,71 @@ test("explicit /en overrides Spanish cookie and browser preferences", async () =
   assert.match(await response.text(), /<html[^>]*lang="en"/);
 });
 
-test("unsupported /nl returns 404 without a locale redirect", async () => {
-  const response = await fetch(`${baseUrl}/nl`, { redirect: "manual" });
-  assert.equal(response.status, 404);
-  assert.equal(response.headers.get("location"), null);
+const tlsTerminationHeaders = {
+  Host: "trackatlas.net",
+  "X-Forwarded-Host": "trackatlas.net",
+  "X-Forwarded-Proto": "https",
+};
+
+for (const pathname of [
+  "/nl",
+  "/NL",
+  "/EN",
+  "/nl/tracks",
+  "/pt-BR",
+  "/zh-Hans",
+  "/es-419",
+  "/_not-found",
+]) {
+  for (const [label, headers] of [
+    ["directly", {}],
+    ["behind TLS termination", tlsTerminationHeaders],
+  ]) {
+    test(`unsupported ${pathname} returns branded 404 without a locale redirect ${label}`, async () => {
+      const response = await fetch(`${baseUrl}${pathname}`, {
+        headers,
+        redirect: "manual",
+      });
+      assert.equal(response.status, 404);
+      assert.equal(response.headers.get("location"), null);
+      assert.equal(response.headers.get("x-middleware-rewrite"), null);
+      assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+      const rawHtml = await response.text();
+      assert.doesNotMatch(rawHtml, /id="__next_error__"/);
+      assert.match(rawHtml, /<meta[^>]*name="robots"[^>]*noindex/i);
+      const html = renderedHtml(rawHtml);
+      assert.match(html, /Track Atlas/);
+      assert.match(html, /\b404\b/);
+      assert.match(html, /<a\b[^>]*href="\/en"/);
+      for (const [locale, name] of [
+        ["en", "English"],
+        ["es", "Español"],
+        ["fr", "Français"],
+        ["pt", "Português"],
+        ["de", "Deutsch"],
+        ["it", "Italiano"],
+      ]) {
+        assert.match(
+          html,
+          new RegExp(
+            `<a\\b[^>]*href="/${locale}"[^>]*lang="${locale}"[^>]*>${escapeHtml(name)}</a>`,
+          ),
+        );
+      }
+    });
+  }
+}
+
+test("forged internal not-found header cannot turn supported /en into 404", async () => {
+  const response = await fetch(`${baseUrl}/en`, {
+    headers: {
+      ...tlsTerminationHeaders,
+      "x-track-atlas-not-found": "1",
+    },
+    redirect: "manual",
+  });
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /<html[^>]*lang="en"/);
 });
 
 test("/next.svg remains an unredirected SVG asset", async () => {

@@ -26,7 +26,7 @@ export function ExploreShellSkeleton({ label }: { label: string }) {
           <Skeleton className="hidden h-9 w-24 sm:block" />
           <Skeleton className="hidden h-9 w-28 md:block" />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
           <div className="hidden lg:flex lg:w-96 lg:shrink-0 lg:flex-col lg:border-r">
             <div className="divide-y divide-border">
               {Array.from({ length: 5 }, (_, index) => (
@@ -40,7 +40,7 @@ export function ExploreShellSkeleton({ label }: { label: string }) {
               ))}
             </div>
           </div>
-          <div className="relative min-h-[50dvh] flex-1 bg-muted/30 p-3 lg:min-h-0">
+          <div className="relative min-h-0 flex-1 bg-muted/30 p-3">
             <Skeleton className="h-24 w-44 rounded-lg" />
             <div className="absolute top-3 right-3 flex flex-col gap-1.5">
               <Skeleton className="size-11 rounded-md" />

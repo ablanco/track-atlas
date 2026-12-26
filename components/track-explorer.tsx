@@ -502,7 +502,7 @@ export function TrackExplorer({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 py-12"
+        className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-5 pt-12 pb-[max(3rem,var(--explorer-footer-clearance))]"
       >
         {listFailure === "unauthorized" && authLabels ? (
           <ListSessionPrompt labels={authLabels} />
@@ -756,7 +756,7 @@ export function TrackExplorer({
                     </div>
                     <Skeleton className="size-8 shrink-0 rounded-md" />
                     <Skeleton className="size-8 shrink-0 rounded-md" />
-                    <Skeleton className="size-8 shrink-0 rounded-full" />
+                    <Skeleton className="size-8 shrink-0 rounded-lg" />
                   </div>
                 ))}
               </div>

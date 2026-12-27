@@ -2,7 +2,10 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { loadEnvConfig } from "@next/env";
 import type { BrowserContext, Locator } from "@playwright/test";
 import { Pool } from "pg";
+import sharp from "sharp";
+import { locales } from "../../i18n/locales";
 import { acceptFixtureDocuments } from "../helpers/legal-evidence";
+import { stubBasemap } from "../helpers/map";
 import {
   expect,
   expectColor,
@@ -20,6 +23,7 @@ const LIGHT_INPUT_BORDER = "#779294";
 const LIGHT_RING = "#137b69";
 const LIGHT_DESTRUCTIVE = "oklch(0.577 0.245 27.325)";
 
+const DARK_CARD = "#0d2e3b";
 const DARK_INPUT_SURFACE = "color-mix(in oklab, #5b858b 30%, transparent)";
 const DARK_INPUT_HOVER = "color-mix(in oklab, #5b858b 50%, transparent)";
 const DARK_PRIMARY = "#a9e7d3";
@@ -43,6 +47,7 @@ test.afterEach(async () => {
   try {
     await client.query("BEGIN");
     for (const id of createdUsers) {
+      await client.query("DELETE FROM stored_files WHERE owner_id = $1", [id]);
       await client.query("DELETE FROM users WHERE id = $1", [id]);
     }
     await client.query("COMMIT");
@@ -344,4 +349,182 @@ test("upload form Input, Textarea, file input, and RadioGroupItem preserve light
   await difficultyOne.click();
   await expectColor(difficultyOne, "background-color", DARK_PRIMARY);
   await expectColor(difficultyTwo, "background-color", DARK_INPUT_SURFACE);
+});
+
+test("all 6 locales render signup controls and footer LanguageSelect with light/dark surfaces and zero hydration errors", async ({
+  page,
+}) => {
+  for (const locale of locales) {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`/${locale}/signup`);
+    await expectTheme(page, "light");
+
+    const firstName = page.locator('main input[name="firstName"]');
+    const passwordInput = page.locator('main input[name="password"]');
+    const passwordGroup = passwordInput.locator(
+      'xpath=ancestor::*[@data-slot="input-group"][1]',
+    );
+    const footerSelect = page
+      .getByRole("contentinfo")
+      .locator('[data-slot="select-trigger"]');
+
+    await expectColor(firstName, "background-color", LIGHT_CARD);
+    await expectColor(firstName, "border-top-color", LIGHT_INPUT_BORDER);
+    await expectColor(passwordGroup, "background-color", LIGHT_CARD);
+    await expectColor(passwordInput, "background-color", TRANSPARENT);
+    await expectColor(footerSelect, "background-color", LIGHT_CARD);
+    await expectColor(footerSelect, "border-top-color", LIGHT_INPUT_BORDER);
+
+    await selectTheme(page, "dark");
+    await expectColor(firstName, "background-color", DARK_INPUT_SURFACE);
+    await expectColor(firstName, "border-top-color", DARK_INPUT_BORDER);
+    await expectColor(passwordGroup, "background-color", DARK_INPUT_SURFACE);
+    await expectColor(passwordInput, "background-color", TRANSPARENT);
+    await expectColor(footerSelect, "background-color", DARK_INPUT_SURFACE);
+    await expectColor(footerSelect, "border-top-color", DARK_INPUT_BORDER);
+
+    await selectTheme(page, "light");
+  }
+
+  // Homepage footer uses bg-card (#ffffff); LanguageSelect stays clearly bounded
+  await page.goto("/en");
+  await expectTheme(page, "light");
+  const homeFooter = page.getByRole("contentinfo");
+  const homeSelect = homeFooter.locator('[data-slot="select-trigger"]');
+  await expectColor(homeFooter, "background-color", LIGHT_CARD);
+  await expectColor(homeSelect, "background-color", LIGHT_CARD);
+  await expect(homeSelect).toHaveCSS("border-top-width", "1px");
+  await expectColor(homeSelect, "border-top-color", LIGHT_INPUT_BORDER);
+  await expect(homeSelect).not.toHaveCSS("box-shadow", "none");
+
+  await selectTheme(page, "dark");
+  await expectColor(homeSelect, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(homeSelect, "border-top-color", DARK_INPUT_BORDER);
+});
+
+test("nested bg-card photo picker caption Input remains clearly bounded in light and dark modes", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  await signInSyntheticUser(context, baseURL!);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/en/tracks/upload");
+  await expectTheme(page, "light");
+
+  const image = await sharp({
+    create: { width: 40, height: 30, channels: 3, background: "#2e7d32" },
+  })
+    .jpeg()
+    .toBuffer();
+
+  const photoRegion = page.getByRole("region", { name: "Photos", exact: true });
+  await photoRegion.locator('input[type="file"][multiple]').setInputFiles({
+    name: "trail-view.jpg",
+    mimeType: "image/jpeg",
+    buffer: image,
+  });
+
+  const stagedCard = photoRegion.locator("ol > li").first();
+  const captionInput = stagedCard.getByLabel("Caption", { exact: true });
+  await expect(captionInput).toBeVisible();
+  // Wait for background staging upload to settle so teardown sees a clean state.
+  await expect(stagedCard.locator('[role="status"]')).toHaveCount(0);
+
+  await expectColor(stagedCard, "background-color", LIGHT_CARD);
+  await expectColor(captionInput, "background-color", LIGHT_CARD);
+  await expect(captionInput).toHaveCSS("border-top-width", "1px");
+  await expect(captionInput).toHaveCSS("border-top-style", "solid");
+  await expectColor(captionInput, "border-top-color", LIGHT_INPUT_BORDER);
+  await expect(captionInput).not.toHaveCSS("box-shadow", "none");
+
+  const restingShadow = await captionInput.evaluate(
+    (element) => getComputedStyle(element).boxShadow,
+  );
+  await captionInput.focus();
+  await expect(captionInput).toBeFocused();
+  await expectColor(captionInput, "border-top-color", LIGHT_RING);
+  await expect
+    .poll(() =>
+      captionInput.evaluate((element) => getComputedStyle(element).boxShadow),
+    )
+    .not.toBe(restingShadow);
+  await captionInput.blur();
+
+  await selectTheme(page, "dark");
+  await expectColor(stagedCard, "background-color", DARK_CARD);
+  await expectColor(captionInput, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(captionInput, "border-top-color", DARK_INPUT_BORDER);
+});
+
+test("explorer search Input and activity SelectTrigger use white light surfaces and preserved dark/hover/focus states", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await stubBasemap(page);
+  await page.goto("/en/tracks");
+  await expectTheme(page, "light");
+
+  const searchInput = page.locator('search input[type="search"]');
+  const activityTrigger = page
+    .locator('search [data-slot="select-trigger"]')
+    .first();
+
+  await expect(searchInput).toBeEnabled();
+  await expect(activityTrigger).toBeVisible();
+
+  await expectColor(searchInput, "background-color", LIGHT_CARD);
+  await expect(searchInput).toHaveCSS("border-top-width", "1px");
+  await expectColor(searchInput, "border-top-color", LIGHT_INPUT_BORDER);
+  await expect(searchInput).not.toHaveCSS("box-shadow", "none");
+
+  await expectColor(activityTrigger, "background-color", LIGHT_CARD);
+  await expect(activityTrigger).toHaveCSS("border-top-width", "1px");
+  await expectColor(activityTrigger, "border-top-color", LIGHT_INPUT_BORDER);
+  await expect(activityTrigger).not.toHaveCSS("box-shadow", "none");
+
+  // Hover state on activity SelectTrigger
+  await activityTrigger.hover();
+  await expectColor(activityTrigger, "background-color", LIGHT_MUTED_HOVER);
+  await page.mouse.move(0, 0);
+  await expectColor(activityTrigger, "background-color", LIGHT_CARD);
+
+  // Focus-visible on search Input and keyboard Tab to activity SelectTrigger
+  const searchRestingShadow = await searchInput.evaluate(
+    (element) => getComputedStyle(element).boxShadow,
+  );
+  await searchInput.focus();
+  await expect(searchInput).toBeFocused();
+  await expectColor(searchInput, "border-top-color", LIGHT_RING);
+  await expect
+    .poll(() =>
+      searchInput.evaluate((element) => getComputedStyle(element).boxShadow),
+    )
+    .not.toBe(searchRestingShadow);
+
+  const selectRestingShadow = await activityTrigger.evaluate(
+    (element) => getComputedStyle(element).boxShadow,
+  );
+  await page.keyboard.press("Tab");
+  await expect(activityTrigger).toBeFocused();
+  await expectColor(activityTrigger, "border-top-color", LIGHT_RING);
+  await expect
+    .poll(() =>
+      activityTrigger.evaluate(
+        (element) => getComputedStyle(element).boxShadow,
+      ),
+    )
+    .not.toBe(selectRestingShadow);
+  await activityTrigger.blur();
+
+  // Dark mode via system color scheme (explorer hides PageFooter)
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectTheme(page, "dark");
+  await expectColor(searchInput, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(searchInput, "border-top-color", DARK_INPUT_BORDER);
+  await expectColor(activityTrigger, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(activityTrigger, "border-top-color", DARK_INPUT_BORDER);
+
+  await activityTrigger.hover();
+  await expectColor(activityTrigger, "background-color", DARK_INPUT_HOVER);
 });

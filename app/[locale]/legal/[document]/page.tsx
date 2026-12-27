@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Loading from "../loading";
 import {
@@ -23,7 +24,7 @@ export async function generateMetadata({
   params,
 }: {
   params: Promise<{ document: string }>;
-}) {
+}): Promise<Metadata> {
   const { document } = await params;
   return legalDocumentMetadata(document);
 }

@@ -111,15 +111,15 @@ retaining `dark:bg-input/30` in dark mode:
 - Shared `components/ui/` primitives — `Input`, `Textarea`, `SelectTrigger`
   (with `hover:bg-muted/50` in light mode and `dark:hover:bg-input/50` in dark
   mode), outer `InputGroup`, and unchecked `RadioGroupItem` (preserving
-  `data-checked:bg-primary` when selected) — plus the shared raw `control` class
-  string in `components/admin/panel.tsx` follow this convention.
+  `data-checked:bg-primary` when selected) — plus the shared raw `adminControlClass`
+  string in `components/admin/shared.ts` follow this convention.
 - `InputGroupInput` and `InputGroupTextarea` stay `bg-transparent dark:bg-transparent`
   so the outer `InputGroup` owns a single unified surface with no seams around
   inline addons (such as `components/password-input.tsx` visibility toggles or
   settings email confirmation badges).
 - Controls inside elevated `bg-card` or `bg-popover` containers — including
   staged photo caption inputs (`components/photo-picker.tsx`), the admin record
-  edit form (`components/admin/panel.tsx`), dialogs, the homepage footer
+  edit form (`components/admin/edit-form.tsx`), dialogs, the homepage footer
   `LanguageSelect`, and map basemap `SelectTrigger` overlays
   (`components/explore-map-renderer.tsx`, `components/track-map-renderer.tsx`) —
   keep clear boundaries via their 1px `--input` border (`#779294` light /

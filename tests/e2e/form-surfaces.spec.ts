@@ -4,8 +4,16 @@ import type { BrowserContext, Locator } from "@playwright/test";
 import { Pool } from "pg";
 import sharp from "sharp";
 import { locales } from "../../i18n/locales";
+import {
+  FORM_SURFACE_COLORS,
+  expectFocusRing,
+  expectInvalidRing,
+  expectRingDelta,
+  readBoxShadow,
+} from "../helpers/form-surface-assertions";
 import { acceptFixtureDocuments } from "../helpers/legal-evidence";
 import { stubBasemap } from "../helpers/map";
+import { cleanupTrackOwners } from "../helpers/track-fixture-cleanup";
 import {
   expect,
   expectColor,
@@ -16,19 +24,7 @@ import {
 
 loadEnvConfig(process.cwd(), true);
 
-const LIGHT_CARD = "#ffffff";
-const LIGHT_MUTED_HOVER = "color-mix(in oklab, #e7efea 50%, transparent)";
-const LIGHT_PRIMARY = "#073b53";
-const LIGHT_INPUT_BORDER = "#779294";
-const LIGHT_RING = "#137b69";
-const LIGHT_DESTRUCTIVE = "oklch(0.577 0.245 27.325)";
-
-const DARK_CARD = "#0d2e3b";
-const DARK_INPUT_SURFACE = "color-mix(in oklab, #5b858b 30%, transparent)";
-const DARK_INPUT_HOVER = "color-mix(in oklab, #5b858b 50%, transparent)";
-const DARK_PRIMARY = "#a9e7d3";
-const DARK_INPUT_BORDER = "#5b858b";
-const TRANSPARENT = "rgba(0, 0, 0, 0)";
+const { light, dark, transparent } = FORM_SURFACE_COLORS;
 
 let pool: Pool;
 const createdUsers = new Set<string>();
@@ -43,20 +39,10 @@ test.afterAll(async () => {
 
 test.afterEach(async () => {
   if (createdUsers.size === 0) return;
-  const client = await pool.connect();
   try {
-    await client.query("BEGIN");
-    for (const id of createdUsers) {
-      await client.query("DELETE FROM stored_files WHERE owner_id = $1", [id]);
-      await client.query("DELETE FROM users WHERE id = $1", [id]);
-    }
-    await client.query("COMMIT");
-    createdUsers.clear();
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
+    await cleanupTrackOwners(pool, createdUsers);
   } finally {
-    client.release();
+    createdUsers.clear();
   }
 });
 
@@ -92,31 +78,30 @@ async function expectFileButtonDivider(
 ) {
   await expect
     .poll(() =>
-      locator.evaluate((element, expected) => {
+      locator.evaluate((element) => {
         const button = getComputedStyle(element, "::file-selector-button");
-        const context = document.createElement("canvas").getContext("2d")!;
-        const normalize = (color: string) => {
-          context.clearRect(0, 0, 1, 1);
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-          return Array.from(context.getImageData(0, 0, 1, 1).data).join(",");
-        };
         return {
           borderRightWidth: button.borderRightWidth,
           borderRightStyle: button.borderRightStyle,
-          borderColorMatches:
-            normalize(button.borderRightColor) === normalize(expected),
-          backgroundMatchesTransparent:
-            normalize(button.backgroundColor) === normalize("rgba(0, 0, 0, 0)"),
         };
-      }, expectedBorderColor),
+      }),
     )
     .toEqual({
       borderRightWidth: "1px",
       borderRightStyle: "solid",
-      borderColorMatches: true,
-      backgroundMatchesTransparent: true,
     });
+  await expectColor(
+    locator,
+    "border-right-color",
+    expectedBorderColor,
+    "::file-selector-button",
+  );
+  await expectColor(
+    locator,
+    "background-color",
+    transparent,
+    "::file-selector-button",
+  );
 }
 
 test("signup and footer controls use white light surfaces, transparent InputGroup inputs, and preserved dark/hover/focus states", async ({
@@ -138,44 +123,43 @@ test("signup and footer controls use white light surfaces, transparent InputGrou
     .getByRole("contentinfo")
     .locator('[data-slot="select-trigger"]');
 
-  await expectColor(firstName, "background-color", LIGHT_CARD);
-  await expectColor(passwordGroup, "background-color", LIGHT_CARD);
-  await expectColor(passwordInput, "background-color", TRANSPARENT);
-  await expectColor(passwordAddon, "background-color", TRANSPARENT);
-  await expectColor(footerSelect, "background-color", LIGHT_CARD);
+  await expectColor(firstName, "background-color", light.card);
+  await expectColor(passwordGroup, "background-color", light.card);
+  await expectColor(passwordInput, "background-color", transparent);
+  await expectColor(passwordAddon, "background-color", transparent);
+  await expectColor(footerSelect, "background-color", light.card);
 
   // Focus-visible ring on Input
-  await firstName.focus();
-  await expect(firstName).toBeFocused();
-  await expectColor(firstName, "border-top-color", LIGHT_RING);
-  await expect(firstName).not.toHaveCSS("box-shadow", "none");
+  await expectFocusRing(firstName);
 
   // Focus-visible ring on InputGroup when inner control receives keyboard focus
   const dobInput = page.locator('main input[name="dateOfBirth"]');
-  await dobInput.focus();
-  await page.keyboard.press("Tab");
-  await expect(passwordInput).toBeFocused();
-  await expectColor(passwordGroup, "border-top-color", LIGHT_RING);
-  await expect(passwordGroup).not.toHaveCSS("box-shadow", "none");
+  await expectFocusRing(passwordGroup, {
+    focusTarget: passwordInput,
+    trigger: async () => {
+      await dobInput.focus();
+      await page.keyboard.press("Tab");
+    },
+  });
 
   // Hover state on SelectTrigger in light mode
   await footerSelect.hover();
-  await expectColor(footerSelect, "background-color", LIGHT_MUTED_HOVER);
+  await expectColor(footerSelect, "background-color", light.hover);
   await page.mouse.move(0, 0);
-  await expectColor(footerSelect, "background-color", LIGHT_CARD);
+  await expectColor(footerSelect, "background-color", light.card);
 
   // Switch to dark mode and verify dark:bg-input/30 and dark:hover:bg-input/50 are preserved
   await selectTheme(page, "dark");
-  await expectColor(firstName, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(passwordGroup, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(passwordInput, "background-color", TRANSPARENT);
-  await expectColor(passwordAddon, "background-color", TRANSPARENT);
-  await expectColor(footerSelect, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(firstName, "background-color", dark.inputSurface);
+  await expectColor(passwordGroup, "background-color", dark.inputSurface);
+  await expectColor(passwordInput, "background-color", transparent);
+  await expectColor(passwordAddon, "background-color", transparent);
+  await expectColor(footerSelect, "background-color", dark.inputSurface);
 
   await footerSelect.hover();
-  await expectColor(footerSelect, "background-color", DARK_INPUT_HOVER);
+  await expectColor(footerSelect, "background-color", dark.hover);
   await page.mouse.move(0, 0);
-  await expectColor(footerSelect, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(footerSelect, "background-color", dark.inputSurface);
 });
 
 test("settings controls preserve white light surfaces, SelectTrigger hover/focus, disabled states, and file divider", async ({
@@ -201,49 +185,50 @@ test("settings controls preserve white light surfaces, SelectTrigger hover/focus
 
   await expect(preferenceSelect).toBeVisible();
 
-  await expectColor(firstName, "background-color", LIGHT_CARD);
-  await expectColor(dobInput, "background-color", LIGHT_CARD);
+  await expectColor(firstName, "background-color", light.card);
+  await expectColor(dobInput, "background-color", light.card);
   await expect(dobInput).toBeDisabled();
   await expect(dobInput).toHaveCSS("opacity", "0.5");
   await expect(dobInput).toHaveCSS("cursor", "not-allowed");
   await expect(dobInput).toHaveCSS("pointer-events", "none");
 
-  await expectColor(emailGroup, "background-color", LIGHT_CARD);
-  await expectColor(emailInput, "background-color", TRANSPARENT);
+  await expectColor(emailGroup, "background-color", light.card);
+  await expectColor(emailInput, "background-color", transparent);
   await expect(emailInput).toBeDisabled();
   await expect(emailInput).toHaveCSS("opacity", "0.5");
   await expect(emailInput).toHaveCSS("cursor", "not-allowed");
 
-  await expectColor(avatarInput, "background-color", LIGHT_CARD);
+  await expectColor(avatarInput, "background-color", light.card);
   await expect(avatarInput).toHaveCSS("cursor", "pointer");
-  await expectFileButtonDivider(avatarInput, LIGHT_INPUT_BORDER);
+  await expectFileButtonDivider(avatarInput, light.inputBorder);
 
-  await expectColor(preferenceSelect, "background-color", LIGHT_CARD);
+  await expectColor(preferenceSelect, "background-color", light.card);
   await preferenceSelect.hover();
-  await expectColor(preferenceSelect, "background-color", LIGHT_MUTED_HOVER);
+  await expectColor(preferenceSelect, "background-color", light.hover);
   await page.mouse.move(0, 0);
-  await expectColor(preferenceSelect, "background-color", LIGHT_CARD);
+  await expectColor(preferenceSelect, "background-color", light.card);
 
   // Keyboard focus-visible on SelectTrigger
   const discussionSwitch = page.locator('main [data-slot="switch"]').first();
-  await discussionSwitch.focus();
-  await page.keyboard.press("Tab");
-  await expect(preferenceSelect).toBeFocused();
-  await expectColor(preferenceSelect, "border-top-color", LIGHT_RING);
-  await expect(preferenceSelect).not.toHaveCSS("box-shadow", "none");
+  await expectFocusRing(preferenceSelect, {
+    trigger: async () => {
+      await discussionSwitch.focus();
+      await page.keyboard.press("Tab");
+    },
+  });
 
   // Dark mode retains dark:bg-input/30 and dark:hover:bg-input/50
   await selectTheme(page, "dark");
-  await expectColor(firstName, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(dobInput, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(emailGroup, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(emailInput, "background-color", TRANSPARENT);
-  await expectColor(avatarInput, "background-color", DARK_INPUT_SURFACE);
-  await expectFileButtonDivider(avatarInput, DARK_INPUT_BORDER);
-  await expectColor(preferenceSelect, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(firstName, "background-color", dark.inputSurface);
+  await expectColor(dobInput, "background-color", dark.inputSurface);
+  await expectColor(emailGroup, "background-color", dark.inputSurface);
+  await expectColor(emailInput, "background-color", transparent);
+  await expectColor(avatarInput, "background-color", dark.inputSurface);
+  await expectFileButtonDivider(avatarInput, dark.inputBorder);
+  await expectColor(preferenceSelect, "background-color", dark.inputSurface);
 
   await preferenceSelect.hover();
-  await expectColor(preferenceSelect, "background-color", DARK_INPUT_HOVER);
+  await expectColor(preferenceSelect, "background-color", dark.hover);
 });
 
 test("upload form Input, Textarea, file input, and RadioGroupItem preserve light/dark surfaces, checked, focus, and aria-invalid states", async ({
@@ -270,61 +255,62 @@ test("upload form Input, Textarea, file input, and RadioGroupItem preserve light
   await expect(nameInput).toBeEnabled();
 
   // Light mode resting surfaces
-  await expectColor(nameInput, "background-color", LIGHT_CARD);
-  await expectColor(descriptionTextarea, "background-color", LIGHT_CARD);
-  await expectColor(fileInput, "background-color", LIGHT_CARD);
-  await expectFileButtonDivider(fileInput, LIGHT_INPUT_BORDER);
+  await expectColor(nameInput, "background-color", light.card);
+  await expectColor(descriptionTextarea, "background-color", light.card);
+  await expectColor(fileInput, "background-color", light.card);
+  await expectFileButtonDivider(fileInput, light.inputBorder);
 
   // RadioGroupItem light mode unchecked (#ffffff) vs checked (primary)
   await expect(privateRadio).toHaveAttribute("data-checked", "");
   await expect(publicRadio).not.toHaveAttribute("data-checked", "");
-  await expectColor(privateRadio, "background-color", LIGHT_PRIMARY);
-  await expectColor(publicRadio, "background-color", LIGHT_CARD);
+  await expectColor(privateRadio, "background-color", light.primary);
+  await expectColor(publicRadio, "background-color", light.card);
 
-  await expectColor(difficultyOne, "background-color", LIGHT_CARD);
-  await expectColor(difficultyTwo, "background-color", LIGHT_CARD);
+  await expectColor(difficultyOne, "background-color", light.card);
+  await expectColor(difficultyTwo, "background-color", light.card);
 
   // Focus-visible on Textarea
-  await descriptionTextarea.focus();
-  await expect(descriptionTextarea).toBeFocused();
-  await expectColor(descriptionTextarea, "border-top-color", LIGHT_RING);
-  await expect(descriptionTextarea).not.toHaveCSS("box-shadow", "none");
+  await expectFocusRing(descriptionTextarea, { blurAfter: true });
 
   // Trigger aria-invalid on Input (#track-tags), Textarea (#track-description), and unchecked RadioGroupItem
   const tagInput = page.locator("#track-tags");
-  await tagInput.locator("..").getByRole("button").click();
-  await expect(tagInput).toHaveAttribute("aria-invalid", "true");
-  await page.locator("h1").click();
-  await expectColor(tagInput, "background-color", LIGHT_CARD);
-  await expectColor(tagInput, "border-top-color", LIGHT_DESTRUCTIVE);
-  await expect(tagInput).not.toHaveCSS("box-shadow", "none");
-
-  await nameInput.fill("Surface Check");
-  await fileInput.setInputFiles({
-    name: "surface-check.gpx",
-    mimeType: "application/gpx+xml",
-    buffer: Buffer.from(
-      '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test"><trk><trkseg><trkpt lat="40" lon="-3"/><trkpt lat="40.001" lon="-3.001"/></trkseg></trk></gpx>',
-    ),
+  await expectInvalidRing(tagInput, async () => {
+    await tagInput.locator("..").getByRole("button").click();
+    await expect(tagInput).toHaveAttribute("aria-invalid", "true");
+    await page.locator("h1").click();
   });
-  const submitButton = page.locator('main form button[type="submit"]');
-  await expect(submitButton).toBeEnabled();
-  await submitButton.click();
-  await expect(descriptionTextarea).toHaveAttribute("aria-invalid", "true");
-  await expect(difficultyTwo).toHaveAttribute("aria-invalid", "true");
+  await expectColor(tagInput, "background-color", light.card);
 
-  await page.locator("h1").click();
-  await expectColor(descriptionTextarea, "background-color", LIGHT_CARD);
-  await expectColor(descriptionTextarea, "border-top-color", LIGHT_DESTRUCTIVE);
-  await expect(descriptionTextarea).not.toHaveCSS("box-shadow", "none");
-  await expectColor(difficultyTwo, "background-color", LIGHT_CARD);
-  await expectColor(difficultyTwo, "border-top-color", LIGHT_DESTRUCTIVE);
+  const difficultyTwoRestingShadow = await readBoxShadow(difficultyTwo);
+  await expectInvalidRing(descriptionTextarea, async () => {
+    await nameInput.fill("Surface Check");
+    await fileInput.setInputFiles({
+      name: "surface-check.gpx",
+      mimeType: "application/gpx+xml",
+      buffer: Buffer.from(
+        '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test"><trk><trkseg><trkpt lat="40" lon="-3"/><trkpt lat="40.001" lon="-3.001"/></trkseg></trk></gpx>',
+      ),
+    });
+    const submitButton = page.locator('main form button[type="submit"]');
+    await expect(submitButton).toBeEnabled();
+    await submitButton.click();
+    await expect(descriptionTextarea).toHaveAttribute("aria-invalid", "true");
+    await expect(difficultyTwo).toHaveAttribute("aria-invalid", "true");
+    await page.locator("h1").click();
+  });
+  await expectColor(descriptionTextarea, "background-color", light.card);
+  await expectColor(difficultyTwo, "background-color", light.card);
+  await expectRingDelta(
+    difficultyTwo,
+    difficultyTwoRestingShadow,
+    light.destructive,
+  );
 
   // Checking a RadioGroupItem transitions it from bg-card to data-checked:bg-primary
   await difficultyOne.click();
   await expect(difficultyOne).toHaveAttribute("data-checked", "");
-  await expectColor(difficultyOne, "background-color", LIGHT_PRIMARY);
-  await expectColor(difficultyTwo, "background-color", LIGHT_CARD);
+  await expectColor(difficultyOne, "background-color", light.primary);
+  await expectColor(difficultyTwo, "background-color", light.card);
 
   // Reload in dark mode and verify all dark surfaces and checked/unchecked RadioGroupItem
   await selectTheme(page, "dark");
@@ -332,23 +318,19 @@ test("upload form Input, Textarea, file input, and RadioGroupItem preserve light
   await expectTheme(page, "dark");
   await expect(nameInput).toBeEnabled();
 
-  await expectColor(nameInput, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(
-    descriptionTextarea,
-    "background-color",
-    DARK_INPUT_SURFACE,
-  );
-  await expectColor(fileInput, "background-color", DARK_INPUT_SURFACE);
-  await expectFileButtonDivider(fileInput, DARK_INPUT_BORDER);
+  await expectColor(nameInput, "background-color", dark.inputSurface);
+  await expectColor(descriptionTextarea, "background-color", dark.inputSurface);
+  await expectColor(fileInput, "background-color", dark.inputSurface);
+  await expectFileButtonDivider(fileInput, dark.inputBorder);
 
   await expect(privateRadio).toHaveAttribute("data-checked", "");
-  await expectColor(privateRadio, "background-color", DARK_PRIMARY);
-  await expectColor(publicRadio, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(privateRadio, "background-color", dark.primary);
+  await expectColor(publicRadio, "background-color", dark.inputSurface);
 
-  await expectColor(difficultyOne, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(difficultyOne, "background-color", dark.inputSurface);
   await difficultyOne.click();
-  await expectColor(difficultyOne, "background-color", DARK_PRIMARY);
-  await expectColor(difficultyTwo, "background-color", DARK_INPUT_SURFACE);
+  await expectColor(difficultyOne, "background-color", dark.primary);
+  await expectColor(difficultyTwo, "background-color", dark.inputSurface);
 });
 
 test("all 6 locales render signup controls and footer LanguageSelect with light/dark surfaces and zero hydration errors", async ({
@@ -368,20 +350,20 @@ test("all 6 locales render signup controls and footer LanguageSelect with light/
       .getByRole("contentinfo")
       .locator('[data-slot="select-trigger"]');
 
-    await expectColor(firstName, "background-color", LIGHT_CARD);
-    await expectColor(firstName, "border-top-color", LIGHT_INPUT_BORDER);
-    await expectColor(passwordGroup, "background-color", LIGHT_CARD);
-    await expectColor(passwordInput, "background-color", TRANSPARENT);
-    await expectColor(footerSelect, "background-color", LIGHT_CARD);
-    await expectColor(footerSelect, "border-top-color", LIGHT_INPUT_BORDER);
+    await expectColor(firstName, "background-color", light.card);
+    await expectColor(firstName, "border-top-color", light.inputBorder);
+    await expectColor(passwordGroup, "background-color", light.card);
+    await expectColor(passwordInput, "background-color", transparent);
+    await expectColor(footerSelect, "background-color", light.card);
+    await expectColor(footerSelect, "border-top-color", light.inputBorder);
 
     await selectTheme(page, "dark");
-    await expectColor(firstName, "background-color", DARK_INPUT_SURFACE);
-    await expectColor(firstName, "border-top-color", DARK_INPUT_BORDER);
-    await expectColor(passwordGroup, "background-color", DARK_INPUT_SURFACE);
-    await expectColor(passwordInput, "background-color", TRANSPARENT);
-    await expectColor(footerSelect, "background-color", DARK_INPUT_SURFACE);
-    await expectColor(footerSelect, "border-top-color", DARK_INPUT_BORDER);
+    await expectColor(firstName, "background-color", dark.inputSurface);
+    await expectColor(firstName, "border-top-color", dark.inputBorder);
+    await expectColor(passwordGroup, "background-color", dark.inputSurface);
+    await expectColor(passwordInput, "background-color", transparent);
+    await expectColor(footerSelect, "background-color", dark.inputSurface);
+    await expectColor(footerSelect, "border-top-color", dark.inputBorder);
 
     await selectTheme(page, "light");
   }
@@ -391,15 +373,15 @@ test("all 6 locales render signup controls and footer LanguageSelect with light/
   await expectTheme(page, "light");
   const homeFooter = page.getByRole("contentinfo");
   const homeSelect = homeFooter.locator('[data-slot="select-trigger"]');
-  await expectColor(homeFooter, "background-color", LIGHT_CARD);
-  await expectColor(homeSelect, "background-color", LIGHT_CARD);
+  await expectColor(homeFooter, "background-color", light.card);
+  await expectColor(homeSelect, "background-color", light.card);
   await expect(homeSelect).toHaveCSS("border-top-width", "1px");
-  await expectColor(homeSelect, "border-top-color", LIGHT_INPUT_BORDER);
+  await expectColor(homeSelect, "border-top-color", light.inputBorder);
   await expect(homeSelect).not.toHaveCSS("box-shadow", "none");
 
   await selectTheme(page, "dark");
-  await expectColor(homeSelect, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(homeSelect, "border-top-color", DARK_INPUT_BORDER);
+  await expectColor(homeSelect, "background-color", dark.inputSurface);
+  await expectColor(homeSelect, "border-top-color", dark.inputBorder);
 });
 
 test("nested bg-card photo picker caption Input remains clearly bounded in light and dark modes", async ({
@@ -431,30 +413,19 @@ test("nested bg-card photo picker caption Input remains clearly bounded in light
   // Wait for background staging upload to settle so teardown sees a clean state.
   await expect(stagedCard.locator('[role="status"]')).toHaveCount(0);
 
-  await expectColor(stagedCard, "background-color", LIGHT_CARD);
-  await expectColor(captionInput, "background-color", LIGHT_CARD);
+  await expectColor(stagedCard, "background-color", light.card);
+  await expectColor(captionInput, "background-color", light.card);
   await expect(captionInput).toHaveCSS("border-top-width", "1px");
   await expect(captionInput).toHaveCSS("border-top-style", "solid");
-  await expectColor(captionInput, "border-top-color", LIGHT_INPUT_BORDER);
+  await expectColor(captionInput, "border-top-color", light.inputBorder);
   await expect(captionInput).not.toHaveCSS("box-shadow", "none");
 
-  const restingShadow = await captionInput.evaluate(
-    (element) => getComputedStyle(element).boxShadow,
-  );
-  await captionInput.focus();
-  await expect(captionInput).toBeFocused();
-  await expectColor(captionInput, "border-top-color", LIGHT_RING);
-  await expect
-    .poll(() =>
-      captionInput.evaluate((element) => getComputedStyle(element).boxShadow),
-    )
-    .not.toBe(restingShadow);
-  await captionInput.blur();
+  await expectFocusRing(captionInput, { blurAfter: true });
 
   await selectTheme(page, "dark");
-  await expectColor(stagedCard, "background-color", DARK_CARD);
-  await expectColor(captionInput, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(captionInput, "border-top-color", DARK_INPUT_BORDER);
+  await expectColor(stagedCard, "background-color", dark.card);
+  await expectColor(captionInput, "background-color", dark.inputSurface);
+  await expectColor(captionInput, "border-top-color", dark.inputBorder);
 });
 
 test("explorer search Input and activity SelectTrigger use white light surfaces and preserved dark/hover/focus states", async ({
@@ -473,58 +444,37 @@ test("explorer search Input and activity SelectTrigger use white light surfaces 
   await expect(searchInput).toBeEnabled();
   await expect(activityTrigger).toBeVisible();
 
-  await expectColor(searchInput, "background-color", LIGHT_CARD);
+  await expectColor(searchInput, "background-color", light.card);
   await expect(searchInput).toHaveCSS("border-top-width", "1px");
-  await expectColor(searchInput, "border-top-color", LIGHT_INPUT_BORDER);
+  await expectColor(searchInput, "border-top-color", light.inputBorder);
   await expect(searchInput).not.toHaveCSS("box-shadow", "none");
 
-  await expectColor(activityTrigger, "background-color", LIGHT_CARD);
+  await expectColor(activityTrigger, "background-color", light.card);
   await expect(activityTrigger).toHaveCSS("border-top-width", "1px");
-  await expectColor(activityTrigger, "border-top-color", LIGHT_INPUT_BORDER);
+  await expectColor(activityTrigger, "border-top-color", light.inputBorder);
   await expect(activityTrigger).not.toHaveCSS("box-shadow", "none");
 
   // Hover state on activity SelectTrigger
   await activityTrigger.hover();
-  await expectColor(activityTrigger, "background-color", LIGHT_MUTED_HOVER);
+  await expectColor(activityTrigger, "background-color", light.hover);
   await page.mouse.move(0, 0);
-  await expectColor(activityTrigger, "background-color", LIGHT_CARD);
+  await expectColor(activityTrigger, "background-color", light.card);
 
   // Focus-visible on search Input and keyboard Tab to activity SelectTrigger
-  const searchRestingShadow = await searchInput.evaluate(
-    (element) => getComputedStyle(element).boxShadow,
-  );
-  await searchInput.focus();
-  await expect(searchInput).toBeFocused();
-  await expectColor(searchInput, "border-top-color", LIGHT_RING);
-  await expect
-    .poll(() =>
-      searchInput.evaluate((element) => getComputedStyle(element).boxShadow),
-    )
-    .not.toBe(searchRestingShadow);
-
-  const selectRestingShadow = await activityTrigger.evaluate(
-    (element) => getComputedStyle(element).boxShadow,
-  );
-  await page.keyboard.press("Tab");
-  await expect(activityTrigger).toBeFocused();
-  await expectColor(activityTrigger, "border-top-color", LIGHT_RING);
-  await expect
-    .poll(() =>
-      activityTrigger.evaluate(
-        (element) => getComputedStyle(element).boxShadow,
-      ),
-    )
-    .not.toBe(selectRestingShadow);
-  await activityTrigger.blur();
+  await expectFocusRing(searchInput);
+  await expectFocusRing(activityTrigger, {
+    trigger: () => page.keyboard.press("Tab"),
+    blurAfter: true,
+  });
 
   // Dark mode via system color scheme (explorer hides PageFooter)
   await page.emulateMedia({ colorScheme: "dark" });
   await expectTheme(page, "dark");
-  await expectColor(searchInput, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(searchInput, "border-top-color", DARK_INPUT_BORDER);
-  await expectColor(activityTrigger, "background-color", DARK_INPUT_SURFACE);
-  await expectColor(activityTrigger, "border-top-color", DARK_INPUT_BORDER);
+  await expectColor(searchInput, "background-color", dark.inputSurface);
+  await expectColor(searchInput, "border-top-color", dark.inputBorder);
+  await expectColor(activityTrigger, "background-color", dark.inputSurface);
+  await expectColor(activityTrigger, "border-top-color", dark.inputBorder);
 
   await activityTrigger.hover();
-  await expectColor(activityTrigger, "background-color", DARK_INPUT_HOVER);
+  await expectColor(activityTrigger, "background-color", dark.hover);
 });

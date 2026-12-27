@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import {
+  FORM_SURFACE_COLORS,
+  expectColor,
+  expectFocusRing,
+} from "../helpers/form-surface-assertions";
 import { stubBasemap } from "../helpers/map";
 
 const geometry = {
@@ -172,37 +177,6 @@ for (const blocked of ["all", "writes"] as const) {
   });
 }
 
-async function expectColor(
-  locator: ReturnType<import("@playwright/test").Page["locator"]>,
-  property: string,
-  expected: string,
-) {
-  await expect
-    .poll(
-      () =>
-        locator.evaluate(
-          (element, { property, expected }) => {
-            const context = document.createElement("canvas").getContext("2d")!;
-            const colors = [
-              getComputedStyle(element).getPropertyValue(property),
-              expected,
-            ].map((color) => {
-              context.clearRect(0, 0, 1, 1);
-              context.fillStyle = color;
-              context.fillRect(0, 0, 1, 1);
-              return Array.from(context.getImageData(0, 0, 1, 1).data).join(
-                ",",
-              );
-            });
-            return colors[0] === colors[1] ? "match" : colors[0];
-          },
-          { property, expected },
-        ),
-      { message: `${property} should render as ${expected}` },
-    )
-    .toBe("match");
-}
-
 test("basemap SelectTrigger uses white light surface, visible border, hover/focus states, and dark surface in explore and track maps", async ({
   page,
 }) => {
@@ -238,34 +212,40 @@ test("basemap SelectTrigger uses white light surface, visible border, hover/focu
     await page.getByRole("button", { name: "Light", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
-    await expectColor(selector, "background-color", "#ffffff");
+    await expectColor(
+      selector,
+      "background-color",
+      FORM_SURFACE_COLORS.light.card,
+    );
     await expect(selector).toHaveCSS("border-top-width", "1px");
     await expect(selector).toHaveCSS("border-top-style", "solid");
-    await expectColor(selector, "border-top-color", "#779294");
+    await expectColor(
+      selector,
+      "border-top-color",
+      FORM_SURFACE_COLORS.light.inputBorder,
+    );
     await expect(selector).not.toHaveCSS("box-shadow", "none");
 
     await selector.hover();
     await expectColor(
       selector,
       "background-color",
-      "color-mix(in oklab, #e7efea 50%, transparent)",
+      FORM_SURFACE_COLORS.light.hover,
     );
     await page.mouse.move(0, 0);
-    await expectColor(selector, "background-color", "#ffffff");
-
-    const restingShadow = await selector.evaluate(
-      (element) => getComputedStyle(element).boxShadow,
+    await expectColor(
+      selector,
+      "background-color",
+      FORM_SURFACE_COLORS.light.card,
     );
-    await page.keyboard.press("Tab");
-    await selector.focus();
-    await expect(selector).toBeFocused();
-    await expectColor(selector, "border-top-color", "#137b69");
-    await expect
-      .poll(() =>
-        selector.evaluate((element) => getComputedStyle(element).boxShadow),
-      )
-      .not.toBe(restingShadow);
-    await selector.blur();
+
+    await expectFocusRing(selector, {
+      trigger: async () => {
+        await page.keyboard.press("Tab");
+        await selector.focus();
+      },
+      blurAfter: true,
+    });
 
     await page.getByRole("button", { name: "Dark", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -273,21 +253,25 @@ test("basemap SelectTrigger uses white light surface, visible border, hover/focu
     await expectColor(
       selector,
       "background-color",
-      "color-mix(in oklab, #5b858b 30%, transparent)",
+      FORM_SURFACE_COLORS.dark.inputSurface,
     );
-    await expectColor(selector, "border-top-color", "#5b858b");
+    await expectColor(
+      selector,
+      "border-top-color",
+      FORM_SURFACE_COLORS.dark.inputBorder,
+    );
 
     await selector.hover();
     await expectColor(
       selector,
       "background-color",
-      "color-mix(in oklab, #5b858b 50%, transparent)",
+      FORM_SURFACE_COLORS.dark.hover,
     );
     await page.mouse.move(0, 0);
     await expectColor(
       selector,
       "background-color",
-      "color-mix(in oklab, #5b858b 30%, transparent)",
+      FORM_SURFACE_COLORS.dark.inputSurface,
     );
   };
 

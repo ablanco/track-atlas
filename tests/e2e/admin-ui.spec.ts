@@ -28,6 +28,10 @@ import { loadEnvConfig } from "@next/env";
 import { Pool } from "pg";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { selectTheme, expectTheme, expectColor } from "./fixtures";
+import {
+  FORM_SURFACE_COLORS,
+  expectFocusRing,
+} from "../helpers/form-surface-assertions";
 import { cleanupTrackOwners } from "../helpers/track-fixture-cleanup";
 loadEnvConfig(process.cwd(), true);
 for (const locale of ["en", "es"]) {
@@ -788,34 +792,14 @@ test("admin filter and edit controls use white light surface and retain dark sur
       controls: ReturnType<typeof page.locator>[],
       theme: "light" | "dark",
     ) => {
-      const expectedBg =
-        theme === "light"
-          ? "#ffffff"
-          : "color-mix(in oklab, #5b858b 30%, transparent)";
-      const expectedBorder = theme === "light" ? "#779294" : "#5b858b";
+      const colors = FORM_SURFACE_COLORS[theme];
       for (const locator of controls) {
         await expect(locator).toBeVisible();
-        await expectColor(locator, "background-color", expectedBg);
-        await expectColor(locator, "border-top-color", expectedBorder);
+        await expectColor(locator, "background-color", colors.inputSurface);
+        await expectColor(locator, "border-top-color", colors.inputBorder);
         await expect(locator).toHaveCSS("border-top-width", "1px");
         await expect(locator).not.toHaveCSS("box-shadow", "none");
       }
-    };
-
-    const assertFocusStyles = async (
-      locator: ReturnType<typeof page.locator>,
-    ) => {
-      const restingShadow = await locator.evaluate(
-        (element) => getComputedStyle(element).boxShadow,
-      );
-      await locator.focus();
-      await expectColor(locator, "border-top-color", "#137b69");
-      await expect
-        .poll(() =>
-          locator.evaluate((element) => getComputedStyle(element).boxShadow),
-        )
-        .not.toBe(restingShadow);
-      await locator.blur();
     };
 
     await page.goto("/en/admin/tracks");
@@ -828,7 +812,7 @@ test("admin filter and edit controls use white light surface and retain dark sur
       page.locator('select[name="sort"]'),
     ];
     await assertControlSurface(filterControls, "light");
-    await assertFocusStyles(filterControls[0]);
+    await expectFocusRing(filterControls[0], { blurAfter: true });
 
     await selectTheme(page, "dark");
     await assertControlSurface(filterControls, "dark");
@@ -842,17 +826,25 @@ test("admin filter and edit controls use white light surface and retain dark sur
     await expect(editForm).toBeVisible();
 
     await selectTheme(page, "light");
-    await expectColor(editForm, "background-color", "#ffffff");
+    await expectColor(
+      editForm,
+      "background-color",
+      FORM_SURFACE_COLORS.light.card,
+    );
     const editControls = [
       editForm.locator('input[name="name"]'),
       editForm.locator('select[name="activity"]'),
       editForm.locator('textarea[name="tags"]'),
     ];
     await assertControlSurface(editControls, "light");
-    await assertFocusStyles(editControls[0]);
+    await expectFocusRing(editControls[0], { blurAfter: true });
 
     await selectTheme(page, "dark");
-    await expectColor(editForm, "background-color", "#0d2e3b");
+    await expectColor(
+      editForm,
+      "background-color",
+      FORM_SURFACE_COLORS.dark.card,
+    );
     await assertControlSurface(editControls, "dark");
   } finally {
     if (userId) await cleanupTrackOwners(pool, [userId]);

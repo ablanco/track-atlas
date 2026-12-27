@@ -2,10 +2,10 @@ import {
   expect,
   test as base,
   type ConsoleMessage,
-  type Locator,
   type Page,
 } from "@playwright/test";
 import { verifyEmailHarness } from "../helpers/email-harness";
+import { expectColor } from "../helpers/form-surface-assertions";
 
 const hydrationError =
   /hydration|hydrated|didn't match|does not match|Minified React error #(418|419|421|422|423|425)\b/i;
@@ -81,37 +81,7 @@ export async function expectTheme(page: Page, theme: "light" | "dark") {
   );
 }
 
-// Normalize CSS Color 4 values (lab/oklch) through the browser's color engine.
-export async function expectColor(
-  locator: Locator,
-  property: string,
-  expected: string,
-) {
-  await expect
-    .poll(
-      () =>
-        locator.evaluate(
-          (element, { property, expected }) => {
-            const context = document.createElement("canvas").getContext("2d")!;
-            const colors = [
-              getComputedStyle(element).getPropertyValue(property),
-              expected,
-            ].map((color) => {
-              context.clearRect(0, 0, 1, 1);
-              context.fillStyle = color;
-              context.fillRect(0, 0, 1, 1);
-              return Array.from(context.getImageData(0, 0, 1, 1).data).join(
-                ",",
-              );
-            });
-            return colors[0] === colors[1] ? "match" : colors[0];
-          },
-          { property, expected },
-        ),
-      { message: `${property} should render as ${expected}` },
-    )
-    .toBe("match");
-}
+export { expectColor };
 
 export async function selectLanguage(
   page: Page,

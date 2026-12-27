@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import type { AdminMutationRequest } from "@/admin/types";
+import { parseAdminFieldErrors } from "@/admin/edit-validation";
+import type { AdminFieldErrors, AdminMutationRequest } from "@/admin/types";
 import { Alert } from "@/components/ui/alert";
 import {
   SidebarInset,
@@ -61,6 +62,8 @@ function AdminPanelState() {
   const [revision, setRevision] = useState(0);
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState<AdminMutationRequest | null>(null);
+  const [editFieldErrors, setEditFieldErrors] = useState<AdminFieldErrors>({});
+  const [editErrorCount, setEditErrorCount] = useState(0);
   const [notice, setNotice] = useState("");
   const mutationRequest = useRef<AbortController | null>(null);
   const key = pathname + "?" + query.toString();
@@ -75,6 +78,7 @@ function AdminPanelState() {
       setSnapshot(null);
       setSelected([]);
       setConfirm(null);
+      setEditFieldErrors({});
     };
     clear();
     // Discard errors with the authorized snapshot whenever the request changes.
@@ -155,8 +159,24 @@ function AdminPanelState() {
       });
       const body = await response.json();
       if (controller.signal.aborted) return;
-      if (!response.ok) throw Error(body.error ?? "unavailable");
+      if (!response.ok) {
+        if (response.status === 400 && confirm.operation === "update") {
+          const parsedErrors = parseAdminFieldErrors(
+            body.fieldErrors,
+            confirm.model,
+          );
+          if (parsedErrors) {
+            setConfirm(null);
+            setError("");
+            setEditFieldErrors(parsedErrors);
+            setEditErrorCount((v) => v + 1);
+            return;
+          }
+        }
+        throw Error(body.error ?? "unavailable");
+      }
       setConfirm(null);
+      setEditFieldErrors({});
       setSelected([]);
       if (confirm.operation === "delete") {
         toast.add({
@@ -292,6 +312,17 @@ function AdminPanelState() {
           back={back}
           pathname={pathname}
           query={query}
+          editFieldErrors={editFieldErrors}
+          editErrorCount={editErrorCount}
+          onClearEditFieldError={(field) =>
+            setEditFieldErrors((current) => {
+              if (!current[field]) return current;
+              const next = { ...current };
+              delete next[field];
+              return next;
+            })
+          }
+          onClearEditFieldErrors={() => setEditFieldErrors({})}
           onRequestMutation={setConfirm}
         />
       )}

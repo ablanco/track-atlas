@@ -889,6 +889,14 @@
       "notFound": "Questo record non esiste più.",
       "unavailable": "Impossibile completare la richiesta. Riprova."
     },
+    "validation": {
+      "summary": "Si prega di controllare i campi evidenziati.",
+      "required": "Questo campo è obbligatorio.",
+      "tooLong": "Questo valore è troppo lungo.",
+      "invalid": "Inserisci un valore valido.",
+      "future": "La data di nascita non può essere futura.",
+      "duplicate": "Questo valore è già in uso."
+    },
     "options": {
       "walking": "Camminare",
       "hiking": "Escursionismo",

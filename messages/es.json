@@ -889,6 +889,14 @@
       "notFound": "Este registro ya no existe.",
       "unavailable": "No se pudo completar la solicitud. Reinténtalo."
     },
+    "validation": {
+      "summary": "Revisa los campos resaltados.",
+      "required": "Este campo es obligatorio.",
+      "tooLong": "Este valor es demasiado largo.",
+      "invalid": "Introduce un valor válido.",
+      "future": "La fecha de nacimiento no puede estar en el futuro.",
+      "duplicate": "Este valor ya está en uso."
+    },
     "options": {
       "walking": "Caminar",
       "hiking": "Senderismo",

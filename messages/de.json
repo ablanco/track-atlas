@@ -889,6 +889,14 @@
       "notFound": "Dieser Datensatz existiert nicht mehr.",
       "unavailable": "Die Anfrage konnte nicht abgeschlossen werden. Versuchen Sie es erneut."
     },
+    "validation": {
+      "summary": "Bitte überprüfen Sie die hervorgehobenen Felder.",
+      "required": "Dieses Feld ist erforderlich.",
+      "tooLong": "Dieser Wert ist zu lang.",
+      "invalid": "Geben Sie einen gültigen Wert ein.",
+      "future": "Das Geburtsdatum darf nicht in der Zukunft liegen.",
+      "duplicate": "Dieser Wert wird bereits verwendet."
+    },
     "options": {
       "walking": "Gehen",
       "hiking": "Wandern",

@@ -3,7 +3,11 @@
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { adminEditableFields } from "@/admin/models";
-import type { AdminMutationRequest, AdminRecord } from "@/admin/types";
+import type {
+  AdminFieldErrors,
+  AdminMutationRequest,
+  AdminRecord,
+} from "@/admin/types";
 import { Button } from "@/components/ui/button";
 import { AdminEditForm } from "./edit-form";
 import { AdminPagination } from "./pagination";
@@ -30,6 +34,10 @@ export function AdminRecordDetail({
   back,
   pathname,
   query,
+  editFieldErrors,
+  editErrorCount,
+  onClearEditFieldError,
+  onClearEditFieldErrors,
   onRequestMutation,
 }: {
   model: string;
@@ -42,6 +50,10 @@ export function AdminRecordDetail({
   back: string;
   pathname: string;
   query: AdminQueryParams;
+  editFieldErrors?: AdminFieldErrors;
+  editErrorCount?: number;
+  onClearEditFieldError?(field: string): void;
+  onClearEditFieldErrors?(): void;
   onRequestMutation(request: AdminMutationRequest): void;
 }) {
   const t = useTranslations("Admin");
@@ -104,6 +116,10 @@ export function AdminRecordDetail({
           key={record.id + revision}
           model={model}
           record={record}
+          serverErrors={editFieldErrors}
+          serverErrorCount={editErrorCount}
+          onClearServerError={onClearEditFieldError}
+          onClearServerErrors={onClearEditFieldErrors}
           onSave={(values) =>
             onRequestMutation({
               model,

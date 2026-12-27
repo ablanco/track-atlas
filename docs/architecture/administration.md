@@ -64,7 +64,10 @@ and issue confirmation using database-backed address allowances. Delivery occurs
 after commit via the existing trusted-origin email service and shared daily budget.
 Failure returns `{ok:true,warning:'confirmationDeliveryFailed'}` and retains the
 saved address and revocations. Other successes return `{ok:true}`; errors expose
-only safe codes. Track deletion preserves deleted-upload receipts and cascades
+only safe codes, with HTTP 400 field-level validation and uniqueness rejections on
+`update` mutations additionally returning structured `fieldErrors` keyed by
+editable field name (structural and disallowed-field rejections omit `fieldErrors`).
+Track deletion preserves deleted-upload receipts and cascades
 derived data/memberships, while originals enter the existing cleanup queue.
 Eligible file deletion clears the current avatar and queues all physical versions
 for the same retryable cleanup; attached originals and pending files are rejected.
@@ -124,12 +127,19 @@ records and lifecycle consequences, including account-email invalidation.
 
 The UI submits the agreed POST `/api/admin/mutations` contract, re-fetches after
 success, and localizes confirmation-delivery warnings and safe request errors.
+Record edit forms validate editable fields client-side before opening the
+confirmation dialog using the shared browser-safe `admin/edit-validation.ts`
+module, and also surface HTTP 400 server `fieldErrors` (such as duplicate email
+or list-name conflicts) by closing the confirmation dialog and highlighting the
+affected inputs via `aria-invalid`, `aria-describedby`, inline field errors, and
+a focused destructive alert.
 Successful deletions show a localized shadcn success toast. Deleting from a detail
 page replaces that URL with the model list, preserving the originating list query
 instead of re-fetching the deleted record; bulk deletion refreshes the current list.
 The endpoint reauthorizes each operation in a database transaction. Track tags
 come from the authorized parent detail response and are saved only with a parent
-track edit. The server and UI share browser-safe editable-field definitions while
+track edit. The server and UI share browser-safe editable-field definitions and
+field validators while
 the server independently enforces every operation. No admin state is persisted in browser storage; hidden-page cleanup
 aborts reads and discards records/forms/selection, with fresh authorization on
 restore. Route refresh after logout or privilege changes replaces private UI.

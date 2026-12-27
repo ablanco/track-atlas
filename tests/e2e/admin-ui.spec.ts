@@ -27,7 +27,8 @@ for (const locale of ["en", "es"]) {
 import { loadEnvConfig } from "@next/env";
 import { Pool } from "pg";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
-import { selectTheme, expectTheme } from "./fixtures";
+import { selectTheme, expectTheme, expectColor } from "./fixtures";
+import { cleanupTrackOwners } from "../helpers/track-fixture-cleanup";
 loadEnvConfig(process.cwd(), true);
 for (const locale of ["en", "es"]) {
   test(`current admin menu, browsing and revocation (${locale})`, async ({
@@ -732,3 +733,129 @@ for (const locale of ["en", "es"]) {
     }
   });
 }
+
+test("admin filter and edit controls use white light surface and retain dark surface", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const token = randomBytes(32).toString("base64url");
+  let userId = "";
+  try {
+    userId = (
+      await pool.query(
+        "INSERT INTO users(first_name,last_name,email,password_hash,date_of_birth,admin,email_confirmed) VALUES ('Admin','Surface',$1,'synthetic','1990-01-01',true,true) RETURNING id",
+        [`admin-surface-${randomUUID()}@example.test`],
+      )
+    ).rows[0].id;
+    await acceptFixtureDocuments(pool, userId);
+    await pool.query(
+      "INSERT INTO sessions(user_id,token_hash,expires_at) VALUES($1,$2,now()+interval '1 hour')",
+      [userId, createHash("sha256").update(token).digest("hex")],
+    );
+    await context.addCookies([
+      {
+        name: "track_atlas_session",
+        value: token,
+        url: baseURL!,
+      },
+    ]);
+    const upload = await context.request.post("/api/tracks", {
+      headers: { origin: baseURL! },
+      multipart: {
+        requestId: randomUUID(),
+        name: "Admin surface check track",
+        description: "Checking admin form surfaces",
+        activity: "hiking",
+        difficulty: "2",
+        tags: '["ridge"]',
+        visibility: "private",
+        file: {
+          name: "surface.gpx",
+          mimeType: "application/gpx+xml",
+          buffer: Buffer.from(
+            '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test"><trk><trkseg><trkpt lat="40" lon="-3"/><trkpt lat="40.001" lon="-3.001"/></trkseg></trk></gpx>',
+          ),
+        },
+      },
+    });
+    expect(upload.status()).toBe(201);
+    const trackId = (await upload.json()).id as string;
+
+    const assertControlSurface = async (
+      controls: ReturnType<typeof page.locator>[],
+      theme: "light" | "dark",
+    ) => {
+      const expectedBg =
+        theme === "light"
+          ? "#ffffff"
+          : "color-mix(in oklab, #5b858b 30%, transparent)";
+      const expectedBorder = theme === "light" ? "#779294" : "#5b858b";
+      for (const locator of controls) {
+        await expect(locator).toBeVisible();
+        await expectColor(locator, "background-color", expectedBg);
+        await expectColor(locator, "border-top-color", expectedBorder);
+        await expect(locator).toHaveCSS("border-top-width", "1px");
+        await expect(locator).not.toHaveCSS("box-shadow", "none");
+      }
+    };
+
+    const assertFocusStyles = async (
+      locator: ReturnType<typeof page.locator>,
+    ) => {
+      const restingShadow = await locator.evaluate(
+        (element) => getComputedStyle(element).boxShadow,
+      );
+      await locator.focus();
+      await expectColor(locator, "border-top-color", "#137b69");
+      await expect
+        .poll(() =>
+          locator.evaluate((element) => getComputedStyle(element).boxShadow),
+        )
+        .not.toBe(restingShadow);
+      await locator.blur();
+    };
+
+    await page.goto("/en/admin/tracks");
+    await expect(page.getByRole("table")).toBeVisible();
+    await selectTheme(page, "light");
+
+    const filterControls = [
+      page.locator('input[name="q"]'),
+      page.locator('select[name="activity"]'),
+      page.locator('select[name="sort"]'),
+    ];
+    await assertControlSurface(filterControls, "light");
+    await assertFocusStyles(filterControls[0]);
+
+    await selectTheme(page, "dark");
+    await assertControlSurface(filterControls, "dark");
+
+    await page.goto(
+      `/en/admin/tracks/${encodeURIComponent(JSON.stringify([trackId]))}`,
+    );
+    const editForm = page.locator("form").filter({
+      has: page.getByRole("heading", { name: "Edit record", exact: true }),
+    });
+    await expect(editForm).toBeVisible();
+
+    await selectTheme(page, "light");
+    await expectColor(editForm, "background-color", "#ffffff");
+    const editControls = [
+      editForm.locator('input[name="name"]'),
+      editForm.locator('select[name="activity"]'),
+      editForm.locator('textarea[name="tags"]'),
+    ];
+    await assertControlSurface(editControls, "light");
+    await assertFocusStyles(editControls[0]);
+
+    await selectTheme(page, "dark");
+    await expectColor(editForm, "background-color", "#0d2e3b");
+    await assertControlSurface(editControls, "dark");
+  } finally {
+    if (userId) await cleanupTrackOwners(pool, [userId]);
+    await pool.end();
+  }
+});

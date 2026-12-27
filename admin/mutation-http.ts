@@ -62,8 +62,14 @@ export async function handleAdminMutation(
     );
   } catch (error) {
     const code = error instanceof AdminError ? error.code : "unavailable";
+    const fieldErrors =
+      error instanceof AdminError &&
+      error.fieldErrors &&
+      Object.keys(error.fieldErrors).length > 0
+        ? error.fieldErrors
+        : undefined;
     return Response.json(
-      { error: code },
+      fieldErrors ? { error: code, fieldErrors } : { error: code },
       {
         status: {
           unauthorized: 401,

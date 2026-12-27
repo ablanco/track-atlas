@@ -173,6 +173,15 @@ export function formatAdminMessage(t: AdminTranslator, code: string): string {
     : t("errors.unavailable");
 }
 
+export function formatAdminValidationError(
+  t: AdminTranslator,
+  code: string,
+): string {
+  return t.has("validation." + code)
+    ? t("validation." + code)
+    : t("validation.invalid");
+}
+
 export function formatAdminField(t: AdminTranslator, name: string): string {
   return t.has("fields." + name)
     ? t("fields." + name)
@@ -277,8 +286,14 @@ export function parseAdminEditFormValues(
     const raw = String(data.get(field) ?? "");
     values[field] = ["active", "admin"].includes(field)
       ? raw === "true"
+        ? true
+        : raw === "false"
+          ? false
+          : raw
       : field === "difficulty"
-        ? Number(raw)
+        ? raw.trim() === ""
+          ? null
+          : Number(raw)
         : field === "tags"
           ? raw
               .split("\n")

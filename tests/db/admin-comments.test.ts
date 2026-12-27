@@ -406,12 +406,21 @@ test("HTTP moderation reauthorizes, rejects creation and immutable fields, and c
     for (const invalid of [
       { ...body, operation: "create" },
       { ...body, values: { text: "x", author_id: f.actor } },
-      { ...body, values: { text: "\ud800" } },
-      { ...body, values: { text: "" } },
     ]) {
       const response = await request(invalid);
       assert.equal(response.status, 400);
       assert.deepEqual(await response.json(), { error: "invalidRequest" });
+    }
+    for (const [invalid, fieldErrors] of [
+      [{ ...body, values: { text: "\ud800" } }, { text: "invalid" }],
+      [{ ...body, values: { text: "" } }, { text: "required" }],
+    ] as const) {
+      const response = await request(invalid);
+      assert.equal(response.status, 400);
+      assert.deepEqual(await response.json(), {
+        error: "invalidRequest",
+        fieldErrors,
+      });
     }
     assert.equal(
       (await request(body, f.token, { "sec-fetch-site": "cross-site" })).status,

@@ -889,6 +889,14 @@
       "notFound": "This record no longer exists.",
       "unavailable": "Unable to complete the request. Try again."
     },
+    "validation": {
+      "summary": "Please check the highlighted fields.",
+      "required": "This field is required.",
+      "tooLong": "This value is too long.",
+      "invalid": "Enter a valid value.",
+      "future": "Date of birth cannot be in the future.",
+      "duplicate": "This value is already in use."
+    },
     "options": {
       "walking": "Walking",
       "hiking": "Hiking",

@@ -889,6 +889,14 @@
       "notFound": "Este registo não existe mais.",
       "unavailable": "Não foi possível concluir a solicitação. Tente novamente."
     },
+    "validation": {
+      "summary": "Verifique os campos destacados.",
+      "required": "Este campo é obrigatório.",
+      "tooLong": "Este valor é muito longo.",
+      "invalid": "Insira um valor válido.",
+      "future": "A data de nascimento não pode ser no futuro.",
+      "duplicate": "Este valor já está em utilização."
+    },
     "options": {
       "walking": "Caminhando",
       "hiking": "Caminhadas",

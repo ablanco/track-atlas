@@ -889,6 +889,14 @@
       "notFound": "Ce dossier n'existe plus.",
       "unavailable": "Impossible de finaliser la demande. Essayer à nouveau."
     },
+    "validation": {
+      "summary": "Veuillez vérifier les champs en surbrillance.",
+      "required": "Ce champ est obligatoire.",
+      "tooLong": "Cette valeur est trop longue.",
+      "invalid": "Entrez une valeur valide.",
+      "future": "La date de naissance ne peut pas être dans le futur.",
+      "duplicate": "Cette valeur est déjà utilisée."
+    },
     "options": {
       "walking": "Marcher",
       "hiking": "Randonnée",

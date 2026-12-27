@@ -14,6 +14,7 @@ import {
   formatAdminModelName,
   formatAdminRowLabel,
   formatAdminStorageSize,
+  formatAdminValidationError,
   formatAdminValue,
   getAdminConfirmConsequenceKey,
   getAdminModelColumns,
@@ -364,4 +365,31 @@ test("adminControlClass preserves light/dark surface and aria-invalid tokens", (
   assert.match(adminControlClass, /\bborder-input\b/);
   assert.match(adminControlClass, /\bshadow-xs\b/);
   assert.match(adminControlClass, /\baria-invalid:border-destructive\b/);
+});
+
+test("formatAdminValidationError translates known codes and falls back to invalid", () => {
+  const t = makeTranslator({
+    "validation.required": "Required",
+    "validation.invalid": "Invalid",
+  });
+  assert.equal(formatAdminValidationError(t, "required"), "Required");
+  assert.equal(formatAdminValidationError(t, "unknown"), "Invalid");
+});
+
+test("parseAdminEditFormValues returns null for blank difficulty and preserves invalid boolean text", () => {
+  const trackForm = new FormData();
+  trackForm.set("name", "Trail");
+  trackForm.set("description", "Desc");
+  trackForm.set("activity", "hiking");
+  trackForm.set("difficulty", "");
+  trackForm.set("visibility", "public");
+  trackForm.set("tags", "");
+  assert.equal(parseAdminEditFormValues("tracks", trackForm).difficulty, null);
+
+  const userForm = new FormData();
+  userForm.set("active", "maybe");
+  userForm.set("admin", "false");
+  const parsedUser = parseAdminEditFormValues("users", userForm);
+  assert.equal(parsedUser.active, "maybe");
+  assert.equal(parsedUser.admin, false);
 });

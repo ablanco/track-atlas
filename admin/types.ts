@@ -29,9 +29,13 @@ export type AdminMutationRequest = {
   ids: string[];
   values?: Record<string, AdminValue>;
 };
+export type AdminFieldErrorCode =
+  "required" | "tooLong" | "invalid" | "future" | "duplicate";
+export type AdminFieldErrors = Partial<Record<string, AdminFieldErrorCode>>;
 export class AdminError extends Error {
   constructor(
     public code: "unauthorized" | "forbidden" | "invalidRequest" | "notFound",
+    public fieldErrors?: AdminFieldErrors,
   ) {
     super(code);
   }

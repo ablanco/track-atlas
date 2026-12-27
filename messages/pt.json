@@ -955,7 +955,21 @@
     "photoOriginal": "Baixar original",
     "commentDeleteConsequences": "Exclua permanentemente esses comentários e seus proprietários responderão. Os limites de postagem permanecem em vigor. Esta ação não pode ser desfeita.",
     "replyDeleteConsequences": "Exclua permanentemente estas respostas. O proprietário do percurso poderá responder novamente, sujeito aos limites de postagem. Esta ação não pode ser desfeita.",
-    "discussionUpdateConsequences": "Apenas o texto muda. O autor, as associações e o horário de postagem original permanecem inalterados. Nenhuma notificação ou marcador de edição pública é adicionado."
+    "discussionUpdateConsequences": "Apenas o texto muda. O autor, as associações e o horário de postagem original permanecem inalterados. Nenhuma notificação ou marcador de edição pública é adicionado.",
+    "trackData": {
+      "title": "Pontos de amostra",
+      "rawJson": "JSON em bruto",
+      "empty": "Não existem pontos de amostra nesta página.",
+      "columns": {
+        "index": "Índice",
+        "segment": "Segmento",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "distance": "Distância",
+        "elevation": "Altitude",
+        "speed": "Velocidade"
+      }
+    }
   },
   "Sidebar": {
     "title": "Navegação administrativa",
@@ -1028,6 +1042,10 @@
     "current": "Leia a revisão atual",
     "history": "Revisões publicadas",
     "contents": "Conteúdo",
+    "descriptions": {
+      "terms": "Termos e Condições que regem as contas Track Atlas, os percursos carregados, a visibilidade, as licenças e a segurança.",
+      "privacy": "Política de Privacidade que explica como o Track Atlas trata os dados de conta, os cookies, os fornecedores de mapas, a conservação e os seus direitos."
+    },
     "documents": {
       "terms": {
         "r20261103": {

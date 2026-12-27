@@ -955,7 +955,21 @@
     "photoOriginal": "Télécharger l'original",
     "commentDeleteConsequences": "Supprimez définitivement ces commentaires et leurs réponses de propriétaire. Les limites de publication restent en vigueur. Cette action ne peut pas être annulée.",
     "replyDeleteConsequences": "Supprimez définitivement ces réponses. Le propriétaire de la trace peut répondre à nouveau, sous réserve des limites de publication. Cette action ne peut pas être annulée.",
-    "discussionUpdateConsequences": "Seul le texte change. L'auteur, les associations et l'heure de publication d'origine restent inchangés. Aucune notification ou marqueur de modification publique n’est ajouté."
+    "discussionUpdateConsequences": "Seul le texte change. L'auteur, les associations et l'heure de publication d'origine restent inchangés. Aucune notification ou marqueur de modification publique n’est ajouté.",
+    "trackData": {
+      "title": "Points d'échantillon",
+      "rawJson": "JSON brut",
+      "empty": "Aucun point d'échantillon sur cette page.",
+      "columns": {
+        "index": "Index",
+        "segment": "Segment",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "distance": "Distance",
+        "elevation": "Altitude",
+        "speed": "Vitesse"
+      }
+    }
   },
   "Sidebar": {
     "title": "Navigation administrateur",
@@ -1028,6 +1042,10 @@
     "current": "Lire la révision actuelle",
     "history": "Révisions publiées",
     "contents": "Contenu",
+    "descriptions": {
+      "terms": "Conditions générales régissant les comptes Track Atlas, les traces importées, la visibilité, les licences et la sécurité.",
+      "privacy": "Politique de confidentialité expliquant comment Track Atlas traite les données de compte, les cookies, les fournisseurs de cartes, la conservation et vos droits."
+    },
     "documents": {
       "terms": {
         "r20261103": {

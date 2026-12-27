@@ -10,7 +10,9 @@ read for document content. Permanent historical routes append an exact revision,
 initially `/2026-11-03` for both documents. Unknown document/revision identifiers
 call `notFound()` and never substitute current text. With streamed layouts Next
 may send a 200 shell followed by its noindex/not-found UI. Document-specific
-localized metadata, a linked contents list, permanent links and revision lists
+localized metadata (title, document description from `Legal.descriptions.*`, and
+`alternates.languages` across all six supported locales for both current and
+revision routes), a linked contents list, permanent links and revision lists
 accompany the text. The footer exposes both documents on ordinary pages. The
 header does not duplicate the legal links. Explorer views hide the ordinary footer
 and expose a fixed 44px bottom-left `DotsThreeCircle` button, including streamed
@@ -216,8 +218,11 @@ redirects a pending session after setting its cookie, since the action's render
 need not revisit the proxy. Legal current/historical pages, privacy contact
 information, logout and purpose-bound confirmation/reset pages remain available.
 Request-specific checks happen outside Cache Components shared caches; renewal
-renders inside Suspense. Header chrome retains the valid pending identity so
-logout remains usable. Account controls stay disabled until hydration is ready.
+calls `connection()` inside `Suspense`, wraps its database session lookups in
+`try/catch` while keeping `redirect()` outside, and renders a localized
+unavailable destructive alert inside the main landmark if the database cannot be
+reached. Header chrome retains the valid pending identity so logout remains
+usable. Account controls stay disabled until hydration is ready.
 
 The renewal action authorizes only the current cookie session. It requires two
 separate initially unchecked controls and the exact revisions presented, validates

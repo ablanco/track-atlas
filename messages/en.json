@@ -1020,6 +1020,10 @@
     "current": "Read the current revision",
     "history": "Published revisions",
     "contents": "Contents",
+    "descriptions": {
+      "terms": "Terms and Conditions governing Track Atlas accounts, uploaded tracks, visibility, licensing, and safety.",
+      "privacy": "Privacy Policy explaining how Track Atlas handles account data, cookies, map providers, retention, and your rights."
+    },
     "documents": {
       "terms": {
         "r20261103": {

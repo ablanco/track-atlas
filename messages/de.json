@@ -1020,6 +1020,10 @@
     "current": "Lesen Sie die aktuelle Revision",
     "history": "Veröffentlichte Revisionen",
     "contents": "Inhalt",
+    "descriptions": {
+      "terms": "Allgemeine Geschäftsbedingungen für Track Atlas-Konten, hochgeladene Tracks, Sichtbarkeit, Lizenzen und Sicherheit.",
+      "privacy": "Datenschutzrichtlinie darüber, wie Track Atlas Kontodaten, Cookies, Kartenanbieter, Aufbewahrung und Ihre Rechte handhabt."
+    },
     "documents": {
       "terms": {
         "r20261103": {

@@ -1020,6 +1020,10 @@
     "current": "Leia a revisão atual",
     "history": "Revisões publicadas",
     "contents": "Conteúdo",
+    "descriptions": {
+      "terms": "Termos e Condições que regem as contas Track Atlas, os percursos carregados, a visibilidade, as licenças e a segurança.",
+      "privacy": "Política de Privacidade que explica como o Track Atlas trata os dados de conta, os cookies, os fornecedores de mapas, a conservação e os seus direitos."
+    },
     "documents": {
       "terms": {
         "r20261103": {

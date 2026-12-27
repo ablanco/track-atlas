@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
@@ -6,6 +7,7 @@ import {
   type LegalDocument,
   getLegalRevision,
 } from "@/legal/documents";
+import { buildLegalDocumentMetadata } from "@/legal/metadata";
 
 type Section = { heading: string; paragraphs: Record<string, string> };
 export async function LegalDocumentPage({
@@ -144,11 +146,16 @@ export async function LegalDocumentPage({
 export async function legalDocumentMetadata(
   document: string,
   version?: string,
-) {
-  const revision = getLegalRevision(document, version);
-  if (!revision) notFound();
-  const t = await getTranslations(
-    `Legal.documents.${document}.${revision.messageKey}`,
-  );
-  return { title: `${t("title")} — Track Atlas` };
+): Promise<Metadata> {
+  return buildLegalDocumentMetadata(document, version, {
+    getTitle: async (doc, messageKey) => {
+      const t = await getTranslations(`Legal.documents.${doc}.${messageKey}`);
+      return t("title");
+    },
+    getDescription: async (doc) => {
+      const t = await getTranslations("Legal.descriptions");
+      return t(doc);
+    },
+    onNotFound: notFound,
+  });
 }

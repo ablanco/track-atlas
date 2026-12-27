@@ -137,6 +137,28 @@ EMAIL_TEST_METADATA=/tmp/opencode/cursor-build.json APP_ORIGIN=https://127.0.0.1
 E2E_SERVER_MODE=production E2E_PORT=3280 pnpm exec playwright test tests/e2e/cursors.spec.ts tests/e2e/theme.spec.ts --workers=1
 ```
 
+### Form field surfaces
+
+Run `pnpm exec tsx --test tests/ui/input-group.test.tsx` to verify `InputGroup`
+light/dark surface classes and transparent `InputGroupInput`/`InputGroupTextarea`
+inner controls without a database or browser. Run
+`pnpm exec playwright test tests/e2e/form-surfaces.spec.ts --workers=1`
+against a migrated loopback development database using the managed capture-only
+harness. Coverage verifies light-mode `bg-card` (`#ffffff`) and dark-mode
+`dark:bg-input/30` surfaces across shared `components/ui/` controls (`Input`,
+`Textarea`, `SelectTrigger`, `InputGroup` with transparent `InputGroupInput`,
+and checked/unchecked `RadioGroupItem`), hover/focus-visible/disabled/`aria-invalid`
+states, file-input vertical dividers, nested `bg-card` photo-picker caption
+inputs, settings and explorer filter controls, homepage/standard footer
+`LanguageSelect`, and all six supported locales in both themes with zero
+hydration or console errors. Admin filter-bar and `bg-card` edit-form `control`
+surfaces are verified in `tests/e2e/admin-ui.spec.ts`. Map basemap
+`SelectTrigger` surfaces, borders, hover, focus-visible rings, and dark-mode
+styling for both explorer and Track detail renderers are verified in
+`tests/browser-map/basemap-preference.spec.ts`
+(`pnpm exec playwright test --config=playwright.explore-map.config.ts tests/browser-map/basemap-preference.spec.ts`).
+See the [form field surfaces convention](architecture/presentation.md#form-field-surfaces).
+
 ## Explorer and private lists
 
 ```bash

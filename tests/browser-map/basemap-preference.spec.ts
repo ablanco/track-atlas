@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import {
+  FORM_SURFACE_COLORS,
+  expectColor,
+  expectFocusRing,
+} from "../helpers/form-surface-assertions";
 import { stubBasemap } from "../helpers/map";
 
 const geometry = {
@@ -171,3 +176,113 @@ for (const blocked of ["all", "writes"] as const) {
     await expect(selector).toContainText("Dark");
   });
 }
+
+test("basemap SelectTrigger uses white light surface, visible border, hover/focus states, and dark surface in explore and track maps", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      /hydration|did not match|maximum update depth/i.test(message.text())
+    ) {
+      errors.push(message.text());
+    }
+  });
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await stubBasemap(page);
+  await page.route("**/api/tracks/*/explore-geometry", (route) =>
+    route.fulfill({ json: geometry }),
+  );
+  await page.route("**/api/tracks/*/data", (route) =>
+    route.fulfill({ json: geometry }),
+  );
+  await page.goto("/");
+
+  const verifyBasemapTrigger = async () => {
+    const selector = page.getByRole("combobox", {
+      name: "Basemap",
+      exact: true,
+    });
+    await expect(selector).toBeVisible();
+    await expect(selector).toBeEnabled();
+
+    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    await expectColor(
+      selector,
+      "background-color",
+      FORM_SURFACE_COLORS.light.card,
+    );
+    await expect(selector).toHaveCSS("border-top-width", "1px");
+    await expect(selector).toHaveCSS("border-top-style", "solid");
+    await expectColor(
+      selector,
+      "border-top-color",
+      FORM_SURFACE_COLORS.light.inputBorder,
+    );
+    await expect(selector).not.toHaveCSS("box-shadow", "none");
+
+    await selector.hover();
+    await expectColor(
+      selector,
+      "background-color",
+      FORM_SURFACE_COLORS.light.hover,
+    );
+    await page.mouse.move(0, 0);
+    await expectColor(
+      selector,
+      "background-color",
+      FORM_SURFACE_COLORS.light.card,
+    );
+
+    await expectFocusRing(selector, {
+      trigger: async () => {
+        await page.keyboard.press("Tab");
+        await selector.focus();
+      },
+      blurAfter: true,
+    });
+
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await expectColor(
+      selector,
+      "background-color",
+      FORM_SURFACE_COLORS.dark.inputSurface,
+    );
+    await expectColor(
+      selector,
+      "border-top-color",
+      FORM_SURFACE_COLORS.dark.inputBorder,
+    );
+
+    await selector.hover();
+    await expectColor(
+      selector,
+      "background-color",
+      FORM_SURFACE_COLORS.dark.hover,
+    );
+    await page.mouse.move(0, 0);
+    await expectColor(
+      selector,
+      "background-color",
+      FORM_SURFACE_COLORS.dark.inputSurface,
+    );
+  };
+
+  // ExploreMapRenderer basemap SelectTrigger
+  await verifyBasemapTrigger();
+
+  // TrackMapRenderer basemap SelectTrigger
+  await page
+    .getByRole("button", { name: "Toggle details", exact: true })
+    .click();
+  await verifyBasemapTrigger();
+
+  expect(errors).toEqual([]);
+});

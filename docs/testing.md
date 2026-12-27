@@ -139,7 +139,10 @@ E2E_SERVER_MODE=production E2E_PORT=3280 pnpm exec playwright test tests/e2e/cur
 
 ### Form field surfaces
 
-Run `pnpm exec playwright test tests/e2e/form-surfaces.spec.ts --workers=1`
+Run `pnpm exec tsx --test tests/ui/input-group.test.tsx` to verify `InputGroup`
+light/dark surface classes and transparent `InputGroupInput`/`InputGroupTextarea`
+inner controls without a database or browser. Run
+`pnpm exec playwright test tests/e2e/form-surfaces.spec.ts --workers=1`
 against a migrated loopback development database using the managed capture-only
 harness. Coverage verifies light-mode `bg-card` (`#ffffff`) and dark-mode
 `dark:bg-input/30` surfaces across shared `components/ui/` controls (`Input`,

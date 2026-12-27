@@ -947,7 +947,21 @@
     "photoOriginal": "Original herunterladen",
     "commentDeleteConsequences": "Löschen Sie diese Kommentare und die Antworten ihrer Eigentümer dauerhaft. Die Beitragsbeschränkungen bleiben bestehen. Diese Aktion kann nicht rückgängig gemacht werden.",
     "replyDeleteConsequences": "Löschen Sie diese Antworten endgültig. Der Streckeneigentümer kann vorbehaltlich der Beitragsbeschränkungen erneut antworten. Diese Aktion kann nicht rückgängig gemacht werden.",
-    "discussionUpdateConsequences": "Lediglich der Text ändert sich. Der Autor, die Assoziationen und der ursprüngliche Veröffentlichungszeitpunkt bleiben unverändert. Es wird keine Benachrichtigung oder öffentliche Bearbeitungsmarkierung hinzugefügt."
+    "discussionUpdateConsequences": "Lediglich der Text ändert sich. Der Autor, die Assoziationen und der ursprüngliche Veröffentlichungszeitpunkt bleiben unverändert. Es wird keine Benachrichtigung oder öffentliche Bearbeitungsmarkierung hinzugefügt.",
+    "trackData": {
+      "title": "Messpunkte",
+      "rawJson": "Rohes JSON",
+      "empty": "Keine Messpunkte auf dieser Seite.",
+      "columns": {
+        "index": "Index",
+        "segment": "Segment",
+        "latitude": "Breitengrad",
+        "longitude": "Längengrad",
+        "distance": "Entfernung",
+        "elevation": "Höhe",
+        "speed": "Geschwindigkeit"
+      }
+    }
   },
   "Sidebar": {
     "title": "Admin-Navigation",

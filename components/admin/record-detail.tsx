@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AdminEditForm } from "./edit-form";
 import { AdminPagination } from "./pagination";
 import { AdminPhotoPreview } from "./photo-preview";
+import { AdminTrackDataSamples } from "./track-data-samples";
 import {
   buildAdminHref,
   buildAdminListHref,
@@ -130,9 +131,13 @@ export function AdminRecordDetail({
       )}
       {data && (
         <>
-          <pre className="max-h-96 overflow-auto rounded-xl border border-border/60 bg-muted p-4 font-mono text-xs leading-relaxed tabular-nums">
-            {JSON.stringify(data, null, 2)}
-          </pre>
+          {model === "track_data" ? (
+            <AdminTrackDataSamples data={data} />
+          ) : (
+            <pre className="max-h-96 overflow-auto rounded-xl border border-border/60 bg-muted p-4 font-mono text-xs leading-relaxed tabular-nums">
+              {JSON.stringify(data, null, 2)}
+            </pre>
+          )}
           <AdminPagination
             page={page}
             hasNext={data.length === pageSize && page < 4000}

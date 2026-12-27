@@ -171,3 +171,134 @@ for (const blocked of ["all", "writes"] as const) {
     await expect(selector).toContainText("Dark");
   });
 }
+
+async function expectColor(
+  locator: ReturnType<import("@playwright/test").Page["locator"]>,
+  property: string,
+  expected: string,
+) {
+  await expect
+    .poll(
+      () =>
+        locator.evaluate(
+          (element, { property, expected }) => {
+            const context = document.createElement("canvas").getContext("2d")!;
+            const colors = [
+              getComputedStyle(element).getPropertyValue(property),
+              expected,
+            ].map((color) => {
+              context.clearRect(0, 0, 1, 1);
+              context.fillStyle = color;
+              context.fillRect(0, 0, 1, 1);
+              return Array.from(context.getImageData(0, 0, 1, 1).data).join(
+                ",",
+              );
+            });
+            return colors[0] === colors[1] ? "match" : colors[0];
+          },
+          { property, expected },
+        ),
+      { message: `${property} should render as ${expected}` },
+    )
+    .toBe("match");
+}
+
+test("basemap SelectTrigger uses white light surface, visible border, hover/focus states, and dark surface in explore and track maps", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      /hydration|did not match|maximum update depth/i.test(message.text())
+    ) {
+      errors.push(message.text());
+    }
+  });
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await stubBasemap(page);
+  await page.route("**/api/tracks/*/explore-geometry", (route) =>
+    route.fulfill({ json: geometry }),
+  );
+  await page.route("**/api/tracks/*/data", (route) =>
+    route.fulfill({ json: geometry }),
+  );
+  await page.goto("/");
+
+  const verifyBasemapTrigger = async () => {
+    const selector = page.getByRole("combobox", {
+      name: "Basemap",
+      exact: true,
+    });
+    await expect(selector).toBeVisible();
+    await expect(selector).toBeEnabled();
+
+    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    await expectColor(selector, "background-color", "#ffffff");
+    await expect(selector).toHaveCSS("border-top-width", "1px");
+    await expect(selector).toHaveCSS("border-top-style", "solid");
+    await expectColor(selector, "border-top-color", "#779294");
+    await expect(selector).not.toHaveCSS("box-shadow", "none");
+
+    await selector.hover();
+    await expectColor(
+      selector,
+      "background-color",
+      "color-mix(in oklab, #e7efea 50%, transparent)",
+    );
+    await page.mouse.move(0, 0);
+    await expectColor(selector, "background-color", "#ffffff");
+
+    const restingShadow = await selector.evaluate(
+      (element) => getComputedStyle(element).boxShadow,
+    );
+    await page.keyboard.press("Tab");
+    await selector.focus();
+    await expect(selector).toBeFocused();
+    await expectColor(selector, "border-top-color", "#137b69");
+    await expect
+      .poll(() =>
+        selector.evaluate((element) => getComputedStyle(element).boxShadow),
+      )
+      .not.toBe(restingShadow);
+    await selector.blur();
+
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await expectColor(
+      selector,
+      "background-color",
+      "color-mix(in oklab, #5b858b 30%, transparent)",
+    );
+    await expectColor(selector, "border-top-color", "#5b858b");
+
+    await selector.hover();
+    await expectColor(
+      selector,
+      "background-color",
+      "color-mix(in oklab, #5b858b 50%, transparent)",
+    );
+    await page.mouse.move(0, 0);
+    await expectColor(
+      selector,
+      "background-color",
+      "color-mix(in oklab, #5b858b 30%, transparent)",
+    );
+  };
+
+  // ExploreMapRenderer basemap SelectTrigger
+  await verifyBasemapTrigger();
+
+  // TrackMapRenderer basemap SelectTrigger
+  await page
+    .getByRole("button", { name: "Toggle details", exact: true })
+    .click();
+  await verifyBasemapTrigger();
+
+  expect(errors).toEqual([]);
+});

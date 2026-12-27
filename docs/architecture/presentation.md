@@ -102,6 +102,32 @@ page structure and locale navigation retain semantic HTML. File inputs share a
 semantic-border vertical divider between the native file chooser button and the
 filename, including the avatar and Track upload pickers.
 
+### Form field surfaces
+
+Form controls use `bg-card` (`#ffffff`) in light mode to separate editable
+fields from the warm off-white `--background` (`#f7f8f4`) page canvas while
+retaining `dark:bg-input/30` in dark mode:
+
+- Shared `components/ui/` primitives — `Input`, `Textarea`, `SelectTrigger`
+  (with `hover:bg-muted/50` in light mode and `dark:hover:bg-input/50` in dark
+  mode), outer `InputGroup`, and unchecked `RadioGroupItem` (preserving
+  `data-checked:bg-primary` when selected) — plus the shared raw `control` class
+  string in `components/admin/panel.tsx` follow this convention.
+- `InputGroupInput` and `InputGroupTextarea` stay `bg-transparent dark:bg-transparent`
+  so the outer `InputGroup` owns a single unified surface with no seams around
+  inline addons (such as `components/password-input.tsx` visibility toggles or
+  settings email confirmation badges).
+- Controls inside elevated `bg-card` or `bg-popover` containers — including
+  staged photo caption inputs (`components/photo-picker.tsx`), the admin record
+  edit form (`components/admin/panel.tsx`), dialogs, the homepage footer
+  `LanguageSelect`, and map basemap `SelectTrigger` overlays
+  (`components/explore-map-renderer.tsx`, `components/track-map-renderer.tsx`) —
+  keep clear boundaries via their 1px `--input` border (`#779294` light /
+  `#5b858b` dark), `shadow-xs`, and focus-visible `--ring` treatment.
+- Outline `Button` controls (`components/ui/button.tsx`) keep `bg-background` in
+  light mode to remain visually distinct from text and selection fields, while
+  `altcha-widget` already maps `--altcha-color-base` to `var(--card)`.
+
 ### Avatar shape
 
 Track Atlas uses size-proportional rounded-square (squircle) avatars across

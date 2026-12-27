@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { renderedHtml } from "./helpers/html.mjs";
+import { escapeHtml, renderedHtml } from "./helpers/html.mjs";
 
 const base = process.env.TEST_BASE_URL ?? "http://localhost:3000";
 for (const locale of ["en", "es"]) {
@@ -132,15 +132,53 @@ test("unknown documents and revisions never fall back to current legal text", as
   }
 });
 
-for (const [locale, document, title] of [
-  ["en", "terms", "Terms and Conditions"],
-  ["es", "privacy", "Política de privacidad"],
+const supportedLocales = ["en", "es", "fr", "pt", "de", "it"];
+
+function hasAlternateLink(html, language, path) {
+  const escapedPath = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const hrefPattern = new RegExp(
+    `href="(?:https?:\\/\\/[^"]+)?\\/${language}${escapedPath}"`,
+  );
+  return [...html.matchAll(/<link\b[^>]*>/gi)].some(
+    ([tag]) =>
+      tag.includes('rel="alternate"') &&
+      tag.includes(`hreflang="${language}"`) &&
+      hrefPattern.test(tag),
+  );
+}
+
+for (const [locale, document, title, version] of [
+  ["en", "terms", "Terms and Conditions", "2026-11-03"],
+  ["es", "privacy", "Política de privacidad", "2026-11-03"],
 ]) {
-  test(`${locale} ${document} has document-specific localized metadata`, async () => {
-    const response = await fetch(`${base}/${locale}/legal/${document}`);
-    assert.ok(
-      (await response.text()).includes(`<title>${title} — Track Atlas</title>`),
+  test(`${locale} ${document} has document-specific localized metadata, description, and alternates`, async () => {
+    const catalog = JSON.parse(
+      await readFile(
+        new URL(`../messages/${locale}.json`, import.meta.url),
+        "utf8",
+      ),
     );
+    const description = escapeHtml(catalog.Legal.descriptions[document]);
+
+    for (const path of [
+      `/legal/${document}`,
+      `/legal/${document}/${version}`,
+    ]) {
+      const response = await fetch(`${base}/${locale}${path}`);
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.ok(html.includes(`<title>${title} — Track Atlas</title>`));
+      assert.ok(
+        html.includes(`<meta name="description" content="${description}"/>`),
+        `Missing meta description on /${locale}${path}`,
+      );
+      for (const language of supportedLocales) {
+        assert.ok(
+          hasAlternateLink(html, language, path),
+          `Missing hreflang="${language}" alternate for /${locale}${path}`,
+        );
+      }
+    }
   });
 }
 

@@ -1034,6 +1034,10 @@
     "current": "Lire la révision actuelle",
     "history": "Révisions publiées",
     "contents": "Contenu",
+    "descriptions": {
+      "terms": "Conditions générales régissant les comptes Track Atlas, les traces importées, la visibilité, les licences et la sécurité.",
+      "privacy": "Politique de confidentialité expliquant comment Track Atlas traite les données de compte, les cookies, les fournisseurs de cartes, la conservation et vos droits."
+    },
     "documents": {
       "terms": {
         "r20261103": {

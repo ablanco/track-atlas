@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,51 +8,58 @@ import { getDb } from "@/db";
 import { SESSION_COOKIE_NAME } from "@/auth/session";
 import { findSessionIdentity, findSessionUser } from "@/auth/session-store";
 import { legalDocuments } from "@/legal/documents";
-import { safeLegalDestination } from "@/legal/destination";
+import { resolveRenewalPage } from "@/legal/renewal-page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AcceptanceForm } from "./acceptance-form";
-export async function generateMetadata() {
+import { RenewalMain, RenewalUnavailable } from "./renewal-view";
+
+export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("LegalRenewal");
   return {
     title: `${t("title")} — Track Atlas`,
     robots: { index: false, follow: false },
   };
 }
+
 async function Renewal({
   searchParams,
 }: {
   searchParams: Promise<{ returnTo?: string }>;
 }) {
+  await connection();
   const locale = await getLocale();
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-  if (!(await findSessionIdentity(getDb(), token))) redirect(`/${locale}`);
-  const destination = safeLegalDestination(
-    (await searchParams).returnTo,
+  const { returnTo } = await searchParams;
+  const state = await resolveRenewalPage({
     locale,
-  );
-  if (await findSessionUser(getDb(), token)) redirect(destination);
+    token,
+    returnTo,
+    getDb,
+    findSessionIdentity,
+    findSessionUser,
+    redirect,
+  });
   const t = await getTranslations("LegalRenewal");
+  if (state.status === "unavailable") {
+    const ui = await getTranslations("AccountEmails.ui");
+    return (
+      <RenewalUnavailable title={t("title")} message={ui("unavailable")} />
+    );
+  }
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-2xl flex-1 px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-20"
-    >
-      <h1 className="text-3xl font-semibold tracking-tight text-balance">
-        {t("title")}
-      </h1>
+    <RenewalMain title={t("title")}>
       <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-pretty text-muted-foreground">
         {t("description")}
       </p>
       <AcceptanceForm
         locale={locale}
-        returnTo={destination}
+        returnTo={state.destination}
         versions={{
           termsVersion: legalDocuments.terms.currentVersion,
           privacyVersion: legalDocuments.privacy.currentVersion,
         }}
       />
-    </main>
+    </RenewalMain>
   );
 }
 export default async function AcceptancePage(props: {

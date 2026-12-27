@@ -107,9 +107,13 @@ controls with disabled boundaries while retaining the current query. The rows-pe
 selector and total record count share a line alongside these controls below the table,
 without a separate current-page summary; changes apply immediately,
 retain filters and sorting, and reset to page one. Sample-data
-pages use the same controls with a next-page link when a full batch is returned. Details
-preserve the originating list query, link safe relationships, and page through
-large sample/geometry data. Friendly relationship labels arrive in the same
+pages (`track_data`) render a formatted `tabular-nums` sample table (index,
+segment, coordinates, distance, elevation, and speed with `—` fallbacks for
+missing fields) alongside a collapsible raw JSON payload inspection view, using
+the same pagination controls with a next-page link when a full batch is
+returned. Details preserve the originating list query, link safe relationships,
+and page through large sample/geometry data. Friendly relationship labels arrive
+in the same
 authorized list/detail response; the browser renders them without fetching related
 detail records or maintaining a separate label cache. List membership counts
 include retained memberships. Users have individual profile/access edits;

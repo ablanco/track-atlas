@@ -28,6 +28,7 @@ import { getCurrentUser, SESSION_COOKIE_NAME } from "@/auth/session";
 import { getTrack } from "@/tracks/service";
 import { AnalyticsCharts } from "./analytics-charts";
 import { ChartsSkeleton } from "@/components/track-charts";
+import { TrackHighlightProvider } from "@/components/track-highlight-context";
 import { TrackMap } from "@/components/track-map";
 import {
   formatTrackDistance,
@@ -273,90 +274,92 @@ async function TrackDetails({ params }: { params: Promise<{ id: string }> }) {
                 </div>
               ))}
             </dl>
-            <TrackMap id={track.id}>
-              <aside
-                aria-label={t("tools")}
-                className="min-w-0 space-y-3 rounded-xl border border-border/60 bg-card p-4 shadow-xs [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:py-2 [&_button]:whitespace-normal [&_button[aria-haspopup=dialog]]:w-full [&_a[download]]:max-w-full [&_a[download]]:whitespace-normal"
-              >
-                <h2 className="text-lg font-semibold tracking-tight text-balance">
-                  {t("tools")}
-                </h2>
-                <TrackEditControls />
-                {user ? (
-                  <Button
-                    render={
-                      <a href={`/api/tracks/${track.id}/download`} download />
-                    }
-                    nativeButton={false}
-                    role="link"
-                    className="min-h-11 w-full justify-start text-left"
-                  >
-                    <DownloadSimpleIcon aria-hidden="true" />
-                    {t("download")}
-                  </Button>
-                ) : (
-                  <AuthControl
-                    status="guest"
-                    userName=""
-                    locale={locale}
-                    labels={{
-                      ...(await getAuthLabels()),
-                      login: t("loginToDownload"),
-                    }}
+            <TrackHighlightProvider key={track.id}>
+              <TrackMap id={track.id}>
+                <aside
+                  aria-label={t("tools")}
+                  className="min-w-0 space-y-3 rounded-xl border border-border/60 bg-card p-4 shadow-xs [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:py-2 [&_button]:whitespace-normal [&_button[aria-haspopup=dialog]]:w-full [&_a[download]]:max-w-full [&_a[download]]:whitespace-normal"
+                >
+                  <h2 className="text-lg font-semibold tracking-tight text-balance">
+                    {t("tools")}
+                  </h2>
+                  <TrackEditControls />
+                  {user ? (
+                    <Button
+                      render={
+                        <a href={`/api/tracks/${track.id}/download`} download />
+                      }
+                      nativeButton={false}
+                      role="link"
+                      className="min-h-11 w-full justify-start text-left"
+                    >
+                      <DownloadSimpleIcon aria-hidden="true" />
+                      {t("download")}
+                    </Button>
+                  ) : (
+                    <AuthControl
+                      status="guest"
+                      userName=""
+                      locale={locale}
+                      labels={{
+                        ...(await getAuthLabels()),
+                        login: t("loginToDownload"),
+                      }}
+                    />
+                  )}
+                  {user ? (
+                    <Button
+                      render={
+                        <a
+                          href={`/api/tracks/${track.id}/gpx-studio?locale=${locale}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        />
+                      }
+                      nativeButton={false}
+                      role="link"
+                      variant="outline"
+                      className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left"
+                    >
+                      <PencilLineIcon aria-hidden="true" />
+                      {t("gpxStudio")}
+                    </Button>
+                  ) : (
+                    <AuthControl
+                      status="guest"
+                      userName=""
+                      locale={locale}
+                      labels={{
+                        ...(await getAuthLabels()),
+                        login: t("loginToGpxStudio"),
+                      }}
+                    />
+                  )}
+                  <TrackShare
+                    url={`${appOrigin()}/${locale}/tracks/${track.id}`}
                   />
-                )}
-                {user ? (
-                  <Button
-                    render={
-                      <a
-                        href={`/api/tracks/${track.id}/gpx-studio?locale=${locale}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      />
-                    }
-                    nativeButton={false}
-                    role="link"
-                    variant="outline"
-                    className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left"
-                  >
-                    <PencilLineIcon aria-hidden="true" />
-                    {t("gpxStudio")}
-                  </Button>
-                ) : (
-                  <AuthControl
-                    status="guest"
-                    userName=""
-                    locale={locale}
-                    labels={{
-                      ...(await getAuthLabels()),
-                      login: t("loginToGpxStudio"),
-                    }}
+                  <TrackVoting />
+                  <BookmarkPicker
+                    key={randomUUID()}
+                    trackId={track.id}
+                    size="toolbox"
+                    loadInitial={!!user}
+                    authLabels={await getAuthLabels()}
                   />
-                )}
-                <TrackShare
-                  url={`${appOrigin()}/${locale}/tracks/${track.id}`}
-                />
-                <TrackVoting />
-                <BookmarkPicker
-                  key={randomUUID()}
-                  trackId={track.id}
-                  size="toolbox"
-                  loadInitial={!!user}
-                  authLabels={await getAuthLabels()}
-                />
-              </aside>
-            </TrackMap>
-            <TrackPhotosSection />
-            {/* Keep login-modal isolation markers off deferred chart roots. */}
-            <div className="min-w-0">
-              <Suspense
-                fallback={
-                  <ChartsSkeleton label={t("analytics.loadingCharts")} />
-                }
-              >
-                <AnalyticsCharts id={id} elevationNotice={elevationNotice} />
-              </Suspense>
-            </div>
+                </aside>
+              </TrackMap>
+              <TrackPhotosSection />
+              {/* Keep login-modal isolation markers off deferred chart roots. */}
+              <div className="min-w-0">
+                <Suspense
+                  fallback={
+                    <ChartsSkeleton label={t("analytics.loadingCharts")} />
+                  }
+                >
+                  <AnalyticsCharts id={id} elevationNotice={elevationNotice} />
+                </Suspense>
+              </div>
+            </TrackHighlightProvider>
           </section>
           {/* Keep modal isolation markers off deferred weather roots. */}
           <div className="min-w-0">

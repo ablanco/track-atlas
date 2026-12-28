@@ -501,6 +501,7 @@
       "partialElevation": "Cobertura de elevação parcial: {count, number} de pontos {total, number}. Percurso de elevação, mínimo e máximo descrevem apenas amostras disponíveis; subida e descida em toda a pista não estão disponíveis.",
       "completeElevation": "A elevação é registrada em todos os pontos.",
       "elevationHint": "A elevação GPX é uma estimativa derivada de GPS e pode ser ruidosa. A subida e a descida somam mudanças brutas de elevação consecutivas dentro de cada segmento sem suavização e exigem elevação completa.",
+      "elevationMapHint": "Passe o cursor sobre o gráfico de elevação ou use as teclas de seta para destacar o ponto correspondente no mapa.",
       "durationHint": "A duração registrada soma o tempo decorrido em cada segmento, incluindo paradas e excluindo intervalos entre segmentos. Requer carimbos de data/hora completos e crescentes em cada segmento.",
       "speedHint": "A velocidade é uma média de intervalo entre pontos registrados consecutivos dentro de um segmento, e não uma telemetria instantânea do dispositivo. Os carimbos de data/hora ausentes ou não crescentes aparecem como lacunas no gráfico; nenhuma velocidade é inferida entre eles ou entre segmentos.",
       "distanceAxis": "Distância registrada",

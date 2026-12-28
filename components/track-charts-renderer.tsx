@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import {
   CartesianGrid,
   Line,
@@ -8,6 +8,8 @@ import {
   ReferenceLine,
   XAxis,
   YAxis,
+  useActiveTooltipDataPoints,
+  useIsTooltipActive,
 } from "recharts";
 import {
   ChartContainer,
@@ -29,6 +31,7 @@ import {
   type ChartPoint,
   type ChartBoundary,
 } from "@/tracks/chart-data";
+import { useTrackHighlightStore } from "./track-highlight-context";
 
 export type TrackChart = {
   key: string;
@@ -59,11 +62,34 @@ const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
+function ElevationHighlightObserver() {
+  const store = useTrackHighlightStore();
+  const active = useIsTooltipActive();
+  const dataPoints = useActiveTooltipDataPoints<ChartPoint>();
+  const point = active ? dataPoints?.[0] : undefined;
+  const sampleIndex =
+    point &&
+    point.boundarySegment === undefined &&
+    typeof point.sampleIndex === "number"
+      ? point.sampleIndex
+      : null;
+
+  useEffect(() => {
+    store?.setActiveSampleIndex(sampleIndex);
+  }, [store, sampleIndex]);
+
+  useEffect(() => () => store?.setActiveSampleIndex(null), [store]);
+
+  return null;
+}
+
 function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
   const t = useTranslations("Tracks.analytics");
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const headingId = useId();
   const [section, setSection] = useState(0);
+  const isElevation = chart.key === "elevation";
+  const highlightStore = useTrackHighlightStore();
   const {
     points,
     boundaries,
@@ -71,6 +97,13 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
   } = getChartSection(chart, section);
   const available = points.some((point) => point.value !== null);
   const recordingAvailable = chart.points.some((point) => point.value !== null);
+  useEffect(() => {
+    if (isElevation) highlightStore?.setActiveSampleIndex(null);
+  }, [highlightStore, isElevation, section, available]);
+  const selectSection = (next: number | ((current: number) => number)) => {
+    if (isElevation) highlightStore?.setActiveSampleIndex(null);
+    setSection(next);
+  };
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const fullNumber = new Intl.NumberFormat(locale, {
     maximumFractionDigits: 3,
@@ -209,6 +242,7 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
               connectNulls={false}
               isAnimationActive={false}
             />
+            {isElevation && <ElevationHighlightObserver key={section} />}
           </LineChart>
         </ChartContainer>
       )}
@@ -239,7 +273,7 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
                 aria-label={chart.previous}
                 disabled={!ready || section === 0}
                 onClick={() =>
-                  setSection((current) => Math.max(0, current - 1))
+                  selectSection((current) => Math.max(0, current - 1))
                 }
               >
                 <CaretLeftIcon aria-hidden="true" />
@@ -260,7 +294,7 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
                     isActive={page === section}
                     aria-label={t("goToSection", { page: page + 1 })}
                     disabled={!ready}
-                    onClick={() => setSection(page)}
+                    onClick={() => selectSection(page)}
                   >
                     {number.format(page + 1)}
                   </PaginationButton>
@@ -272,7 +306,9 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
                 aria-label={chart.next}
                 disabled={!ready || section + 1 === sections}
                 onClick={() =>
-                  setSection((current) => Math.min(sections - 1, current + 1))
+                  selectSection((current) =>
+                    Math.min(sections - 1, current + 1),
+                  )
                 }
               >
                 <CaretRightIcon aria-hidden="true" />

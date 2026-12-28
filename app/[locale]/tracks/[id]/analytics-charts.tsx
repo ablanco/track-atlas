@@ -68,7 +68,12 @@ export async function AnalyticsCharts({
       ...common,
       key: "elevation",
       notice: elevationNotice,
-      help: [t("rangeHint"), t("elevationHint"), t("keyboardHint")],
+      help: [
+        t("rangeHint"),
+        t("elevationHint"),
+        t("elevationMapHint"),
+        t("keyboardHint"),
+      ],
       name: t("elevationChart"),
       unavailable: t("elevationChartUnavailable"),
       paginationLabel: t("elevationPagination"),

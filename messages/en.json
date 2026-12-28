@@ -501,6 +501,7 @@
       "partialElevation": "Partial elevation coverage: {count, number} of {total, number} points. Elevation range, minimum and maximum describe only available samples; whole-track ascent and descent are unavailable.",
       "completeElevation": "Elevation is recorded at every point.",
       "elevationHint": "GPX elevation is a GPS-derived estimate and may be noisy. Ascent and descent sum raw consecutive elevation changes within each segment without smoothing and require complete elevation.",
+      "elevationMapHint": "Hover over the elevation chart or use the arrow keys to highlight the corresponding point on the map.",
       "durationHint": "Recorded duration sums elapsed time within each segment, including stops and excluding gaps between segments. It requires complete, increasing timestamps within every segment.",
       "speedHint": "Speed is an interval average between consecutive recorded points within a segment, not instant device telemetry. Missing or non-increasing timestamps appear as chart gaps; no speed is inferred across them or between segments.",
       "distanceAxis": "Recorded distance",

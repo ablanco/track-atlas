@@ -45,7 +45,31 @@ import {
   prepareExplorePaths,
   prepareTrackEndpoints,
   readTrackGeometry,
+  resolveTrackSamplePosition,
 } from "@/tracks/explore-map";
+import { useActiveTrackSampleIndex } from "./track-highlight-context";
+
+function TrackHighlightMarker({ geometry }: { geometry: Geometry }) {
+  const sampleIndex = useActiveTrackSampleIndex();
+  if (sampleIndex === null) return null;
+  const position = resolveTrackSamplePosition(geometry, sampleIndex);
+  if (!position || Math.abs(position[1]) > 85.051129) return null;
+  return (
+    <Marker
+      longitude={position[0]}
+      latitude={position[1]}
+      anchor="center"
+      className="pointer-events-none"
+    >
+      <span
+        aria-hidden="true"
+        data-testid="elevation-hover-marker"
+        data-sample-index={sampleIndex}
+        className="block size-4 rounded-full border-2 border-(--recorded-path-outline) bg-(--recorded-path-highlight) shadow-[0_0_0_2px_rgba(7,59,83,0.45)]"
+      />
+    </Marker>
+  );
+}
 
 export default function TrackMapRenderer({ id }: { id: string }) {
   const t = useTranslations("Tracks.map");
@@ -245,6 +269,7 @@ export default function TrackMapRenderer({ id }: { id: string }) {
             paint={{ "line-color": colors.path, "line-width": 4 }}
           />
         </Source>
+        <TrackHighlightMarker geometry={path.geometry} />
         <TrackWaypoints
           key={id}
           waypoints={waypoints}

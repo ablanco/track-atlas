@@ -501,6 +501,7 @@
       "partialElevation": "Couverture d'élévation partielle : {count, number} des points {total, number}. La plage d'altitude, minimale et maximale, décrit uniquement les échantillons disponibles ; la montée et la descente sur toute la trace ne sont pas disponibles.",
       "completeElevation": "L'élévation est enregistrée en chaque point.",
       "elevationHint": "L'élévation GPX est une estimation dérivée du GPS et peut être bruyante. La montée et la descente additionnent les changements d'élévation consécutifs bruts au sein de chaque segment sans lissage et nécessitent une élévation complète.",
+      "elevationMapHint": "Survolez le graphique d'altitude ou utilisez les touches fléchées pour mettre en évidence le point correspondant sur la carte.",
       "durationHint": "La durée enregistrée totalise le temps écoulé dans chaque segment, y compris les arrêts et à l'exclusion des intervalles entre les segments. Cela nécessite des horodatages complets et croissants dans chaque segment.",
       "speedHint": "La vitesse est une moyenne d'intervalle entre des points enregistrés consécutifs dans un segment, et non une télémétrie instantanée de l'appareil. Les horodatages manquants ou non croissants apparaissent sous forme d'espaces dans le graphique ; aucune vitesse n'est déduite entre eux ou entre les segments.",
       "distanceAxis": "Distance enregistrée",

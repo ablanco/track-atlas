@@ -2,6 +2,7 @@
 :root {
   --recorded-path: #075985;
   --recorded-path-outline: #ffffff;
+  --recorded-path-highlight: #f36b2b;
 }
 
 /* Decorative illustration only; real map overlay colors above stay stable. */

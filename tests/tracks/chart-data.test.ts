@@ -5,6 +5,8 @@ import {
   downsampleChartSeries,
   getChartSection,
   prepareTrackCharts,
+  resolveActiveChartPoint,
+  resolveHighlightedSampleIndex,
 } from "../../tracks/chart-data";
 
 test("chart contract presents interval-average speed over its preceding recorded edge", () => {
@@ -405,4 +407,55 @@ test("downsampling and multi-section pagination preserve full-track sampleIndex 
       }
     }
   }
+});
+
+test("resolveActiveChartPoint and resolveHighlightedSampleIndex distinguish shared distances across segment boundaries", () => {
+  const { points } = prepareTrackCharts(
+    [
+      { distanceMeters: 0, elevationMeters: 100, speedMps: null },
+      { distanceMeters: 50, elevationMeters: 120, speedMps: 1 },
+      { distanceMeters: 50, elevationMeters: 200, speedMps: null },
+      { distanceMeters: 100, elevationMeters: null, speedMps: 1 },
+      { distanceMeters: 100, elevationMeters: 300, speedMps: null },
+      { distanceMeters: 150, elevationMeters: 310, speedMps: 1 },
+    ],
+    [0, 2, 4],
+  ).elevation;
+
+  // Inactive tooltip always resolves to null regardless of activeIndex or payload.
+  assert.equal(
+    resolveActiveChartPoint(points, false, "1", [{ payload: points[1] }]),
+    null,
+  );
+  assert.equal(resolveHighlightedSampleIndex(null), null);
+
+  // Even if Recharts's distance-based payload always points to points[1] for distanceMeters=50,
+  // activeIndex distinguishes segment 1 end (index 1), boundary separator (index 2), and segment 2 start (index 3).
+  const stalePayload = [{ payload: points[1] }];
+  const seg1End = resolveActiveChartPoint(points, true, "1", stalePayload);
+  const boundary2 = resolveActiveChartPoint(points, true, "2", stalePayload);
+  const seg2Start = resolveActiveChartPoint(points, true, "3", stalePayload);
+  const gapSample = resolveActiveChartPoint(points, true, 4, stalePayload);
+
+  assert.equal(seg1End?.sampleIndex, 1);
+  assert.equal(resolveHighlightedSampleIndex(seg1End), 1);
+
+  assert.equal(boundary2?.boundarySegment, 2);
+  assert.equal(resolveHighlightedSampleIndex(boundary2), null);
+
+  assert.equal(seg2Start?.sampleIndex, 2);
+  assert.equal(seg2Start?.value, 200);
+  assert.equal(resolveHighlightedSampleIndex(seg2Start), 2);
+
+  // Measurement gap (value: null without boundarySegment) still resolves to its recorded sampleIndex.
+  assert.equal(gapSample?.value, null);
+  assert.equal(gapSample?.boundarySegment, undefined);
+  assert.equal(resolveHighlightedSampleIndex(gapSample), 3);
+
+  // Out-of-bounds or missing activeIndex falls back cleanly to payload when present.
+  assert.equal(
+    resolveActiveChartPoint(points, true, "99", [{ payload: points[0] }]),
+    points[0],
+  );
+  assert.equal(resolveActiveChartPoint(points, true, undefined, []), null);
 });

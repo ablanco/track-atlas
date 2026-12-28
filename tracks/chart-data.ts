@@ -163,3 +163,36 @@ export function getChartSection(
   );
   return { points, boundaries, count };
 }
+
+/**
+ * Resolve the active chart point by index before falling back to payload.
+ * Recharts resolves axis-tooltip payloads by matching the X-axis value, which
+ * collapses points sharing cumulative distanceMeters at GPX segment breaks.
+ */
+export function resolveActiveChartPoint(
+  points: readonly ChartPoint[],
+  active: boolean | undefined,
+  activeIndex: string | number | null | undefined,
+  fallbackPayload?: readonly { payload?: ChartPoint }[],
+): ChartPoint | null {
+  if (!active) return null;
+  if (activeIndex !== null && activeIndex !== undefined && activeIndex !== "") {
+    const index = Number(activeIndex);
+    if (Number.isInteger(index) && index >= 0 && index < points.length)
+      return points[index];
+  }
+  return fallbackPayload?.[0]?.payload ?? null;
+}
+
+/** Map an active chart point to its full-track sample index, excluding segment separators. */
+export function resolveHighlightedSampleIndex(
+  point: ChartPoint | null | undefined,
+): number | null {
+  if (
+    !point ||
+    point.boundarySegment !== undefined ||
+    typeof point.sampleIndex !== "number"
+  )
+    return null;
+  return point.sampleIndex;
+}

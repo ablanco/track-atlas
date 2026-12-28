@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+} from "react";
 import {
   CartesianGrid,
   Line,
@@ -8,8 +14,6 @@ import {
   ReferenceLine,
   XAxis,
   YAxis,
-  useActiveTooltipDataPoints,
-  useIsTooltipActive,
 } from "recharts";
 import {
   ChartContainer,
@@ -28,6 +32,8 @@ import {
 } from "@/components/ui/pagination";
 import {
   getChartSection,
+  resolveActiveChartPoint,
+  resolveHighlightedSampleIndex,
   type ChartPoint,
   type ChartBoundary,
 } from "@/tracks/chart-data";
@@ -62,25 +68,83 @@ const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
-function ElevationHighlightObserver() {
+function TrackChartTooltip({
+  chart,
+  points,
+  isElevation,
+  number,
+  fullNumber,
+  active,
+  activeIndex,
+  payload,
+  ...rest
+}: ComponentProps<typeof ChartTooltipContent> & {
+  chart: TrackChart;
+  points: readonly ChartPoint[];
+  isElevation: boolean;
+  number: Intl.NumberFormat;
+  fullNumber: Intl.NumberFormat;
+  activeIndex?: string | number | null;
+}) {
   const store = useTrackHighlightStore();
-  const active = useIsTooltipActive();
-  const dataPoints = useActiveTooltipDataPoints<ChartPoint>();
-  const point = active ? dataPoints?.[0] : undefined;
-  const sampleIndex =
-    point &&
-    point.boundarySegment === undefined &&
-    typeof point.sampleIndex === "number"
-      ? point.sampleIndex
-      : null;
+  const activePoint = resolveActiveChartPoint(
+    points,
+    active,
+    activeIndex,
+    payload,
+  );
+  const sampleIndex = isElevation
+    ? resolveHighlightedSampleIndex(activePoint)
+    : null;
 
   useEffect(() => {
-    store?.setActiveSampleIndex(sampleIndex);
-  }, [store, sampleIndex]);
+    if (isElevation) store?.setActiveSampleIndex(sampleIndex);
+  }, [store, isElevation, sampleIndex]);
 
-  useEffect(() => () => store?.setActiveSampleIndex(null), [store]);
+  useEffect(() => {
+    if (!isElevation) return;
+    return () => store?.setActiveSampleIndex(null);
+  }, [store, isElevation]);
 
-  return null;
+  const resolvedPayload =
+    activePoint && payload?.length
+      ? payload.map((item, index) =>
+          index === 0
+            ? {
+                ...item,
+                value: activePoint.value as typeof item.value,
+                payload: activePoint,
+              }
+            : item,
+        )
+      : payload;
+
+  return (
+    <ChartTooltipContent
+      {...rest}
+      active={active}
+      payload={resolvedPayload}
+      role="status"
+      aria-live="polite"
+      className="tabular-nums"
+      labelFormatter={(_, items) =>
+        `${chart.distanceAxis}: ${fullNumber.format(Number(items[0]?.payload.distanceMeters) / 1000)} ${chart.distanceUnit}`
+      }
+      formatter={(value, _name, item) =>
+        item.payload?.boundarySegment ? (
+          <span>
+            {chart.boundaryLabel} {number.format(item.payload.boundarySegment)}
+          </span>
+        ) : (
+          <span>
+            {chart.valueAxis}:{" "}
+            {value === null ? chart.missingValue : number.format(Number(value))}{" "}
+            {chart.unit}
+          </span>
+        )
+      }
+    />
+  );
 }
 
 function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
@@ -181,29 +245,13 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
             <ChartTooltip
               filterNull={false}
               content={
-                <ChartTooltipContent
-                  role="status"
-                  aria-live="polite"
-                  className="tabular-nums"
-                  labelFormatter={(_, payload) =>
-                    `${chart.distanceAxis}: ${fullNumber.format(Number(payload[0]?.payload.distanceMeters) / 1000)} ${chart.distanceUnit}`
-                  }
-                  formatter={(value, _name, item) =>
-                    item.payload?.boundarySegment ? (
-                      <span>
-                        {chart.boundaryLabel}{" "}
-                        {number.format(item.payload.boundarySegment)}
-                      </span>
-                    ) : (
-                      <span>
-                        {chart.valueAxis}:{" "}
-                        {value === null
-                          ? chart.missingValue
-                          : number.format(Number(value))}{" "}
-                        {chart.unit}
-                      </span>
-                    )
-                  }
+                <TrackChartTooltip
+                  key={section}
+                  chart={chart}
+                  points={points}
+                  isElevation={isElevation}
+                  number={number}
+                  fullNumber={fullNumber}
                 />
               }
             />
@@ -242,7 +290,6 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
               connectNulls={false}
               isAnimationActive={false}
             />
-            {isElevation && <ElevationHighlightObserver key={section} />}
           </LineChart>
         </ChartContainer>
       )}

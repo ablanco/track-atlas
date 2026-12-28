@@ -889,6 +889,14 @@
       "notFound": "This record no longer exists.",
       "unavailable": "Unable to complete the request. Try again."
     },
+    "validation": {
+      "summary": "Please check the highlighted fields.",
+      "required": "This field is required.",
+      "tooLong": "This value is too long.",
+      "invalid": "Enter a valid value.",
+      "future": "Date of birth cannot be in the future.",
+      "duplicate": "This value is already in use."
+    },
     "options": {
       "walking": "Walking",
       "hiking": "Hiking",
@@ -947,7 +955,21 @@
     "photoOriginal": "Download original",
     "commentDeleteConsequences": "Permanently delete these comments and their owner replies. Posting limits remain in effect. This action cannot be undone.",
     "replyDeleteConsequences": "Permanently delete these replies. The track owner may reply again, subject to posting limits. This action cannot be undone.",
-    "discussionUpdateConsequences": "Only the text changes. The author, associations and original posting time remain unchanged. No notification or public edit marker is added."
+    "discussionUpdateConsequences": "Only the text changes. The author, associations and original posting time remain unchanged. No notification or public edit marker is added.",
+    "trackData": {
+      "title": "Sample points",
+      "rawJson": "Raw JSON payload",
+      "empty": "No sample points on this page.",
+      "columns": {
+        "index": "Index",
+        "segment": "Segment",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "distance": "Distance",
+        "elevation": "Elevation",
+        "speed": "Speed"
+      }
+    }
   },
   "Sidebar": {
     "title": "Admin navigation",
@@ -1020,6 +1042,10 @@
     "current": "Read the current revision",
     "history": "Published revisions",
     "contents": "Contents",
+    "descriptions": {
+      "terms": "Terms and Conditions governing Track Atlas accounts, uploaded tracks, visibility, licensing, and safety.",
+      "privacy": "Privacy Policy explaining how Track Atlas handles account data, cookies, map providers, retention, and your rights."
+    },
     "documents": {
       "terms": {
         "r20261103": {

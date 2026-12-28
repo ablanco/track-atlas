@@ -889,6 +889,14 @@
       "notFound": "Este registro ya no existe.",
       "unavailable": "No se pudo completar la solicitud. Reinténtalo."
     },
+    "validation": {
+      "summary": "Revisa los campos resaltados.",
+      "required": "Este campo es obligatorio.",
+      "tooLong": "Este valor es demasiado largo.",
+      "invalid": "Introduce un valor válido.",
+      "future": "La fecha de nacimiento no puede estar en el futuro.",
+      "duplicate": "Este valor ya está en uso."
+    },
     "options": {
       "walking": "Caminar",
       "hiking": "Senderismo",
@@ -947,7 +955,21 @@
     "photoOriginal": "Descargar original",
     "commentDeleteConsequences": "Eliminar permanentemente estos comentarios y las respuestas de sus propietarios. Los límites de publicación siguen vigentes. Esta acción no se puede deshacer.",
     "replyDeleteConsequences": "Eliminar permanentemente estas respuestas. El propietario de la ruta podrá responder de nuevo, sujeto a los límites de publicación. Esta acción no se puede deshacer.",
-    "discussionUpdateConsequences": "Solo cambia el texto. El autor, las asociaciones y la fecha de publicación original se conservan. No se envían notificaciones ni se añade una marca pública de edición."
+    "discussionUpdateConsequences": "Solo cambia el texto. El autor, las asociaciones y la fecha de publicación original se conservan. No se envían notificaciones ni se añade una marca pública de edición.",
+    "trackData": {
+      "title": "Puntos de muestra",
+      "rawJson": "JSON sin formato",
+      "empty": "No hay puntos de muestra en esta página.",
+      "columns": {
+        "index": "Índice",
+        "segment": "Segmento",
+        "latitude": "Latitud",
+        "longitude": "Longitud",
+        "distance": "Distancia",
+        "elevation": "Altitud",
+        "speed": "Velocidad"
+      }
+    }
   },
   "Sidebar": {
     "title": "Navegación de administración",
@@ -1020,6 +1042,10 @@
     "current": "Leer la revisión actual",
     "history": "Revisiones publicadas",
     "contents": "Índice",
+    "descriptions": {
+      "terms": "Términos y condiciones sobre las cuentas de Track Atlas, los recorridos subidos, la visibilidad, las licencias y la seguridad.",
+      "privacy": "Política de privacidad que explica cómo Track Atlas trata los datos de cuenta, las cookies, los proveedores de mapas, la conservación y tus derechos."
+    },
     "documents": {
       "terms": {
         "r20261103": {

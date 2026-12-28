@@ -1,4 +1,4 @@
-import type { TrackMultiLineString } from "./geometry";
+import type { TrackMultiLineString, TrackPosition } from "./geometry";
 export type ExploreGeometry = TrackMultiLineString;
 
 /** Align the page to one world copy without changing recorded source positions. */
@@ -112,4 +112,18 @@ export function prepareTrackEndpoints(
     if (!loop) add(last, "end");
   });
   return [...groups.values()];
+}
+
+/** Resolve a zero-based recorded sample index to its position in display or source geometry. */
+export function resolveTrackSamplePosition(
+  geometry: TrackMultiLineString,
+  sampleIndex: number,
+): TrackPosition | null {
+  if (!Number.isInteger(sampleIndex) || sampleIndex < 0) return null;
+  let remaining = sampleIndex;
+  for (const part of geometry.coordinates) {
+    if (remaining < part.length) return part[remaining];
+    remaining -= part.length;
+  }
+  return null;
 }

@@ -501,6 +501,7 @@
       "partialElevation": "Teilweise Höhenabdeckung: {count, number} von {total, number} Punkten. Höhenbereich, Minimum und Maximum beschreiben nur verfügbare Proben; Auf- und Abstiege auf der gesamten Strecke sind nicht möglich.",
       "completeElevation": "Die Höhe wird an jedem Punkt aufgezeichnet.",
       "elevationHint": "Die GPX-Höhe ist eine vom GPS abgeleitete Schätzung und kann verrauscht sein. Auf- und Abstieg summieren aufeinanderfolgende Höhenänderungen innerhalb jedes Segments ohne Glättung und erfordern eine vollständige Höhe.",
+      "elevationMapHint": "Fahren Sie mit dem Mauszeiger über das Höhendiagramm oder verwenden Sie die Pfeiltasten, um den entsprechenden Punkt auf der Karte hervorzuheben.",
       "durationHint": "Die aufgezeichnete Dauer summiert die innerhalb jedes Segments verstrichene Zeit, einschließlich Stopps und ohne Lücken zwischen Segmenten. Es erfordert vollständige, zunehmende Zeitstempel in jedem Segment.",
       "speedHint": "Die Geschwindigkeit ist ein Intervalldurchschnitt zwischen aufeinanderfolgenden aufgezeichneten Punkten innerhalb eines Segments und keine sofortige Gerätetelemetrie. Fehlende oder nicht zunehmende Zeitstempel erscheinen als Diagrammlücken; Über sie oder zwischen Segmenten wird keine Geschwindigkeit abgeleitet.",
       "distanceAxis": "Aufgezeichnete Distanz",

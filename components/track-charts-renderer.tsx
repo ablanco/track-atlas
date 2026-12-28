@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+} from "react";
 import {
   CartesianGrid,
   Line,
@@ -26,12 +32,15 @@ import {
 } from "@/components/ui/pagination";
 import {
   getChartSection,
+  resolveActiveChartPoint,
+  resolveHighlightedSampleIndex,
   type ChartPoint,
   type ChartBoundary,
 } from "@/tracks/chart-data";
+import { useTrackHighlightStore } from "./track-highlight-context";
 
 export type TrackChart = {
-  key: string;
+  key: "elevation" | "speed";
   name: string;
   unavailable: string;
   sectionUnavailable: string;
@@ -59,11 +68,101 @@ const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
+function TrackChartTooltip({
+  chart,
+  points,
+  isElevation,
+  number,
+  fullNumber,
+  active,
+  activeIndex,
+  payload,
+  ...rest
+}: ComponentProps<typeof ChartTooltipContent> & {
+  chart: TrackChart;
+  points: readonly ChartPoint[];
+  isElevation: boolean;
+  number: Intl.NumberFormat;
+  fullNumber: Intl.NumberFormat;
+  activeIndex?: string | number | null;
+}) {
+  const store = useTrackHighlightStore();
+  const activePoint = resolveActiveChartPoint(
+    points,
+    active,
+    activeIndex,
+    payload,
+  );
+  const sampleIndex = isElevation
+    ? resolveHighlightedSampleIndex(activePoint)
+    : null;
+
+  useEffect(() => {
+    if (isElevation) store?.setActiveSampleIndex(sampleIndex);
+  }, [store, isElevation, sampleIndex]);
+
+  useEffect(() => {
+    if (!isElevation || !active) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") store?.setActiveSampleIndex(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [store, isElevation, active]);
+
+  useEffect(() => {
+    if (!isElevation) return;
+    return () => store?.setActiveSampleIndex(null);
+  }, [store, isElevation]);
+
+  const resolvedPayload =
+    activePoint && payload?.length
+      ? payload.map((item, index) =>
+          index === 0
+            ? {
+                ...item,
+                value: activePoint.value as typeof item.value,
+                payload: activePoint,
+              }
+            : item,
+        )
+      : payload;
+
+  return (
+    <ChartTooltipContent
+      {...rest}
+      active={active}
+      payload={resolvedPayload}
+      role="status"
+      aria-live="polite"
+      className="tabular-nums"
+      labelFormatter={(_, items) =>
+        `${chart.distanceAxis}: ${fullNumber.format(Number(items[0]?.payload.distanceMeters) / 1000)} ${chart.distanceUnit}`
+      }
+      formatter={(value, _name, item) =>
+        item.payload?.boundarySegment ? (
+          <span>
+            {chart.boundaryLabel} {number.format(item.payload.boundarySegment)}
+          </span>
+        ) : (
+          <span>
+            {chart.valueAxis}:{" "}
+            {value === null ? chart.missingValue : number.format(Number(value))}{" "}
+            {chart.unit}
+          </span>
+        )
+      }
+    />
+  );
+}
+
 function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
   const t = useTranslations("Tracks.analytics");
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const headingId = useId();
   const [section, setSection] = useState(0);
+  const isElevation = chart.key === "elevation";
+  const highlightStore = useTrackHighlightStore();
   const {
     points,
     boundaries,
@@ -71,6 +170,13 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
   } = getChartSection(chart, section);
   const available = points.some((point) => point.value !== null);
   const recordingAvailable = chart.points.some((point) => point.value !== null);
+  useEffect(() => {
+    if (isElevation) highlightStore?.setActiveSampleIndex(null);
+  }, [highlightStore, isElevation, section, available]);
+  const selectSection = (next: number | ((current: number) => number)) => {
+    if (isElevation) highlightStore?.setActiveSampleIndex(null);
+    setSection(next);
+  };
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const fullNumber = new Intl.NumberFormat(locale, {
     maximumFractionDigits: 3,
@@ -148,29 +254,13 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
             <ChartTooltip
               filterNull={false}
               content={
-                <ChartTooltipContent
-                  role="status"
-                  aria-live="polite"
-                  className="tabular-nums"
-                  labelFormatter={(_, payload) =>
-                    `${chart.distanceAxis}: ${fullNumber.format(Number(payload[0]?.payload.distanceMeters) / 1000)} ${chart.distanceUnit}`
-                  }
-                  formatter={(value, _name, item) =>
-                    item.payload?.boundarySegment ? (
-                      <span>
-                        {chart.boundaryLabel}{" "}
-                        {number.format(item.payload.boundarySegment)}
-                      </span>
-                    ) : (
-                      <span>
-                        {chart.valueAxis}:{" "}
-                        {value === null
-                          ? chart.missingValue
-                          : number.format(Number(value))}{" "}
-                        {chart.unit}
-                      </span>
-                    )
-                  }
+                <TrackChartTooltip
+                  key={section}
+                  chart={chart}
+                  points={points}
+                  isElevation={isElevation}
+                  number={number}
+                  fullNumber={fullNumber}
                 />
               }
             />
@@ -239,7 +329,7 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
                 aria-label={chart.previous}
                 disabled={!ready || section === 0}
                 onClick={() =>
-                  setSection((current) => Math.max(0, current - 1))
+                  selectSection((current) => Math.max(0, current - 1))
                 }
               >
                 <CaretLeftIcon aria-hidden="true" />
@@ -260,7 +350,7 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
                     isActive={page === section}
                     aria-label={t("goToSection", { page: page + 1 })}
                     disabled={!ready}
-                    onClick={() => setSection(page)}
+                    onClick={() => selectSection(page)}
                   >
                     {number.format(page + 1)}
                   </PaginationButton>
@@ -272,7 +362,9 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
                 aria-label={chart.next}
                 disabled={!ready || section + 1 === sections}
                 onClick={() =>
-                  setSection((current) => Math.min(sections - 1, current + 1))
+                  selectSection((current) =>
+                    Math.min(sections - 1, current + 1),
+                  )
                 }
               >
                 <CaretRightIcon aria-hidden="true" />

@@ -364,9 +364,22 @@ Charts have keyboard tooltips with localized live-region announcements, axis
 labels/units, visible focus, theme tokens and no animation. Gaps are never
 connected or zero-filled; isolated samples remain visible. Missing data has
 explicit states, and chart-library failures offer reload without hiding metadata
-or original downloads. Only chart distances/values are serialized, not full
-geometry, account data, or GPX extension telemetry. No external chart requests
-or additional credentials are required.
+or original downloads. Only chart distances, values, and (on recorded elevation
+points) zero-based `sampleIndex` offsets are serialized, never full geometry,
+coordinates, account data, or GPX extension telemetry; segment-break separators
+and interval-average speed points omit `sampleIndex`, while downsampling and
+section slicing retain original indices. No external chart requests or
+additional credentials are required. On the details page, a zero-DOM
+`TrackHighlightProvider` external store (`components/track-highlight-context.tsx`)
+links the elevation chart and map without re-rendering either tree on hover:
+`TrackChartTooltip` passed to `<ChartTooltip content={...} />` resolves the
+active `ChartPoint` via `resolveActiveChartPoint` (`activeIndex` before
+Recharts' payload fallback so shared-distance segment breaks map deterministically
+to segment end, separator, or next segment start), and for the elevation chart
+publishes `resolveHighlightedSampleIndex` (omitting `boundarySegment` separators)
+into the store for both pointer hover and keyboard navigation, clearing it on
+chart leave, blur, `Escape` dismissal, section change, Track change, page/tab
+hide, or unmount/Activity hide.
 
 A local Chromium development performance gate covers complete and alternating-
 elevation-gap 100,000-point recordings. One complete-data run measured a 13.82 MB
@@ -416,6 +429,19 @@ disclosure sits above neighboring markers.
 Labels open on Enter and close on Escape with focus retained. Persisted geometry and
 original downloads are unchanged. Mercator clips polar latitudes beyond 85.05°;
 a localized notice explains this without changing the source latitudes.
+When an elevation chart sample is active, a dedicated `TrackHighlightMarker`
+subscriber inside the details map reads the store via `useSyncExternalStore`
+and resolves `sampleIndex` client-side against the unwrapped `path.geometry`
+(`resolveTrackSamplePosition` in `tracks/explore-map.ts`) so multi-segment,
+downsampled, and antimeridian Tracks align with the rendered line without
+re-rendering the map, source, or waypoints. Within Mercator latitude bounds
+(±85.051129°), it renders a decorative (`aria-hidden="true"` on the outer
+`.maplibregl-marker` wrapper, with MapLibre's default `role`, `aria-label`, and
+`tabindex` removed), non-interactive (`pointer-events: none`, excluded from tab
+order and click/drag interception) marker using `--recorded-path-highlight`,
+`--recorded-path-outline`, and `--recorded-path-highlight-halo` above the
+recorded path without auto-panning or re-zooming the viewport. Maps mounted
+outside `TrackHighlightProvider` fall back safely to no highlight marker.
 
 The **Outdoors** basemap uses an independently authored vector style
 from `tracks/outdoor-style.ts`. A shared shadcn `Select` control matching the

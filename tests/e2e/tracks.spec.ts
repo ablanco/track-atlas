@@ -6075,3 +6075,466 @@ test("input counters render localized tabular-nums updates in all locales and th
 
   expect(consoleErrors).toEqual([]);
 });
+
+async function markerPositionInCanvas(
+  canvas: import("@playwright/test").Locator,
+  target: import("@playwright/test").Locator,
+) {
+  const [canvasBox, targetBox] = await Promise.all([
+    canvas.boundingBox(),
+    target.boundingBox(),
+  ]);
+  expect(canvasBox).not.toBeNull();
+  expect(targetBox).not.toBeNull();
+  return {
+    x: targetBox!.x + targetBox!.width / 2 - canvasBox!.x,
+    y: targetBox!.y + targetBox!.height / 2 - canvasBox!.y,
+    canvasWidth: canvasBox!.width,
+    canvasHeight: canvasBox!.height,
+  };
+}
+
+for (const theme of ["light", "dark"] as const) {
+  const locale = theme === "light" ? "en" : "es";
+  const en = locale === "en";
+  test(`${locale} ${theme} elevation chart hover and keyboard navigation highlight the corresponding map point`, async ({
+    context,
+    page,
+    baseURL,
+  }) => {
+    test.skip(
+      !!process.env.TEST_BASE_URL,
+      "Requires isolated local storage harness",
+    );
+    const messages = (en ? enMessages : esMessages).Tracks;
+    const consoleErrors: string[] = [];
+    page.on("console", (message) => {
+      if (
+        message.type() === "error" &&
+        !/\/api\/tracks\/[^/]+\/avatar$/.test(message.location().url)
+      )
+        consoleErrors.push(message.text());
+    });
+    await account(context, baseURL!);
+    const routeGpx = Buffer.from(
+      `<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test"><trk><trkseg>${Array.from(
+        { length: 12 },
+        (_, i) =>
+          `<trkpt lat="${(40 + i * 0.002).toFixed(4)}" lon="${(-3 + i * 0.004).toFixed(4)}"><ele>${100 + i * 25}</ele><time>${new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString()}</time></trkpt>`,
+      ).join("")}</trkseg></trk></gpx>`,
+    );
+    const id = await createAnalyticsTrack(context, baseURL!, routeGpx);
+    await page.setViewportSize({ width: 1280, height: 1100 });
+    await page.goto(`/${locale}/tracks/${id}`);
+    await selectTheme(page, theme);
+
+    const map = page.getByRole("region", {
+      name: messages.map.title,
+      exact: true,
+    });
+    await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+    await mapCoordinates(page);
+
+    const canvas = map.locator("canvas.maplibregl-canvas");
+    const hoverMarker = map.getByTestId("elevation-hover-marker");
+    const startMarker = map.getByRole("img", {
+      name: messages.map.start,
+      exact: true,
+    });
+    const endMarker = map.getByRole("img", {
+      name: messages.map.end,
+      exact: true,
+    });
+    const elevationSection = page.getByRole("region", {
+      name: messages.analytics.elevationChart,
+      exact: true,
+    });
+    const elevationChart = elevationSection.getByRole("group", {
+      name: new RegExp(messages.analytics.elevationChart),
+    });
+    const speedChart = page
+      .getByRole("region", {
+        name: messages.analytics.speedChart,
+        exact: true,
+      })
+      .getByRole("group", {
+        name: new RegExp(messages.analytics.speedChart),
+      });
+
+    await expect(elevationChart.locator(".recharts-line-curve")).toBeVisible();
+    await expect(speedChart.locator(".recharts-line-curve")).toBeVisible();
+
+    // Initially no highlight marker is rendered and Start/End count is unchanged.
+    await expect(hoverMarker).toHaveCount(0);
+    await expect(map.locator(".maplibregl-marker")).toHaveCount(2);
+
+    // Record Start/End positions relative to the map canvas to verify viewport stability.
+    const startBefore = await markerPositionInCanvas(canvas, startMarker);
+    const endBefore = await markerPositionInCanvas(canvas, endMarker);
+
+    // Hover over two distinct horizontal positions on the elevation chart.
+    const elevationGrid = elevationChart.locator(".recharts-cartesian-grid");
+    await elevationGrid.scrollIntoViewIfNeeded();
+    const elevationBox = await elevationGrid.boundingBox();
+    expect(elevationBox).not.toBeNull();
+    const chartY = elevationBox!.y + elevationBox!.height / 2;
+
+    await page.mouse.move(elevationBox!.x + elevationBox!.width * 0.25, chartY);
+    await expect(hoverMarker).toBeVisible();
+    await expect(hoverMarker).toHaveAttribute("aria-hidden", "true");
+    await expect(hoverMarker).toHaveCSS("pointer-events", "none");
+    await expect(hoverMarker.locator("..")).toHaveCSS("pointer-events", "none");
+    await expect(map.locator(".maplibregl-marker")).toHaveCount(3);
+    const firstIndex = await hoverMarker.getAttribute("data-sample-index");
+    expect(firstIndex).toMatch(/^\d+$/);
+    const firstPos = await markerPositionInCanvas(canvas, hoverMarker);
+    expect(firstPos.x).toBeGreaterThanOrEqual(0);
+    expect(firstPos.x).toBeLessThanOrEqual(firstPos.canvasWidth);
+    expect(firstPos.y).toBeGreaterThanOrEqual(0);
+    expect(firstPos.y).toBeLessThanOrEqual(firstPos.canvasHeight);
+
+    await page.mouse.move(elevationBox!.x + elevationBox!.width * 0.8, chartY);
+    await expect(hoverMarker).toBeVisible();
+    await expect(hoverMarker).not.toHaveAttribute(
+      "data-sample-index",
+      firstIndex!,
+    );
+    const secondIndex = await hoverMarker.getAttribute("data-sample-index");
+    expect(Number(secondIndex)).toBeGreaterThan(Number(firstIndex));
+    const secondPos = await markerPositionInCanvas(canvas, hoverMarker);
+    expect(secondPos.x).toBeGreaterThanOrEqual(0);
+    expect(secondPos.x).toBeLessThanOrEqual(secondPos.canvasWidth);
+    expect(secondPos.y).toBeGreaterThanOrEqual(0);
+    expect(secondPos.y).toBeLessThanOrEqual(secondPos.canvasHeight);
+    expect(
+      Math.hypot(secondPos.x - firstPos.x, secondPos.y - firstPos.y),
+    ).toBeGreaterThan(10);
+
+    // Map viewport (center/zoom) must not change during chart hover.
+    const startDuring = await markerPositionInCanvas(canvas, startMarker);
+    const endDuring = await markerPositionInCanvas(canvas, endMarker);
+    expect(startDuring.x).toBeCloseTo(startBefore.x, 1);
+    expect(startDuring.y).toBeCloseTo(startBefore.y, 1);
+    expect(endDuring.x).toBeCloseTo(endBefore.x, 1);
+    expect(endDuring.y).toBeCloseTo(endBefore.y, 1);
+
+    // Moving the pointer away from the elevation chart hides the highlight marker.
+    await page.mouse.move(10, 10);
+    await expect(hoverMarker).toHaveCount(0);
+    await expect(map.locator(".maplibregl-marker")).toHaveCount(2);
+
+    // Hovering over the speed chart must NOT show the elevation highlight marker.
+    const speedGrid = speedChart.locator(".recharts-cartesian-grid");
+    await speedGrid.scrollIntoViewIfNeeded();
+    const speedBox = await speedGrid.boundingBox();
+    expect(speedBox).not.toBeNull();
+    await page.mouse.move(
+      speedBox!.x + speedBox!.width * 0.5,
+      speedBox!.y + speedBox!.height / 2,
+    );
+    await expect(
+      speedChart.locator(".recharts-tooltip-wrapper").first(),
+    ).toBeVisible();
+    await expect(hoverMarker).toHaveCount(0);
+    await page.mouse.move(10, 10);
+
+    // Keyboard navigation on the elevation chart syncs the map marker and clears on blur.
+    const keyboardChart = elevationChart.locator('[tabindex="0"]');
+    await keyboardChart.focus();
+    await keyboardChart.press("ArrowRight");
+    await expect(hoverMarker).toBeVisible();
+    const kbIndex1 = await hoverMarker.getAttribute("data-sample-index");
+    const kbPos1 = await markerPositionInCanvas(canvas, hoverMarker);
+
+    await keyboardChart.press("ArrowRight");
+    await keyboardChart.press("ArrowRight");
+    await expect(hoverMarker).toBeVisible();
+    await expect(hoverMarker).not.toHaveAttribute(
+      "data-sample-index",
+      kbIndex1!,
+    );
+    const kbIndex2 = await hoverMarker.getAttribute("data-sample-index");
+    expect(Number(kbIndex2)).toBeGreaterThan(Number(kbIndex1));
+    const kbPos2 = await markerPositionInCanvas(canvas, hoverMarker);
+    expect(
+      Math.hypot(kbPos2.x - kbPos1.x, kbPos2.y - kbPos1.y),
+    ).toBeGreaterThan(5);
+
+    await keyboardChart.press("ArrowLeft");
+    await expect(hoverMarker).toBeVisible();
+    const kbIndex3 = await hoverMarker.getAttribute("data-sample-index");
+    expect(Number(kbIndex3)).toBeLessThan(Number(kbIndex2));
+
+    // Blurring focus from the elevation chart hides the highlight marker.
+    await keyboardChart.evaluate((el) => (el as HTMLElement).blur());
+    await expect(hoverMarker).toHaveCount(0);
+
+    // Map remains draggable and non-blocked after and during highlight checks.
+    await canvas.scrollIntoViewIfNeeded();
+    const canvasBox = await canvas.boundingBox();
+    expect(canvasBox).not.toBeNull();
+    await page.mouse.move(
+      canvasBox!.x + canvasBox!.width / 2,
+      canvasBox!.y + canvasBox!.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      canvasBox!.x + canvasBox!.width / 2 + 80,
+      canvasBox!.y + canvasBox!.height / 2 + 40,
+      { steps: 6 },
+    );
+    await page.mouse.up();
+    const startAfterDrag = await markerPositionInCanvas(canvas, startMarker);
+    expect(
+      Math.hypot(
+        startAfterDrag.x - startBefore.x,
+        startAfterDrag.y - startBefore.y,
+      ),
+    ).toBeGreaterThan(20);
+
+    // Translated elevation help hint mentions highlighting the map.
+    await elevationSection.locator("summary").click();
+    await expect(
+      elevationSection.getByText(messages.analytics.elevationMapHint, {
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+  });
+}
+
+test("elevation chart highlight handles multi-segment, antimeridian, multi-section, navigation, and partial or absent elevation tracks", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  test.skip(
+    !!process.env.TEST_BASE_URL,
+    "Requires isolated local storage harness",
+  );
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      !/\/api\/tracks\/[^/]+\/avatar$/.test(message.location().url)
+    )
+      consoleErrors.push(message.text());
+  });
+  await account(context, baseURL!);
+  await page.setViewportSize({ width: 1280, height: 1100 });
+
+  // 1. Multi-segment track with disjoint & shared-endpoint breaks (shared cumulative distances).
+  const multiSegId = await createAnalyticsTrack(
+    context,
+    baseURL!,
+    segmentedGpx,
+  );
+  // 2. Antimeridian-crossing track (±180° longitude).
+  const antimeridianGpx = Buffer.from(
+    '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1"><trk><trkseg>' +
+      '<trkpt lat="10" lon="179.98"><ele>100</ele></trkpt>' +
+      '<trkpt lat="10.002" lon="179.995"><ele>150</ele></trkpt>' +
+      '<trkpt lat="10.004" lon="-179.995"><ele>200</ele></trkpt>' +
+      '<trkpt lat="10.006" lon="-179.98"><ele>250</ele></trkpt>' +
+      "</trkseg></trk></gpx>",
+  );
+  const antimeridianId = await createAnalyticsTrack(
+    context,
+    baseURL!,
+    antimeridianGpx,
+  );
+  // 3. Multi-section elevation track (alternating gaps force >1600 retained points -> 3 sections).
+  const multiSectionGpx = Buffer.from(
+    `<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1"><trk><trkseg>${Array.from(
+      { length: 3400 },
+      (_, i) =>
+        `<trkpt lat="${(42 + i * 0.00001).toFixed(6)}" lon="${(-2 + i * 0.00002).toFixed(6)}">${i % 2 === 0 ? `<ele>${100 + (i % 50)}</ele>` : ""}</trkpt>`,
+    ).join("")}</trkseg></trk></gpx>`,
+  );
+  const multiSectionId = await createAnalyticsTrack(
+    context,
+    baseURL!,
+    multiSectionGpx,
+  );
+  // 4. Partial elevation track with a middle gap sample.
+  const partialGpx = Buffer.from(
+    '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1"><trk><trkseg>' +
+      '<trkpt lat="40" lon="-3"><ele>10</ele></trkpt>' +
+      '<trkpt lat="40.001" lon="-3.001"><ele>20</ele></trkpt>' +
+      '<trkpt lat="40.002" lon="-3.002"/>' +
+      '<trkpt lat="40.003" lon="-3.003"><ele>15</ele></trkpt>' +
+      '<trkpt lat="40.004" lon="-3.004"><ele>30</ele></trkpt>' +
+      "</trkseg></trk></gpx>",
+  );
+  const partialId = await createAnalyticsTrack(context, baseURL!, partialGpx);
+  // 5. Absent elevation track (no <ele> tags).
+  const noElevationId = await createAnalyticsTrack(context, baseURL!, gpx);
+
+  const map = page.getByRole("region", {
+    name: enMessages.Tracks.map.title,
+    exact: true,
+  });
+  const canvas = map.locator("canvas.maplibregl-canvas");
+  const hoverMarker = map.getByTestId("elevation-hover-marker");
+  const elevationSection = page.getByRole("region", {
+    name: "Elevation by recorded distance",
+    exact: true,
+  });
+  const elevationSurface = elevationSection
+    .getByRole("group", { name: /Elevation by recorded distance/ })
+    .locator('[tabindex="0"]');
+
+  // --- Multi-segment check ---
+  await page.goto(`/en/tracks/${multiSegId}`);
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await mapSegments(page);
+  await expect(hoverMarker).toHaveCount(0);
+
+  await elevationSurface.focus();
+  const seenIndices = new Set<number>();
+  const hiddenBoundaries = new Set<string>();
+  const positionsByIndex = new Map<number, { x: number; y: number }>();
+  for (let step = 0; step < 9; step++) {
+    await elevationSurface.press("ArrowRight");
+    const tooltipText =
+      (await elevationSection.getByRole("status").textContent()) ?? "";
+    const boundaryMatch = tooltipText.match(
+      new RegExp(`${enMessages.Tracks.analytics.boundaryLabel}\\s+(\\d+)`),
+    );
+    if (boundaryMatch) {
+      await expect(hoverMarker).toHaveCount(0);
+      hiddenBoundaries.add(boundaryMatch[1]);
+    } else {
+      await expect(hoverMarker).toBeVisible();
+      const idx = Number(await hoverMarker.getAttribute("data-sample-index"));
+      seenIndices.add(idx);
+      const pos = await markerPositionInCanvas(canvas, hoverMarker);
+      expect(pos.x).toBeGreaterThanOrEqual(0);
+      expect(pos.x).toBeLessThanOrEqual(pos.canvasWidth);
+      expect(pos.y).toBeGreaterThanOrEqual(0);
+      expect(pos.y).toBeLessThanOrEqual(pos.canvasHeight);
+      positionsByIndex.set(idx, { x: pos.x, y: pos.y });
+    }
+  }
+  expect([...hiddenBoundaries].sort()).toEqual(["2", "3"]);
+  // Shared cumulative distances across segment breaks resolve to their intended segments.
+  expect(seenIndices.has(1)).toBe(true);
+  expect(seenIndices.has(2)).toBe(true);
+  expect(seenIndices.has(3)).toBe(true);
+  expect(seenIndices.has(4)).toBe(true);
+  expect(seenIndices.has(5)).toBe(true);
+  // Disjoint segment break between sample 1 (40.001,-3.001) and sample 2 (41,-4) moves the marker significantly.
+  const p1 = positionsByIndex.get(1)!;
+  const p2 = positionsByIndex.get(2)!;
+  expect(Math.hypot(p2.x - p1.x, p2.y - p1.y)).toBeGreaterThan(30);
+  // Endpoint marker interaction on multi-segment map still works cleanly.
+  const sharedEndpoint = map.getByLabel("Segment 2: End; Segment 3: Start", {
+    exact: true,
+  });
+  await sharedEndpoint.focus();
+  await sharedEndpoint.press("Enter");
+  await expect(sharedEndpoint.locator("..")).toHaveAttribute("open", "");
+  await sharedEndpoint.press("Escape");
+
+  // --- Antimeridian check ---
+  await page.goto(`/en/tracks/${antimeridianId}`);
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await mapCoordinates(page);
+  await expect(hoverMarker).toHaveCount(0);
+  await elevationSurface.focus();
+  const antimeridianPositions: { x: number; y: number }[] = [];
+  for (let step = 0; step < 4; step++) {
+    await elevationSurface.press("ArrowRight");
+    await expect(hoverMarker).toBeVisible();
+    const pos = await markerPositionInCanvas(canvas, hoverMarker);
+    expect(pos.x).toBeGreaterThanOrEqual(0);
+    expect(pos.x).toBeLessThanOrEqual(pos.canvasWidth);
+    expect(pos.y).toBeGreaterThanOrEqual(0);
+    expect(pos.y).toBeLessThanOrEqual(pos.canvasHeight);
+    antimeridianPositions.push({ x: pos.x, y: pos.y });
+  }
+  // Consecutive points across ±180° stay monotonic in X (eastward across the unwrapped line).
+  expect(antimeridianPositions.at(-1)!.x).toBeGreaterThan(
+    antimeridianPositions[0].x,
+  );
+
+  // --- Multi-section check (section change clears marker, next section highlights later samples) ---
+  await page.goto(`/en/tracks/${multiSectionId}`);
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await mapCoordinates(page);
+  const nav = elevationSection.getByRole("navigation", {
+    name: "Elevation chart sections",
+    exact: true,
+  });
+  const nextSection = nav.getByRole("button", {
+    name: "Next section",
+    exact: true,
+  });
+  await expect(nextSection).toBeEnabled();
+  await elevationSurface.focus();
+  await elevationSurface.press("ArrowRight");
+  await expect(hoverMarker).toBeVisible();
+  const sec1Idx = Number(await hoverMarker.getAttribute("data-sample-index"));
+  expect(sec1Idx).toBeLessThan(1600);
+
+  await nextSection.click();
+  await expect(nav.locator('[aria-current="page"]')).toHaveText("2");
+  await expect(hoverMarker).toHaveCount(0);
+
+  await elevationSurface.focus();
+  await elevationSurface.press("ArrowRight");
+  await expect(hoverMarker).toBeVisible();
+  const sec2Idx = Number(await hoverMarker.getAttribute("data-sample-index"));
+  expect(sec2Idx).toBeGreaterThanOrEqual(1590);
+  const sec2Pos = await markerPositionInCanvas(canvas, hoverMarker);
+  expect(sec2Pos.x).toBeGreaterThanOrEqual(0);
+  expect(sec2Pos.x).toBeLessThanOrEqual(sec2Pos.canvasWidth);
+  expect(sec2Pos.y).toBeGreaterThanOrEqual(0);
+  expect(sec2Pos.y).toBeLessThanOrEqual(sec2Pos.canvasHeight);
+
+  // --- Partial elevation check (gap sample highlights cleanly without errors) ---
+  await page.goto(`/en/tracks/${partialId}`);
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await mapCoordinates(page);
+  await expect(hoverMarker).toHaveCount(0);
+  await elevationSurface.focus();
+  for (let step = 0; step < 5; step++)
+    await elevationSurface.press("ArrowLeft");
+  await elevationSurface.press("ArrowRight");
+  await elevationSurface.press("ArrowRight");
+  await expect(
+    elevationSection
+      .getByRole("status")
+      .filter({ hasText: "No recorded value" }),
+  ).toBeVisible();
+  await expect(hoverMarker).toBeVisible();
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "2");
+  const gapPos = await markerPositionInCanvas(canvas, hoverMarker);
+  expect(gapPos.x).toBeGreaterThanOrEqual(0);
+  expect(gapPos.x).toBeLessThanOrEqual(gapPos.canvasWidth);
+
+  // Client-side navigation away from a highlighted track and back clears any stale marker.
+  await page
+    .locator("article")
+    .getByRole("link", { name: "Explore tracks", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tracks$/);
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/en/tracks/${partialId}$`));
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await expect(hoverMarker).toHaveCount(0);
+
+  // --- Navigating to another track (with absent elevation) clears marker & keeps map usable ---
+  await page.goto(`/en/tracks/${noElevationId}`);
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await mapCoordinates(page);
+  await expect(hoverMarker).toHaveCount(0);
+  await expect(map.locator(".maplibregl-marker")).toHaveCount(2);
+  await expect(elevationSection).toContainText(
+    "this recording has no elevation samples",
+  );
+
+  expect(consoleErrors).toEqual([]);
+});

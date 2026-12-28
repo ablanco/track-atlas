@@ -581,6 +581,20 @@ The shared browser error fixture also rejects Next.js static-shell invariants.
 Development retains default metadata streaming to avoid the Next.js 16.4.6
 validation bug; use the production SEO harness for initial-head metadata checks.
 
+## Elevation chart map highlight
+
+```bash
+E2E_PORT=3192 pnpm exec playwright test tests/e2e/tracks.spec.ts --grep 'elevation chart hover|elevation chart highlight' --workers=1
+```
+
+Coverage verifies pointer hover/leave, keyboard stepping/blur, unchanged map
+viewport, non-interactive `aria-hidden="true"` / `pointer-events: none` marker
+rendering, speed-chart isolation, light/dark themes, multi-segment shared
+cumulative distances and hidden boundary separators, antimeridian unwrapping,
+multi-section and client-navigation clearing, and partial/absent elevation
+tracks. Unit coverage runs in `pnpm test:tracks` and
+`pnpm exec tsx --test tests/ui/track-highlight.test.tsx`.
+
 ## Following foundation
 
 `pnpm exec tsx --conditions=react-server --test tests/db/following.test.ts` uses a

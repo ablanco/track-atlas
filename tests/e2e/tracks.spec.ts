@@ -6094,6 +6094,18 @@ async function markerPositionInCanvas(
   };
 }
 
+async function expectMarkerInsideCanvas(
+  canvas: import("@playwright/test").Locator,
+  marker: import("@playwright/test").Locator,
+) {
+  const pos = await markerPositionInCanvas(canvas, marker);
+  expect(pos.x).toBeGreaterThanOrEqual(0);
+  expect(pos.x).toBeLessThanOrEqual(pos.canvasWidth);
+  expect(pos.y).toBeGreaterThanOrEqual(0);
+  expect(pos.y).toBeLessThanOrEqual(pos.canvasHeight);
+  return pos;
+}
+
 for (const theme of ["light", "dark"] as const) {
   const locale = theme === "light" ? "en" : "es";
   const en = locale === "en";
@@ -6116,14 +6128,14 @@ for (const theme of ["light", "dark"] as const) {
         consoleErrors.push(message.text());
     });
     await account(context, baseURL!);
-    const routeGpx = Buffer.from(
+    const trackGpx = Buffer.from(
       `<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test"><trk><trkseg>${Array.from(
         { length: 12 },
         (_, i) =>
           `<trkpt lat="${(40 + i * 0.002).toFixed(4)}" lon="${(-3 + i * 0.004).toFixed(4)}"><ele>${100 + i * 25}</ele><time>${new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString()}</time></trkpt>`,
       ).join("")}</trkseg></trk></gpx>`,
     );
-    const id = await createAnalyticsTrack(context, baseURL!, routeGpx);
+    const id = await createAnalyticsTrack(context, baseURL!, trackGpx);
     await page.setViewportSize({ width: 1280, height: 1100 });
     await page.goto(`/${locale}/tracks/${id}`);
     await selectTheme(page, theme);
@@ -6137,6 +6149,7 @@ for (const theme of ["light", "dark"] as const) {
 
     const canvas = map.locator("canvas.maplibregl-canvas");
     const hoverMarker = map.getByTestId("elevation-hover-marker");
+    const hoverMarkerWrapper = hoverMarker.locator("..");
     const startMarker = map.getByRole("img", {
       name: messages.map.start,
       exact: true,
@@ -6183,15 +6196,15 @@ for (const theme of ["light", "dark"] as const) {
     await expect(hoverMarker).toBeVisible();
     await expect(hoverMarker).toHaveAttribute("aria-hidden", "true");
     await expect(hoverMarker).toHaveCSS("pointer-events", "none");
-    await expect(hoverMarker.locator("..")).toHaveCSS("pointer-events", "none");
+    await expect(hoverMarkerWrapper).toHaveAttribute("aria-hidden", "true");
+    expect(await hoverMarkerWrapper.getAttribute("role")).toBeNull();
+    expect(await hoverMarkerWrapper.getAttribute("aria-label")).toBeNull();
+    expect(await hoverMarkerWrapper.getAttribute("tabindex")).toBeNull();
+    await expect(hoverMarkerWrapper).toHaveCSS("pointer-events", "none");
     await expect(map.locator(".maplibregl-marker")).toHaveCount(3);
     const firstIndex = await hoverMarker.getAttribute("data-sample-index");
     expect(firstIndex).toMatch(/^\d+$/);
-    const firstPos = await markerPositionInCanvas(canvas, hoverMarker);
-    expect(firstPos.x).toBeGreaterThanOrEqual(0);
-    expect(firstPos.x).toBeLessThanOrEqual(firstPos.canvasWidth);
-    expect(firstPos.y).toBeGreaterThanOrEqual(0);
-    expect(firstPos.y).toBeLessThanOrEqual(firstPos.canvasHeight);
+    const firstPos = await expectMarkerInsideCanvas(canvas, hoverMarker);
 
     await page.mouse.move(elevationBox!.x + elevationBox!.width * 0.8, chartY);
     await expect(hoverMarker).toBeVisible();
@@ -6201,11 +6214,7 @@ for (const theme of ["light", "dark"] as const) {
     );
     const secondIndex = await hoverMarker.getAttribute("data-sample-index");
     expect(Number(secondIndex)).toBeGreaterThan(Number(firstIndex));
-    const secondPos = await markerPositionInCanvas(canvas, hoverMarker);
-    expect(secondPos.x).toBeGreaterThanOrEqual(0);
-    expect(secondPos.x).toBeLessThanOrEqual(secondPos.canvasWidth);
-    expect(secondPos.y).toBeGreaterThanOrEqual(0);
-    expect(secondPos.y).toBeLessThanOrEqual(secondPos.canvasHeight);
+    const secondPos = await expectMarkerInsideCanvas(canvas, hoverMarker);
     expect(
       Math.hypot(secondPos.x - firstPos.x, secondPos.y - firstPos.y),
     ).toBeGreaterThan(10);
@@ -6238,7 +6247,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(hoverMarker).toHaveCount(0);
     await page.mouse.move(10, 10);
 
-    // Keyboard navigation on the elevation chart syncs the map marker and clears on blur.
+    // Keyboard navigation on the elevation chart syncs the map marker and clears on Escape/blur.
     const keyboardChart = elevationChart.locator('[tabindex="0"]');
     await keyboardChart.focus();
     await keyboardChart.press("ArrowRight");
@@ -6264,6 +6273,15 @@ for (const theme of ["light", "dark"] as const) {
     await expect(hoverMarker).toBeVisible();
     const kbIndex3 = await hoverMarker.getAttribute("data-sample-index");
     expect(Number(kbIndex3)).toBeLessThan(Number(kbIndex2));
+
+    // Pressing Escape dismisses the tooltip and clears the highlight marker; stepping again restores it.
+    await keyboardChart.press("Escape");
+    await expect(hoverMarker).toHaveCount(0);
+    await keyboardChart.press("ArrowRight");
+    await expect(hoverMarker).toBeVisible();
+    const kbIndexAfterEscape =
+      await hoverMarker.getAttribute("data-sample-index");
+    expect(Number(kbIndexAfterEscape)).toBeGreaterThan(Number(kbIndex3));
 
     // Blurring focus from the elevation chart hides the highlight marker.
     await keyboardChart.evaluate((el) => (el as HTMLElement).blur());
@@ -6410,11 +6428,7 @@ test("elevation chart highlight handles multi-segment, antimeridian, multi-secti
       await expect(hoverMarker).toBeVisible();
       const idx = Number(await hoverMarker.getAttribute("data-sample-index"));
       seenIndices.add(idx);
-      const pos = await markerPositionInCanvas(canvas, hoverMarker);
-      expect(pos.x).toBeGreaterThanOrEqual(0);
-      expect(pos.x).toBeLessThanOrEqual(pos.canvasWidth);
-      expect(pos.y).toBeGreaterThanOrEqual(0);
-      expect(pos.y).toBeLessThanOrEqual(pos.canvasHeight);
+      const pos = await expectMarkerInsideCanvas(canvas, hoverMarker);
       positionsByIndex.set(idx, { x: pos.x, y: pos.y });
     }
   }
@@ -6448,11 +6462,7 @@ test("elevation chart highlight handles multi-segment, antimeridian, multi-secti
   for (let step = 0; step < 4; step++) {
     await elevationSurface.press("ArrowRight");
     await expect(hoverMarker).toBeVisible();
-    const pos = await markerPositionInCanvas(canvas, hoverMarker);
-    expect(pos.x).toBeGreaterThanOrEqual(0);
-    expect(pos.x).toBeLessThanOrEqual(pos.canvasWidth);
-    expect(pos.y).toBeGreaterThanOrEqual(0);
-    expect(pos.y).toBeLessThanOrEqual(pos.canvasHeight);
+    const pos = await expectMarkerInsideCanvas(canvas, hoverMarker);
     antimeridianPositions.push({ x: pos.x, y: pos.y });
   }
   // Consecutive points across ±180° stay monotonic in X (eastward across the unwrapped line).
@@ -6488,11 +6498,7 @@ test("elevation chart highlight handles multi-segment, antimeridian, multi-secti
   await expect(hoverMarker).toBeVisible();
   const sec2Idx = Number(await hoverMarker.getAttribute("data-sample-index"));
   expect(sec2Idx).toBeGreaterThanOrEqual(1590);
-  const sec2Pos = await markerPositionInCanvas(canvas, hoverMarker);
-  expect(sec2Pos.x).toBeGreaterThanOrEqual(0);
-  expect(sec2Pos.x).toBeLessThanOrEqual(sec2Pos.canvasWidth);
-  expect(sec2Pos.y).toBeGreaterThanOrEqual(0);
-  expect(sec2Pos.y).toBeLessThanOrEqual(sec2Pos.canvasHeight);
+  await expectMarkerInsideCanvas(canvas, hoverMarker);
 
   // --- Partial elevation check (gap sample highlights cleanly without errors) ---
   await page.goto(`/en/tracks/${partialId}`);
@@ -6511,9 +6517,7 @@ test("elevation chart highlight handles multi-segment, antimeridian, multi-secti
   ).toBeVisible();
   await expect(hoverMarker).toBeVisible();
   await expect(hoverMarker).toHaveAttribute("data-sample-index", "2");
-  const gapPos = await markerPositionInCanvas(canvas, hoverMarker);
-  expect(gapPos.x).toBeGreaterThanOrEqual(0);
-  expect(gapPos.x).toBeLessThanOrEqual(gapPos.canvasWidth);
+  await expectMarkerInsideCanvas(canvas, hoverMarker);
 
   // Client-side navigation away from a highlighted track and back clears any stale marker.
   await page

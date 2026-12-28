@@ -14,6 +14,7 @@ import Map, {
   Marker,
   Source,
   type MapRef,
+  type MarkerInstance,
 } from "react-map-gl/maplibre";
 import { useTranslations } from "next-intl";
 import type { Basemap } from "./use-basemap";
@@ -49,13 +50,31 @@ import {
 } from "@/tracks/explore-map";
 import { useActiveTrackSampleIndex } from "./track-highlight-context";
 
-function TrackHighlightMarker({ geometry }: { geometry: Geometry }) {
-  const sampleIndex = useActiveTrackSampleIndex();
-  if (sampleIndex === null) return null;
-  const position = resolveTrackSamplePosition(geometry, sampleIndex);
-  if (!position || Math.abs(position[1]) > 85.051129) return null;
+function DecorativeHighlightMarker({
+  position,
+  sampleIndex,
+}: {
+  position: readonly [number, number];
+  sampleIndex: number;
+}) {
+  const markerRef = useRef<MarkerInstance>(null);
+
+  // MapLibre's Marker.addTo() runs in react-map-gl's child effect and sets
+  // role="button" and aria-label="Map marker" on the outer wrapper. Co-locating
+  // this effect on a wrapper with the same mount lifecycle as Marker ensures it
+  // runs after addTo() on both initial mount and Strict Mode remounts.
+  useEffect(() => {
+    const element = markerRef.current?.getElement();
+    if (!element) return;
+    element.setAttribute("aria-hidden", "true");
+    element.removeAttribute("role");
+    element.removeAttribute("aria-label");
+    element.removeAttribute("tabindex");
+  }, []);
+
   return (
     <Marker
+      ref={markerRef}
       longitude={position[0]}
       latitude={position[1]}
       anchor="center"
@@ -65,9 +84,19 @@ function TrackHighlightMarker({ geometry }: { geometry: Geometry }) {
         aria-hidden="true"
         data-testid="elevation-hover-marker"
         data-sample-index={sampleIndex}
-        className="block size-4 rounded-full border-2 border-(--recorded-path-outline) bg-(--recorded-path-highlight) shadow-[0_0_0_2px_rgba(7,59,83,0.45)]"
+        className="block size-4 rounded-full border-2 border-(--recorded-path-outline) bg-(--recorded-path-highlight) shadow-[0_0_0_2px_var(--recorded-path-highlight-halo)]"
       />
     </Marker>
+  );
+}
+
+function TrackHighlightMarker({ geometry }: { geometry: Geometry }) {
+  const sampleIndex = useActiveTrackSampleIndex();
+  if (sampleIndex === null) return null;
+  const position = resolveTrackSamplePosition(geometry, sampleIndex);
+  if (!position || Math.abs(position[1]) > 85.051129) return null;
+  return (
+    <DecorativeHighlightMarker position={position} sampleIndex={sampleIndex} />
   );
 }
 

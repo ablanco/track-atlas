@@ -43,19 +43,19 @@ restarts the production service; do not use it as an automated smoke test.
 
 ## Suite coverage
 
-| Command                                    | Coverage / prerequisite                                                                                                                                         |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test:db:unit`                        | Database configuration and lazy connection initialization; no live database.                                                                                    |
-| `pnpm test:auth`                           | Validation, password/session/CAPTCHA policy, account actions, and mocked/captured email.                                                                        |
-| `pnpm test:storage`                        | File validation, local permissions, and B2 wire behavior on loopback.                                                                                           |
-| `pnpm test:tracks`                         | GPX parsing, derivation, map styles, input counters, bounded workers, and large tracks.                                                                         |
-| `pnpm test:db`                             | Migrated database: account/session flows, legal gates, replay, tokens, and email limits.                                                                        |
-| `pnpm test:storage:db`                     | Migrated database: file, avatar, and photo lifecycle, quotas, and failures.                                                                                     |
-| `pnpm test:tracks:db`                      | Migrated database: tracks, explorer, lists, votes, GPX Studio, comments, and notifications.                                                                     |
-| `pnpm test:erasure:db`                     | Migrated database: permanent erasure, concurrency, storage failures, and retries.                                                                               |
-| `pnpm exec tsx --test tests/ui/*.test.tsx` | UI JSX component suites: `InputGroup` surfaces, admin edit validation, `track_data` sample table, email preferences, and legal renewal; no database or browser. |
-| `pnpm test`                                | HTTP rendering, localization, metadata, and legal/account-link routes; production-mode server required.                                                         |
-| `pnpm test:e2e`                            | Chromium UI, accessibility, themes/locales, real CAPTCHA, and capture-only account flows.                                                                       |
+| Command                                    | Coverage / prerequisite                                                                                                                                                                        |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test:db:unit`                        | Database configuration and lazy connection initialization; no live database.                                                                                                                   |
+| `pnpm test:auth`                           | Validation, password/session/CAPTCHA policy, account actions, and mocked/captured email.                                                                                                       |
+| `pnpm test:storage`                        | File validation, local permissions, and B2 wire behavior on loopback.                                                                                                                          |
+| `pnpm test:tracks`                         | GPX parsing, derivation, map styles, input counters, bounded workers, and large tracks.                                                                                                        |
+| `pnpm test:db`                             | Migrated database: account/session flows, legal gates, replay, tokens, and email limits.                                                                                                       |
+| `pnpm test:storage:db`                     | Migrated database: file, avatar, and photo lifecycle, quotas, and failures.                                                                                                                    |
+| `pnpm test:tracks:db`                      | Migrated database: tracks, explorer, lists, votes, GPX Studio, comments, and notifications.                                                                                                    |
+| `pnpm test:erasure:db`                     | Migrated database: permanent erasure, concurrency, storage failures, and retries.                                                                                                              |
+| `pnpm exec tsx --test tests/ui/*.test.tsx` | UI JSX component suites: `InputGroup` surfaces, admin edit validation, `track_data` sample table, elevation map highlight store, email preferences, and legal renewal; no database or browser. |
+| `pnpm test`                                | HTTP rendering, localization, metadata, and legal/account-link routes; production-mode server required.                                                                                        |
+| `pnpm test:e2e`                            | Chromium UI, accessibility, themes/locales, real CAPTCHA, and capture-only account flows.                                                                                                      |
 
 Point `TEST_BASE_URL` at the task-owned server when running `pnpm test`. Its
 cache-header assertions require production mode: Next.js development responses

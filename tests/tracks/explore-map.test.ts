@@ -4,6 +4,7 @@ import {
   prepareExplorePaths,
   readExploreGeometry,
   readTrackGeometry,
+  resolveTrackSamplePosition,
   getExploreTrackColor,
 } from "../../tracks/explore-map";
 import type {
@@ -239,4 +240,80 @@ test("details retain all 100k original positions and repetitions while explorer 
   assert.throws(() =>
     readTrackGeometry({ geometry: geometry([...part, [0, 0]]) }),
   );
+});
+
+test("resolveTrackSamplePosition resolves exact coordinates on single-segment geometry", () => {
+  const source = geometry([
+    [-3.7, 40.4],
+    [-3.65, 40.42],
+    [-3.6, 40.45],
+  ]);
+  assert.deepEqual(resolveTrackSamplePosition(source, 0), [-3.7, 40.4]);
+  assert.deepEqual(resolveTrackSamplePosition(source, 1), [-3.65, 40.42]);
+  assert.deepEqual(resolveTrackSamplePosition(source, 2), [-3.6, 40.45]);
+});
+
+test("resolveTrackSamplePosition maps across multi-segment boundaries with shared and distinct endpoints", () => {
+  const source = geometry(
+    [
+      [0, 0],
+      [1, 1],
+    ],
+    [
+      [1, 1],
+      [2, 2],
+      [3, 3],
+    ],
+    [
+      [10, 10],
+      [11, 11],
+    ],
+  );
+  assert.deepEqual(resolveTrackSamplePosition(source, 0), [0, 0]);
+  assert.deepEqual(resolveTrackSamplePosition(source, 1), [1, 1]);
+  assert.deepEqual(resolveTrackSamplePosition(source, 2), [1, 1]);
+  assert.deepEqual(resolveTrackSamplePosition(source, 3), [2, 2]);
+  assert.deepEqual(resolveTrackSamplePosition(source, 4), [3, 3]);
+  assert.deepEqual(resolveTrackSamplePosition(source, 5), [10, 10]);
+  assert.deepEqual(resolveTrackSamplePosition(source, 6), [11, 11]);
+});
+
+test("resolveTrackSamplePosition returns antimeridian-unwrapped coordinates from prepareExplorePaths", () => {
+  const source = geometry(
+    [
+      [179, 10],
+      [-179, 11],
+      [-178, 12],
+    ],
+    [
+      [-179.5, 20],
+      [179.5, 21],
+    ],
+  );
+  const unwrapped = prepareExplorePaths([
+    { id: "antimeridian", geometry: source },
+  ]).paths[0].geometry;
+  assert.deepEqual(resolveTrackSamplePosition(unwrapped, 0), [179, 10]);
+  assert.deepEqual(resolveTrackSamplePosition(unwrapped, 1), [181, 11]);
+  assert.deepEqual(resolveTrackSamplePosition(unwrapped, 2), [182, 12]);
+  assert.deepEqual(resolveTrackSamplePosition(unwrapped, 3), [180.5, 20]);
+  assert.deepEqual(resolveTrackSamplePosition(unwrapped, 4), [179.5, 21]);
+});
+
+test("resolveTrackSamplePosition returns null for invalid, out-of-bounds, or empty inputs", () => {
+  const source = geometry(
+    [
+      [0, 0],
+      [1, 1],
+    ],
+    [
+      [2, 2],
+      [3, 3],
+    ],
+  );
+  for (const invalidIndex of [-1, NaN, 1.5, Infinity, -Infinity, 4, 100]) {
+    assert.equal(resolveTrackSamplePosition(source, invalidIndex), null);
+  }
+  assert.equal(resolveTrackSamplePosition(geometry(), 0), null);
+  assert.equal(resolveTrackSamplePosition(geometry([]), 0), null);
 });

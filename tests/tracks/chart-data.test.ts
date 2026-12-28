@@ -187,11 +187,11 @@ test("segment breaks retain both elevations and separate equal-speed intervals",
     [0, 2],
   );
   assert.deepEqual(result.elevation.points, [
-    sample(0, 10),
-    sample(100, 20),
+    { ...sample(0, 10), sampleIndex: 0 },
+    { ...sample(100, 20), sampleIndex: 1 },
     { ...sample(100, null), boundarySegment: 2 },
-    sample(100, 80),
-    sample(200, 90),
+    { ...sample(100, 80), sampleIndex: 2 },
+    { ...sample(200, 90), sampleIndex: 3 },
   ]);
   assert.deepEqual(result.speed.points, [
     sample(0, 3.6),
@@ -216,9 +216,9 @@ test("envelopes retain a break's endpoint measurements even beside missing eleva
   assert.deepEqual(
     result.elevation.points.filter((p) => p.distanceMeters === 1999),
     [
-      sample(1999, null),
+      { ...sample(1999, null), sampleIndex: 1999 },
       { ...sample(1999, null), boundarySegment: 2 },
-      sample(1999, null),
+      { ...sample(1999, null), sampleIndex: 2000 },
     ],
   );
 });
@@ -289,5 +289,120 @@ test("100 segment boundaries survive a 100k-point envelope without joining chart
     assert.equal(series.points[separator + 1].distanceMeters, 98901);
     assert.equal(series.points[separator].value, null);
   }
-  assert.deepEqual(result.elevation.points.at(-1), sample(99900, 999));
+  assert.deepEqual(result.elevation.points.at(-1), {
+    ...sample(99900, 999),
+    sampleIndex: 99999,
+  });
+});
+
+test("elevation points carry sequential sampleIndex including measurement gaps while speed points omit it", () => {
+  const result = prepareTrackCharts([
+    { distanceMeters: 0, elevationMeters: 10, speedMps: null },
+    { distanceMeters: 100, elevationMeters: 20, speedMps: 1 },
+    { distanceMeters: 150, elevationMeters: null, speedMps: 2 },
+    { distanceMeters: 200, elevationMeters: 30, speedMps: 2 },
+  ]);
+  assert.deepEqual(result.elevation.points, [
+    { distanceMeters: 0, value: 10, sampleIndex: 0 },
+    { distanceMeters: 100, value: 20, sampleIndex: 1 },
+    { distanceMeters: 150, value: null, sampleIndex: 2 },
+    { distanceMeters: 200, value: 30, sampleIndex: 3 },
+  ]);
+  assert.ok(result.speed.points.every((point) => !("sampleIndex" in point)));
+});
+
+test("multi-segment elevation preserves sampleIndex across shared distances and omits it on boundary separators", () => {
+  const result = prepareTrackCharts(
+    [
+      { distanceMeters: 0, elevationMeters: 100, speedMps: null },
+      { distanceMeters: 50, elevationMeters: 120, speedMps: 1 },
+      { distanceMeters: 50, elevationMeters: 200, speedMps: null },
+      { distanceMeters: 100, elevationMeters: null, speedMps: 1 },
+      { distanceMeters: 100, elevationMeters: 300, speedMps: null },
+      { distanceMeters: 150, elevationMeters: 310, speedMps: 1 },
+    ],
+    [0, 2, 4],
+  );
+  assert.deepEqual(result.elevation.points, [
+    { distanceMeters: 0, value: 100, sampleIndex: 0 },
+    { distanceMeters: 50, value: 120, sampleIndex: 1 },
+    { distanceMeters: 50, value: null, boundarySegment: 2 },
+    { distanceMeters: 50, value: 200, sampleIndex: 2 },
+    { distanceMeters: 100, value: null, sampleIndex: 3 },
+    { distanceMeters: 100, value: null, boundarySegment: 3 },
+    { distanceMeters: 100, value: 300, sampleIndex: 4 },
+    { distanceMeters: 150, value: 310, sampleIndex: 5 },
+  ]);
+  for (const separator of result.elevation.points.filter(
+    (point) => point.boundarySegment !== undefined,
+  )) {
+    assert.equal(separator.sampleIndex, undefined);
+    assert.equal("sampleIndex" in separator, false);
+  }
+});
+
+test("downsampling and multi-section pagination preserve full-track sampleIndex values", () => {
+  const downsampledSamples = Array.from({ length: 5000 }, (_, index) => ({
+    distanceMeters: index * 2,
+    elevationMeters:
+      index === 2457 ? 9999 : index % 500 === 0 ? null : index % 100,
+    speedMps: null,
+  }));
+  const downsampled = prepareTrackCharts(downsampledSamples).elevation;
+  assert.equal(downsampled.downsampled, true);
+  assert.equal(downsampled.points[0].sampleIndex, 0);
+  assert.equal(downsampled.points.at(-1)?.sampleIndex, 4999);
+  const peak = downsampled.points.find((point) => point.value === 9999);
+  assert.deepEqual(peak, {
+    distanceMeters: 4914,
+    value: 9999,
+    sampleIndex: 2457,
+  });
+  for (const point of downsampled.points) {
+    assert.equal(typeof point.sampleIndex, "number");
+    const source = downsampledSamples[point.sampleIndex!];
+    assert.equal(point.distanceMeters, source.distanceMeters);
+    assert.equal(point.value, source.elevationMeters);
+  }
+
+  // Fragmented 100k-point track with frequent gaps so elevation spans multiple sections.
+  const largeSamples = Array.from({ length: 100_000 }, (_, index) => ({
+    distanceMeters: index - Math.floor(index / 50_000),
+    elevationMeters: index % 50 === 0 ? null : (index % 200) + 10,
+    speedMps: null,
+  }));
+  const largeElevation = prepareTrackCharts(
+    largeSamples,
+    [0, 50_000],
+  ).elevation;
+  assert.ok(largeElevation.points.length > 1600);
+  const boundaryIdx = largeElevation.points.findIndex(
+    (point) => point.boundarySegment === 2,
+  );
+  assert.ok(boundaryIdx > 0);
+  assert.equal(largeElevation.points[boundaryIdx].sampleIndex, undefined);
+  assert.equal(largeElevation.points[boundaryIdx - 1].sampleIndex, 49_999);
+  assert.equal(largeElevation.points[boundaryIdx + 1].sampleIndex, 50_000);
+  const firstSection = getChartSection(largeElevation, 0);
+  assert.ok(firstSection.count > 1);
+  const lastSection = getChartSection(largeElevation, firstSection.count - 1);
+  assert.equal(firstSection.points[0].sampleIndex, 0);
+  assert.ok(
+    lastSection.points[0].sampleIndex! > 50_000,
+    "later section must keep full-track sampleIndex rather than re-indexing from 0",
+  );
+  assert.equal(lastSection.points.at(-1)?.sampleIndex, 99_999);
+  for (const sectionIndex of [0, 1, firstSection.count - 1]) {
+    const section = getChartSection(largeElevation, sectionIndex);
+    for (const point of section.points) {
+      if (point.boundarySegment !== undefined) {
+        assert.equal(point.sampleIndex, undefined);
+      } else {
+        assert.equal(typeof point.sampleIndex, "number");
+        const source = largeSamples[point.sampleIndex!];
+        assert.equal(point.distanceMeters, source.distanceMeters);
+        assert.equal(point.value, source.elevationMeters);
+      }
+    }
+  }
 });

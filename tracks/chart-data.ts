@@ -5,6 +5,8 @@ export type ChartPoint = {
   value: number | null;
   /** A plotted break, distinct from an unavailable recorded measurement. */
   boundarySegment?: number;
+  /** Zero-based index into the track's full recorded sample sequence; omitted for boundary separators and speed intervals. */
+  sampleIndex?: number;
 };
 export type ChartSeries = {
   points: ChartPoint[];
@@ -105,6 +107,7 @@ export function prepareTrackCharts(
     elevation.push({
       distanceMeters: sample.distanceMeters,
       value: sample.elevationMeters,
+      sampleIndex: index,
     });
   });
   const speed: ChartPoint[] = [];

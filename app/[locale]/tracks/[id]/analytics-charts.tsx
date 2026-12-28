@@ -6,6 +6,7 @@ import { SESSION_COOKIE_NAME } from "@/auth/session";
 import { getTrackSamples } from "@/tracks/service";
 import { prepareTrackCharts } from "@/tracks/chart-data";
 import { TrackCharts } from "@/components/track-charts";
+import type { TrackChart } from "@/components/track-charts-renderer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -63,7 +64,7 @@ export async function AnalyticsCharts({
     boundaryLabel: t("boundaryLabel"),
     boundaryExplanation: t("boundaryExplanation"),
   };
-  const charts = [
+  const charts: TrackChart[] = [
     {
       ...common,
       key: "elevation",

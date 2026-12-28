@@ -40,7 +40,7 @@ import {
 import { useTrackHighlightStore } from "./track-highlight-context";
 
 export type TrackChart = {
-  key: string;
+  key: "elevation" | "speed";
   name: string;
   unavailable: string;
   sectionUnavailable: string;
@@ -100,6 +100,15 @@ function TrackChartTooltip({
   useEffect(() => {
     if (isElevation) store?.setActiveSampleIndex(sampleIndex);
   }, [store, isElevation, sampleIndex]);
+
+  useEffect(() => {
+    if (!isElevation || !active) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") store?.setActiveSampleIndex(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [store, isElevation, active]);
 
   useEffect(() => {
     if (!isElevation) return;

@@ -4,6 +4,7 @@ import {
   type AdminModel,
 } from "@/admin/models";
 import type {
+  AdminFieldErrors,
   AdminMutationRequest,
   AdminOverviewDay,
   AdminPage,
@@ -180,6 +181,16 @@ export function formatAdminValidationError(
   return t.has("validation." + code)
     ? t("validation." + code)
     : t("validation.invalid");
+}
+
+export function omitAdminFieldError(
+  errors: AdminFieldErrors,
+  field: string,
+): AdminFieldErrors {
+  if (!errors[field]) return errors;
+  const next = { ...errors };
+  delete next[field];
+  return next;
 }
 
 export function formatAdminField(t: AdminTranslator, name: string): string {

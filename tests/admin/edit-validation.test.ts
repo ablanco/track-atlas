@@ -176,6 +176,30 @@ test("validateAdminEditValues reports per-field errors for tracks", () => {
     });
   }
 
+  for (const difficulty of [Number.NaN, false]) {
+    const invalidDifficulty = validateAdminEditValues("tracks", {
+      ...validTrack,
+      difficulty,
+    });
+    assert.equal(invalidDifficulty.ok, false);
+    if (!invalidDifficulty.ok) {
+      assert.deepEqual(invalidDifficulty.fieldErrors, {
+        difficulty: "invalid",
+      });
+    }
+  }
+
+  const emptyDifficulty = validateAdminEditValues("tracks", {
+    ...validTrack,
+    difficulty: "",
+  });
+  assert.equal(emptyDifficulty.ok, false);
+  if (!emptyDifficulty.ok) {
+    assert.deepEqual(emptyDifficulty.fieldErrors, {
+      difficulty: "required",
+    });
+  }
+
   const partialTrack = validateAdminEditValues(
     "tracks",
     { name: "Renamed" },

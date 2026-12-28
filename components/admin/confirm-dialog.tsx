@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { type ComponentProps, useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminMutationRequest } from "@/admin/types";
 import { Alert } from "@/components/ui/alert";
@@ -27,6 +27,7 @@ export function AdminConfirmDialog({
   snapshot,
   pending,
   error,
+  finalFocus,
   onClose,
   onConfirm,
 }: {
@@ -34,6 +35,7 @@ export function AdminConfirmDialog({
   snapshot: AdminSnapshot | null;
   pending: boolean;
   error: string;
+  finalFocus?: ComponentProps<typeof DialogContent>["finalFocus"];
   onClose(): void;
   onConfirm(): void;
 }) {
@@ -55,6 +57,7 @@ export function AdminConfirmDialog({
         aria-describedby="admin-confirm-description"
         aria-busy={pending}
         initialFocus={cancelRef}
+        finalFocus={finalFocus}
         closeButtonProps={{ disabled: pending }}
       >
         <DialogHeader>

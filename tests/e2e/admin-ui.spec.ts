@@ -851,3 +851,265 @@ test("admin filter and edit controls use white light surface and retain dark sur
     await pool.end();
   }
 });
+
+test("admin edit form validates client and server field errors without focus stealing or stale notices", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const token = randomBytes(32).toString("base64url");
+  const adminEmail = `admin-val-${randomUUID()}@example.test`;
+  const targetEmail = `target-val-${randomUUID()}@example.test`;
+  let adminId = "";
+  let targetId = "";
+  try {
+    adminId = (
+      await pool.query(
+        "INSERT INTO users(first_name,last_name,email,password_hash,date_of_birth,admin,email_confirmed) VALUES ('Admin','Validator',$1,'synthetic','1990-01-01',true,true) RETURNING id",
+        [adminEmail],
+      )
+    ).rows[0].id;
+    targetId = (
+      await pool.query(
+        "INSERT INTO users(first_name,last_name,email,password_hash,date_of_birth,admin,email_confirmed) VALUES ('Target','User',$1,'synthetic','1992-05-10',false,true) RETURNING id",
+        [targetEmail],
+      )
+    ).rows[0].id;
+    await acceptFixtureDocuments(pool, adminId);
+    await pool.query(
+      "INSERT INTO sessions(user_id,token_hash,expires_at) VALUES($1,$2,now()+interval '1 hour')",
+      [adminId, createHash("sha256").update(token).digest("hex")],
+    );
+    await context.addCookies([
+      {
+        name: "track_atlas_session",
+        value: token,
+        url: baseURL!,
+      },
+    ]);
+
+    await page.goto(
+      `/en/admin/users/${encodeURIComponent(JSON.stringify([targetId]))}`,
+    );
+    const editForm = page.locator("form").filter({
+      has: page.getByRole("heading", { name: "Edit record", exact: true }),
+    });
+    await expect(editForm).toBeVisible();
+
+    const savedNotice = page
+      .getByRole("status")
+      .filter({ hasText: "Changes saved." });
+    const reviewButton = editForm.getByRole("button", {
+      name: "Review changes",
+      exact: true,
+    });
+
+    // Save a valid edit first so the green saved notice is visible.
+    await editForm.locator('input[name="display_name"]').fill("Target One");
+    await reviewButton.click();
+    await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible();
+    await page
+      .getByRole("button", { name: "Confirm changes", exact: true })
+      .click();
+    await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
+    await expect(savedNotice).toBeVisible();
+
+    // Client-side validation: empty required field blocks confirm dialog, clears saved notice, and focuses alert.
+    const firstNameInput = editForm.locator('input[name="first_name"]');
+    await firstNameInput.fill("");
+    await reviewButton.click();
+
+    await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
+    await expect(savedNotice).toHaveCount(0);
+    const formAlert = editForm.getByRole("alert");
+    await expect(formAlert).toBeVisible();
+    await expect(formAlert).toHaveText("Please check the highlighted fields.");
+    await expect(formAlert).toBeFocused();
+    await expect(firstNameInput).toHaveAttribute("aria-invalid", "true");
+    const firstNameErrorId =
+      await firstNameInput.getAttribute("aria-describedby");
+    expect(firstNameErrorId).toBeTruthy();
+    const firstNameError = page.locator(`[id="${firstNameErrorId}"]`);
+    await expect(firstNameError).toBeVisible();
+    await expect(firstNameError).toHaveText("This field is required.");
+
+    // Typing clears the inline error and summary alert.
+    await firstNameInput.fill("Target");
+    await expect(firstNameInput).not.toHaveAttribute("aria-invalid", "true");
+    await expect(firstNameInput).not.toHaveAttribute("aria-describedby", /.+/);
+    await expect(firstNameError).toHaveCount(0);
+    await expect(formAlert).toHaveCount(0);
+
+    // Save again so the saved notice is visible before testing server-side fieldErrors.
+    await editForm.locator('input[name="display_name"]').fill("Target Two");
+    await reviewButton.click();
+    await page
+      .getByRole("button", { name: "Confirm changes", exact: true })
+      .click();
+    await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
+    await expect(savedNotice).toBeVisible();
+
+    // Server-side fieldErrors: duplicate email closes confirm dialog, clears saved notice,
+    // shows inline duplicate error, and retains focus on the destructive alert.
+    const emailInput = editForm.locator('input[name="email"]');
+    await emailInput.fill(adminEmail);
+    await reviewButton.click();
+    await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible();
+    const mutationResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/admin/mutations") &&
+        response.request().method() === "POST",
+    );
+    await page
+      .getByRole("button", { name: "Confirm changes", exact: true })
+      .click();
+    expect((await mutationResponse).status()).toBe(400);
+
+    await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
+    await expect(savedNotice).toHaveCount(0);
+    await expect(formAlert).toBeVisible();
+    await expect(formAlert).toBeFocused();
+    // Ensure focus is not stolen back to the submit trigger after Base UI microtasks flush.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => setTimeout(resolve, 50)),
+    );
+    await expect(formAlert).toBeFocused();
+    await expect(reviewButton).not.toBeFocused();
+
+    await expect(emailInput).toHaveAttribute("aria-invalid", "true");
+    const emailErrorId = await emailInput.getAttribute("aria-describedby");
+    expect(emailErrorId).toBeTruthy();
+    const emailError = page.locator(`[id="${emailErrorId}"]`);
+    await expect(emailError).toBeVisible();
+    await expect(emailError).toHaveText("This value is already in use.");
+
+    await emailInput.fill(targetEmail);
+    await expect(emailInput).not.toHaveAttribute("aria-invalid", "true");
+    await expect(emailError).toHaveCount(0);
+    await expect(formAlert).toHaveCount(0);
+  } finally {
+    if (targetId) await pool.query("DELETE FROM users WHERE id=$1", [targetId]);
+    if (adminId) await pool.query("DELETE FROM users WHERE id=$1", [adminId]);
+    await pool.end();
+  }
+});
+
+test("admin track_data detail renders formatted sample table and collapsible raw JSON", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const token = randomBytes(32).toString("base64url");
+  let userId = "";
+  try {
+    userId = (
+      await pool.query(
+        "INSERT INTO users(first_name,last_name,email,password_hash,date_of_birth,admin,email_confirmed) VALUES ('Admin','Samples',$1,'synthetic','1990-01-01',true,true) RETURNING id",
+        [`admin-samples-${randomUUID()}@example.test`],
+      )
+    ).rows[0].id;
+    await acceptFixtureDocuments(pool, userId);
+    await pool.query(
+      "INSERT INTO sessions(user_id,token_hash,expires_at) VALUES($1,$2,now()+interval '1 hour')",
+      [userId, createHash("sha256").update(token).digest("hex")],
+    );
+    await context.addCookies([
+      {
+        name: "track_atlas_session",
+        value: token,
+        url: baseURL!,
+      },
+    ]);
+
+    const upload = await context.request.post("/api/tracks", {
+      headers: { origin: baseURL! },
+      multipart: {
+        requestId: randomUUID(),
+        name: "Admin sample inspection track",
+        description: "Checking formatted track_data sample table",
+        activity: "hiking",
+        difficulty: "2",
+        tags: '["samples"]',
+        visibility: "private",
+        file: {
+          name: "samples.gpx",
+          mimeType: "application/gpx+xml",
+          buffer: Buffer.from(
+            '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test"><trk><trkseg><trkpt lat="40.416775" lon="-3.70379"><ele>650</ele><time>2026-01-01T10:00:00Z</time></trkpt><trkpt lat="40.417775" lon="-3.70379"><ele>660</ele><time>2026-01-01T10:01:00Z</time></trkpt></trkseg></trk></gpx>',
+          ),
+        },
+      },
+    });
+    expect(upload.status()).toBe(201);
+    const trackId = (await upload.json()).id as string;
+
+    await page.goto(
+      `/en/admin/track_data/${encodeURIComponent(JSON.stringify([trackId]))}`,
+    );
+
+    const sampleSection = page.getByRole("region", {
+      name: "Sample points",
+      exact: true,
+    });
+    await expect(sampleSection).toBeVisible();
+
+    const sampleTable = sampleSection.getByRole("table");
+    await expect(sampleTable).toBeVisible();
+    await expect(sampleTable).toHaveCSS("font-variant-numeric", "tabular-nums");
+    await expect(sampleTable.locator("thead th")).toHaveText([
+      "Index",
+      "Segment",
+      "Latitude",
+      "Longitude",
+      "Distance",
+      "Elevation",
+      "Speed",
+    ]);
+    await expect(sampleTable.locator("tbody tr")).toHaveCount(2);
+    const firstRow = sampleTable.locator("tbody tr").first();
+    await expect(firstRow).toContainText("40.416775");
+    await expect(firstRow).toContainText("-3.703790");
+    await expect(firstRow).toContainText("650 m");
+
+    const disclosure = sampleSection.locator("details");
+    const summary = disclosure.locator("summary");
+    const rawPre = disclosure.locator("pre");
+    await expect(summary).toHaveText("Raw JSON payload");
+    await expect(disclosure).not.toHaveAttribute("open", "");
+    await expect(rawPre).toBeHidden();
+
+    await summary.click();
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(rawPre).toBeVisible();
+    await expect(rawPre).toContainText('"distanceMeters"');
+
+    // Verify Spanish localization on the same track_data record.
+    await page.goto(
+      `/es/admin/track_data/${encodeURIComponent(JSON.stringify([trackId]))}`,
+    );
+    const esSection = page.getByRole("region", {
+      name: "Puntos de muestra",
+      exact: true,
+    });
+    await expect(esSection).toBeVisible();
+    await expect(esSection.locator("thead th")).toHaveText([
+      "Índice",
+      "Segmento",
+      "Latitud",
+      "Longitud",
+      "Distancia",
+      "Altitud",
+      "Velocidad",
+    ]);
+    await expect(esSection.locator("details summary")).toHaveText(
+      "JSON sin formato",
+    );
+  } finally {
+    if (userId) await cleanupTrackOwners(pool, [userId]);
+    await pool.end();
+  }
+});

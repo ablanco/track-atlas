@@ -136,13 +136,14 @@ const supportedLocales = ["en", "es", "fr", "pt", "de", "it"];
 
 function hasAlternateLink(html, language, path) {
   const escapedPath = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const hrefLangPattern = new RegExp(`\\bhreflang="${language}"`, "i");
   const hrefPattern = new RegExp(
     `href="(?:https?:\\/\\/[^"]+)?\\/${language}${escapedPath}"`,
   );
   return [...html.matchAll(/<link\b[^>]*>/gi)].some(
     ([tag]) =>
       tag.includes('rel="alternate"') &&
-      tag.includes(`hreflang="${language}"`) &&
+      hrefLangPattern.test(tag) &&
       hrefPattern.test(tag),
   );
 }

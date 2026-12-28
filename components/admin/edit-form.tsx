@@ -13,6 +13,7 @@ import {
   adminControlClass,
   formatAdminField,
   formatAdminValidationError,
+  omitAdminFieldError,
   parseAdminEditFormValues,
 } from "./shared";
 
@@ -65,12 +66,7 @@ export function AdminEditForm({
 
   function clearFieldError(field: string) {
     if (localErrors[field]) {
-      setLocalErrors((current) => {
-        if (!current[field]) return current;
-        const next = { ...current };
-        delete next[field];
-        return next;
-      });
+      setLocalErrors((current) => omitAdminFieldError(current, field));
     }
     if (serverErrors?.[field]) {
       onClearServerError?.(field);

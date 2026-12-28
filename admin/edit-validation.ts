@@ -40,17 +40,15 @@ function formatExistingDate(value: unknown): string {
   return String(value ?? "");
 }
 
+function isAdminFieldErrorCode(value: unknown): value is AdminFieldErrorCode {
+  return (
+    typeof value === "string" &&
+    adminFieldErrorCodes.has(value as AdminFieldErrorCode)
+  );
+}
+
 function toAdminErrorCode(code: string | undefined): AdminFieldErrorCode {
-  if (
-    code === "required" ||
-    code === "tooLong" ||
-    code === "invalid" ||
-    code === "future" ||
-    code === "duplicate"
-  ) {
-    return code;
-  }
-  return "invalid";
+  return isAdminFieldErrorCode(code) ? code : "invalid";
 }
 
 export function validateAdminEditValues(
@@ -196,7 +194,12 @@ export function validateAdminEditValues(
         for (const [key, code] of Object.entries(error.fieldErrors)) {
           if (code) fieldErrors[key] = toAdminErrorCode(code);
         }
-        if (fieldErrors.difficulty === "required" && merged.difficulty === 0) {
+        if (
+          fieldErrors.difficulty === "required" &&
+          merged.difficulty !== undefined &&
+          merged.difficulty !== null &&
+          merged.difficulty !== ""
+        ) {
           fieldErrors.difficulty = "invalid";
         }
         return { ok: false, fieldErrors };
@@ -217,11 +220,8 @@ export function parseAdminFieldErrors(
   const result: AdminFieldErrors = {};
   for (const [key, rawCode] of Object.entries(value)) {
     if (allowed && !allowed.includes(key)) continue;
-    if (
-      typeof rawCode === "string" &&
-      adminFieldErrorCodes.has(rawCode as AdminFieldErrorCode)
-    ) {
-      result[key] = rawCode as AdminFieldErrorCode;
+    if (isAdminFieldErrorCode(rawCode)) {
+      result[key] = rawCode;
     }
   }
   return Object.keys(result).length > 0 ? result : null;

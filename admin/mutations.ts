@@ -10,7 +10,6 @@ import { AdminError, type AdminFieldErrors } from "./types";
 import { validateAdminEditValues } from "./edit-validation";
 import { tagKey } from "../tracks/validation";
 import { listName } from "../tracks/list-validation";
-import { validateDiscussionText } from "../tracks/comments";
 import {
   issueAccountToken,
   type IssuedAccountEmail,
@@ -239,14 +238,8 @@ export async function mutateAdminRecords(
           if (discussion) {
             const validated = validateAdminEditValues(model, v);
             if (!validated.ok) invalidFields(validated.fieldErrors);
-            let text: string;
-            try {
-              text = validateDiscussionText(v);
-            } catch {
-              invalidFields({ text: "invalid" });
-            }
             await tx.execute(
-              sql`UPDATE ${table} SET text=${text} WHERE id=${row.id}`,
+              sql`UPDATE ${table} SET text=${validated.values.text} WHERE id=${row.id}`,
             );
           } else if (model === "track_photos") {
             const validated = validateAdminEditValues("track_photos", v);

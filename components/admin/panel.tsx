@@ -25,6 +25,7 @@ import {
   buildAdminListHref,
   formatAdminMessage,
   formatAdminModelName,
+  omitAdminFieldError,
   parseAdminRoute,
   type AdminSnapshot,
 } from "./shared";
@@ -66,8 +67,14 @@ function AdminPanelState() {
   const [editErrorCount, setEditErrorCount] = useState(0);
   const [notice, setNotice] = useState("");
   const mutationRequest = useRef<AbortController | null>(null);
+  const suppressDialogReturnFocus = useRef(false);
   const key = pathname + "?" + query.toString();
   const back = query.get("back") ?? "";
+
+  function requestMutation(request: AdminMutationRequest) {
+    suppressDialogReturnFocus.current = false;
+    setConfirm(request);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -141,8 +148,10 @@ function AdminPanelState() {
     if (!confirm) return;
     const controller = new AbortController();
     mutationRequest.current = controller;
+    suppressDialogReturnFocus.current = false;
     setPending(true);
     setError("");
+    setNotice("");
     try {
       const response = await fetch("/api/admin/mutations", {
         method: "POST",
@@ -166,8 +175,10 @@ function AdminPanelState() {
             confirm.model,
           );
           if (parsedErrors) {
+            suppressDialogReturnFocus.current = true;
             setConfirm(null);
             setError("");
+            setNotice("");
             setEditFieldErrors(parsedErrors);
             setEditErrorCount((v) => v + 1);
             return;
@@ -297,7 +308,7 @@ function AdminPanelState() {
           query={query}
           selected={selected}
           onSelectedChange={setSelected}
-          onRequestMutation={setConfirm}
+          onRequestMutation={requestMutation}
         />
       )}
       {snapshot?.record && model && (
@@ -315,15 +326,13 @@ function AdminPanelState() {
           editFieldErrors={editFieldErrors}
           editErrorCount={editErrorCount}
           onClearEditFieldError={(field) =>
-            setEditFieldErrors((current) => {
-              if (!current[field]) return current;
-              const next = { ...current };
-              delete next[field];
-              return next;
-            })
+            setEditFieldErrors((current) => omitAdminFieldError(current, field))
           }
-          onClearEditFieldErrors={() => setEditFieldErrors({})}
-          onRequestMutation={setConfirm}
+          onClearEditFieldErrors={() => {
+            setEditFieldErrors({});
+            setNotice("");
+          }}
+          onRequestMutation={requestMutation}
         />
       )}
       {confirm && (
@@ -332,6 +341,7 @@ function AdminPanelState() {
           snapshot={snapshot}
           pending={pending}
           error={error}
+          finalFocus={() => !suppressDialogReturnFocus.current}
           onClose={() => {
             setError("");
             setConfirm(null);

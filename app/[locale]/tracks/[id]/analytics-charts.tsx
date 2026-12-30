@@ -73,6 +73,7 @@ export async function AnalyticsCharts({
         t("rangeHint"),
         t("elevationHint"),
         t("elevationMapHint"),
+        t("elevationWaypointsHint"),
         t("keyboardHint"),
       ],
       name: t("elevationChart"),

@@ -41,14 +41,12 @@ export function ElevationChartWaypoints({
   clusters,
   plotArea,
   locale,
-  boundaryElement,
   onHighlightSampleChange,
   onActiveClusterChange,
 }: {
   clusters: readonly ChartWaypointCluster[];
   plotArea: { x: number; width: number };
   locale: string;
-  boundaryElement?: HTMLElement | null;
   onHighlightSampleChange?: (sampleIndex: number | null) => void;
   onActiveClusterChange?: (clusterId: string | null) => void;
 }) {
@@ -403,11 +401,9 @@ export function ElevationChartWaypoints({
                     if (node) popupRefs.current.set(cluster.id, node);
                     else popupRefs.current.delete(cluster.id);
                   }}
-                  side="bottom"
+                  side="top"
                   align="center"
-                  sideOffset={4}
-                  collisionBoundary={boundaryElement ?? undefined}
-                  collisionPadding={8}
+                  sideOffset={8}
                   collisionAvoidance={{
                     side: "flip",
                     align: "shift",

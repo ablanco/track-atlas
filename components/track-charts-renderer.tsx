@@ -211,8 +211,6 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
   const [activeWaypointClusterId, setActiveWaypointClusterId] = useState<
     string | null
   >(null);
-  const [chartAreaElement, setChartAreaElement] =
-    useState<HTMLDivElement | null>(null);
   const isElevation = chart.key === "elevation";
   const highlightStore = useTrackHighlightStore();
   const chartWaypoints = useTrackChartWaypoints(isElevation);
@@ -356,14 +354,13 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
           {recordingAvailable ? chart.sectionUnavailable : chart.unavailable}
         </p>
       ) : (
-        <div ref={setChartAreaElement} className="min-w-0">
+        <div className="min-w-0">
           {isElevation && plotArea && clusters.length > 0 && (
             <ElevationChartWaypoints
               key={section}
               clusters={clusters}
               plotArea={plotArea}
               locale={locale}
-              boundaryElement={chartAreaElement}
               onHighlightSampleChange={handleWaypointHighlightChange}
               onActiveClusterChange={setActiveWaypointClusterId}
             />

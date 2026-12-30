@@ -819,8 +819,9 @@ rising in opacity/width when active) visually distinct from the dashed numbered
 GPX track segment boundary lines. Hovering (via `openOnHover`, suppressed on
 touch pointers), keyboard-focusing, or clicking a marker opens the shared
 shadcn/Base UI `Popover` (`components/ui/popover.tsx`, non-modal `role="dialog"`,
-bounded to the chart area via `collisionBoundary` and `collisionAvoidance`, and
-vertically scrollable), rendering plain React text (never HTML/markup):
+positioned above the marker strip via `side="top"` with viewport
+`collisionAvoidance`, and vertically scrollable), rendering plain React text
+(never HTML/markup):
 waypoint name or localized fallback, `WaypointIcon` + localized category label,
 projected Cumulative distance, recorded elevation or localized missing label,
 and optional description. Clusters list members in distance/source order using

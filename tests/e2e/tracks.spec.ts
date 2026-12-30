@@ -6862,9 +6862,14 @@ for (const theme of ["light", "dark"] as const) {
       ),
     ).toBe(true);
     const desktopPopoverBox = (await popover.boundingBox())!;
+    const stripBox = (await strip.boundingBox())!;
     expect(desktopPopoverBox.x).toBeGreaterThanOrEqual(0);
     expect(desktopPopoverBox.x + desktopPopoverBox.width).toBeLessThanOrEqual(
       1280,
+    );
+    await expect(popover).toHaveAttribute("data-side", "top");
+    expect(desktopPopoverBox.y + desktopPopoverBox.height).toBeLessThanOrEqual(
+      stripBox.y + 1,
     );
 
     // Moving pointer away keeps pinned popover open; clicking outside dismisses it.

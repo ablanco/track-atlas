@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useId,
+  useMemo,
   useState,
   useSyncExternalStore,
   type ComponentProps,
@@ -12,6 +14,7 @@ import {
   Line,
   LineChart,
   ReferenceLine,
+  usePlotArea,
   XAxis,
   YAxis,
 } from "recharts";
@@ -37,7 +40,19 @@ import {
   type ChartPoint,
   type ChartBoundary,
 } from "@/tracks/chart-data";
-import { useTrackHighlightStore } from "./track-highlight-context";
+import {
+  clusterChartWaypoints,
+  filterChartWaypointsForSection,
+} from "@/tracks/chart-waypoints";
+import {
+  createElevationHighlightCoordinator,
+  ElevationChartWaypoints,
+  type ElevationHighlightCoordinator,
+} from "./elevation-chart-waypoints";
+import {
+  useTrackChartWaypoints,
+  useTrackHighlightStore,
+} from "./track-highlight-context";
 
 export type TrackChart = {
   key: "elevation" | "speed";
@@ -68,10 +83,37 @@ const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
+function PlotAreaObserver({
+  onChange,
+}: {
+  onChange: (next: { x: number; width: number } | null) => void;
+}) {
+  const plotArea = usePlotArea();
+  const x = plotArea?.x ?? null;
+  const width = plotArea?.width ?? null;
+
+  useEffect(() => {
+    if (
+      typeof x === "number" &&
+      Number.isFinite(x) &&
+      typeof width === "number" &&
+      Number.isFinite(width) &&
+      width > 0
+    ) {
+      onChange({ x, width });
+    } else {
+      onChange(null);
+    }
+  }, [x, width, onChange]);
+
+  return null;
+}
+
 function TrackChartTooltip({
   chart,
   points,
   isElevation,
+  highlightCoordinator,
   number,
   fullNumber,
   active,
@@ -82,6 +124,7 @@ function TrackChartTooltip({
   chart: TrackChart;
   points: readonly ChartPoint[];
   isElevation: boolean;
+  highlightCoordinator: ElevationHighlightCoordinator | null;
   number: Intl.NumberFormat;
   fullNumber: Intl.NumberFormat;
   activeIndex?: string | number | null;
@@ -98,22 +141,38 @@ function TrackChartTooltip({
     : null;
 
   useEffect(() => {
-    if (isElevation) store?.setActiveSampleIndex(sampleIndex);
-  }, [store, isElevation, sampleIndex]);
+    if (!isElevation) return;
+    if (highlightCoordinator) {
+      highlightCoordinator.setCurveSample(sampleIndex);
+    } else {
+      store?.setActiveSampleIndex(sampleIndex);
+    }
+  }, [highlightCoordinator, store, isElevation, sampleIndex]);
 
   useEffect(() => {
     if (!isElevation || !active) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") store?.setActiveSampleIndex(null);
+      if (event.key !== "Escape") return;
+      if (highlightCoordinator) {
+        highlightCoordinator.clearCurveSample();
+      } else {
+        store?.setActiveSampleIndex(null);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [store, isElevation, active]);
+  }, [highlightCoordinator, store, isElevation, active]);
 
   useEffect(() => {
     if (!isElevation) return;
-    return () => store?.setActiveSampleIndex(null);
-  }, [store, isElevation]);
+    return () => {
+      if (highlightCoordinator) {
+        highlightCoordinator.clearCurveSample();
+      } else {
+        store?.setActiveSampleIndex(null);
+      }
+    };
+  }, [highlightCoordinator, store, isElevation]);
 
   const resolvedPayload =
     activePoint && payload?.length
@@ -161,20 +220,119 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const headingId = useId();
   const [section, setSection] = useState(0);
+  const [plotArea, setPlotArea] = useState<{ x: number; width: number } | null>(
+    null,
+  );
+  const [activeWaypointClusterId, setActiveWaypointClusterId] = useState<
+    string | null
+  >(null);
   const isElevation = chart.key === "elevation";
   const highlightStore = useTrackHighlightStore();
+  const chartWaypoints = useTrackChartWaypoints();
+
+  const highlightCoordinator = useMemo(
+    () =>
+      isElevation && highlightStore
+        ? createElevationHighlightCoordinator((next) =>
+            highlightStore.setActiveSampleIndex(next),
+          )
+        : null,
+    [highlightStore, isElevation],
+  );
+
+  const handlePlotAreaChange = useCallback(
+    (next: { x: number; width: number } | null) => {
+      setPlotArea((current) => {
+        if (current === null && next === null) return current;
+        if (
+          current !== null &&
+          next !== null &&
+          current.x === next.x &&
+          current.width === next.width
+        ) {
+          return current;
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handleWaypointHighlightChange = useCallback(
+    (sampleIndex: number | null) => {
+      highlightCoordinator?.setWaypointSample(sampleIndex);
+    },
+    [highlightCoordinator],
+  );
+
   const {
     points,
     boundaries,
     count: sections,
-  } = getChartSection(chart, section);
+  } = useMemo(() => getChartSection(chart, section), [chart, section]);
   const available = points.some((point) => point.value !== null);
   const recordingAvailable = chart.points.some((point) => point.value !== null);
+
+  const minDistanceMeters = points[0]?.distanceMeters ?? Number.NaN;
+  const maxDistanceMeters = points.at(-1)?.distanceMeters ?? Number.NaN;
+
+  const sectionWaypoints = useMemo(
+    () =>
+      isElevation && available && points.length > 0
+        ? filterChartWaypointsForSection(
+            chartWaypoints,
+            minDistanceMeters,
+            maxDistanceMeters,
+          )
+        : [],
+    [
+      isElevation,
+      available,
+      points,
+      chartWaypoints,
+      minDistanceMeters,
+      maxDistanceMeters,
+    ],
+  );
+
+  const clusters = useMemo(
+    () =>
+      isElevation &&
+      available &&
+      plotArea &&
+      plotArea.width > 0 &&
+      sectionWaypoints.length > 0
+        ? clusterChartWaypoints(sectionWaypoints, {
+            minDistanceMeters,
+            maxDistanceMeters,
+            plotWidthPx: plotArea.width,
+          })
+        : [],
+    [
+      isElevation,
+      available,
+      plotArea,
+      sectionWaypoints,
+      minDistanceMeters,
+      maxDistanceMeters,
+    ],
+  );
+
+  const hasSectionWaypoints = isElevation && sectionWaypoints.length > 0;
+
   useEffect(() => {
-    if (isElevation) highlightStore?.setActiveSampleIndex(null);
-  }, [highlightStore, isElevation, section, available]);
+    if (!isElevation) return;
+    highlightCoordinator?.clearAll();
+    return () => {
+      highlightCoordinator?.clearAll();
+    };
+  }, [highlightCoordinator, isElevation, section, available]);
+
   const selectSection = (next: number | ((current: number) => number)) => {
-    if (isElevation) highlightStore?.setActiveSampleIndex(null);
+    if (isElevation) {
+      highlightCoordinator?.clearAll();
+      setActiveWaypointClusterId(null);
+    }
     setSection(next);
   };
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
@@ -211,96 +369,135 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
           {recordingAvailable ? chart.sectionUnavailable : chart.unavailable}
         </p>
       ) : (
-        <ChartContainer
-          role="group"
-          aria-label={`${chart.name}. ${chart.distanceAxis} (${chart.distanceUnit}); ${chart.valueAxis} (${chart.unit}).`}
-          config={{ value: { label: chart.valueAxis, color: chart.color } }}
-          className="aspect-auto h-72 w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:tabular-nums [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-ring"
-        >
-          <LineChart
-            data={points}
-            accessibilityLayer={ready}
-            margin={{ top: 8, right: 16, bottom: 24, left: 8 }}
+        <div className="min-w-0">
+          {isElevation && plotArea && clusters.length > 0 && (
+            <ElevationChartWaypoints
+              key={section}
+              clusters={clusters}
+              plotArea={plotArea}
+              locale={locale}
+              onHighlightSampleChange={handleWaypointHighlightChange}
+              onActiveClusterChange={setActiveWaypointClusterId}
+            />
+          )}
+          <ChartContainer
+            role="group"
+            aria-label={`${chart.name}. ${chart.distanceAxis} (${chart.distanceUnit}); ${chart.valueAxis} (${chart.unit}).`}
+            config={{ value: { label: chart.valueAxis, color: chart.color } }}
+            className="aspect-auto h-72 w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:tabular-nums [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-ring"
           >
-            <CartesianGrid vertical={false} />
-            <XAxis
-              dataKey="distanceMeters"
-              type="number"
-              domain={["dataMin", "dataMax"]}
-              tickFormatter={(value: number) => number.format(value / 1000)}
-              tickLine={false}
-              axisLine={false}
-              minTickGap={20}
-              label={{
-                value: `${chart.distanceAxis} (${chart.distanceUnit})`,
-                position: "insideBottom",
-                offset: -20,
-                fill: "var(--muted-foreground)",
+            <LineChart
+              data={points}
+              accessibilityLayer={ready}
+              margin={{
+                top: 8,
+                right: hasSectionWaypoints ? 24 : 16,
+                bottom: 24,
+                left: 8,
               }}
-            />
-            <YAxis
-              type="number"
-              width={64}
-              tickFormatter={(value: number) => number.format(value)}
-              tickLine={false}
-              axisLine={false}
-              label={{
-                value: `${chart.valueAxis} (${chart.unit})`,
-                angle: -90,
-                position: "insideLeft",
-                fill: "var(--muted-foreground)",
-              }}
-            />
-            <ChartTooltip
-              filterNull={false}
-              content={
-                <TrackChartTooltip
-                  key={section}
-                  chart={chart}
-                  points={points}
-                  isElevation={isElevation}
-                  number={number}
-                  fullNumber={fullNumber}
-                />
-              }
-            />
-            {boundaries.map((boundary) => (
-              <ReferenceLine
-                key={boundary.segment}
-                x={boundary.distanceMeters}
-                stroke="var(--muted-foreground)"
-                strokeDasharray="4 4"
+            >
+              {isElevation && (
+                <PlotAreaObserver onChange={handlePlotAreaChange} />
+              )}
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="distanceMeters"
+                type="number"
+                domain={["dataMin", "dataMax"]}
+                tickFormatter={(value: number) => number.format(value / 1000)}
+                tickLine={false}
+                axisLine={false}
+                minTickGap={20}
                 label={{
-                  value: String(boundary.segment),
-                  position: "insideTopRight",
-                  fill: "var(--foreground)",
+                  value: `${chart.distanceAxis} (${chart.distanceUnit})`,
+                  position: "insideBottom",
+                  offset: -20,
+                  fill: "var(--muted-foreground)",
                 }}
               />
-            ))}
-            <Line
-              type="linear"
-              dataKey="value"
-              stroke="var(--color-value)"
-              strokeWidth={2}
-              dot={({ cx, cy, index }) => {
-                if (
-                  index === undefined ||
-                  points[index]?.value === null ||
-                  (points.length > 100 &&
-                    points[index - 1]?.value != null &&
-                    points[index + 1]?.value != null)
-                )
-                  return null;
-                return (
-                  <circle cx={cx} cy={cy} r={2} fill="var(--color-value)" />
-                );
-              }}
-              activeDot={{ r: 4 }}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ChartContainer>
+              <YAxis
+                type="number"
+                width={64}
+                tickFormatter={(value: number) => number.format(value)}
+                tickLine={false}
+                axisLine={false}
+                label={{
+                  value: `${chart.valueAxis} (${chart.unit})`,
+                  angle: -90,
+                  position: "insideLeft",
+                  fill: "var(--muted-foreground)",
+                }}
+              />
+              <ChartTooltip
+                filterNull={false}
+                content={
+                  <TrackChartTooltip
+                    key={section}
+                    chart={chart}
+                    points={points}
+                    isElevation={isElevation}
+                    highlightCoordinator={highlightCoordinator}
+                    number={number}
+                    fullNumber={fullNumber}
+                  />
+                }
+              />
+              {isElevation &&
+                clusters.map((cluster) => {
+                  const isActive = activeWaypointClusterId === cluster.id;
+                  return (
+                    <ReferenceLine
+                      key={`waypoint-${cluster.id}`}
+                      x={cluster.distanceMeters}
+                      stroke="var(--primary)"
+                      strokeOpacity={isActive ? 0.85 : 0.28}
+                      strokeWidth={isActive ? 1.5 : 1}
+                      className={
+                        isActive
+                          ? "elevation-waypoint-guide elevation-waypoint-guide-active"
+                          : "elevation-waypoint-guide"
+                      }
+                    />
+                  );
+                })}
+              {boundaries.map((boundary) => (
+                <ReferenceLine
+                  key={boundary.segment}
+                  x={boundary.distanceMeters}
+                  stroke="var(--muted-foreground)"
+                  strokeDasharray="4 4"
+                  label={{
+                    value: String(boundary.segment),
+                    position: "insideTopRight",
+                    fill: "var(--foreground)",
+                  }}
+                />
+              ))}
+              <Line
+                type="linear"
+                dataKey="value"
+                stroke="var(--color-value)"
+                strokeWidth={2}
+                dot={({ cx, cy, index }) => {
+                  if (
+                    index === undefined ||
+                    points[index]?.value === null ||
+                    (points.length > 100 &&
+                      points[index - 1]?.value != null &&
+                      points[index + 1]?.value != null)
+                  )
+                    return null;
+                  return (
+                    <circle cx={cx} cy={cy} r={2} fill="var(--color-value)" />
+                  );
+                }}
+                activeDot={{ r: 4 }}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ChartContainer>
+        </div>
       )}
       {boundaries.length > 0 && (
         <div className="max-w-prose text-sm text-pretty text-muted-foreground">

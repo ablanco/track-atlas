@@ -502,6 +502,7 @@
       "completeElevation": "L'élévation est enregistrée en chaque point.",
       "elevationHint": "L'élévation GPX est une estimation dérivée du GPS et peut être bruyante. La montée et la descente additionnent les changements d'élévation consécutifs bruts au sein de chaque segment sans lissage et nécessitent une élévation complète.",
       "elevationMapHint": "Survolez le graphique d'altitude ou utilisez les touches fléchées pour mettre en évidence le point correspondant sur la carte.",
+      "elevationWaypointsHint": "Les points de passage GPX situés dans un rayon de 100 m du chemin enregistré apparaissent en haut du graphique d'altitude à leur distance projetée la plus proche. Survolez, placez le focus sur ou sélectionnez un marqueur pour consulter les détails et mettre en évidence sa position sur la carte.",
       "durationHint": "La durée enregistrée totalise le temps écoulé dans chaque segment, y compris les arrêts et à l'exclusion des intervalles entre les segments. Cela nécessite des horodatages complets et croissants dans chaque segment.",
       "speedHint": "La vitesse est une moyenne d'intervalle entre des points enregistrés consécutifs dans un segment, et non une télémétrie instantanée de l'appareil. Les horodatages manquants ou non croissants apparaissent sous forme d'espaces dans le graphique ; aucune vitesse n'est déduite entre eux ou entre les segments.",
       "distanceAxis": "Distance enregistrée",
@@ -524,7 +525,10 @@
       "keyboardHint": "Concentrez un graphique et utilisez les touches fléchées gauche et droite pour inspecter les valeurs enregistrées. Les lacunes indiquent des mesures indisponibles ; les lignes pointillées numérotées identifient les ruptures de segment. Les graphiques longs et fragmentés comportent des contrôles de section.",
       "downsampled": "L'affichage des cartes est réduit pour des raisons de réactivité ; les extrema et les lacunes dans les données sont conservés.",
       "boundaryLabel": "Début du segment",
-      "boundaryExplanation": "Des lignes pointillées numérotées marquent le début du segment. Les pauses n’ajoutent aucune distance et sont distinctes des mesures manquantes."
+      "boundaryExplanation": "Des lignes pointillées numérotées marquent le début du segment. Les pauses n’ajoutent aucune distance et sont distinctes des mesures manquantes.",
+      "waypointsStrip": "Points de passage sur le tracé",
+      "waypointMarkerLabel": "{name}, {category}, {distance}",
+      "waypointClusterLabel": "{count, plural, one {# point de passage} other {# points de passage}}, {category}, {firstName}, {distance}"
     },
     "notFound": "Trace introuvable",
     "notFoundHint": "Cette trace n'est pas disponible ou vous n'y avez pas accès.",

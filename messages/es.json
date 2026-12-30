@@ -502,6 +502,7 @@
       "completeElevation": "Todos los puntos tienen altitud registrada.",
       "elevationHint": "La altitud del GPX es una estimación derivada del GPS y puede contener ruido. El ascenso y el descenso suman los cambios de altitud consecutivos dentro de cada segmento sin suavizado y requieren altitud completa.",
       "elevationMapHint": "Pasa el cursor sobre la gráfica de altitud o usa las flechas del teclado para resaltar el punto correspondiente en el mapa.",
+      "elevationWaypointsHint": "Los puntos de interés GPX situados a un máximo de 100 m del trazado registrado aparecen en la parte superior de la gráfica de altitud en su distancia proyectada más cercana. Pasa el cursor, enfoca o selecciona un marcador para consultar sus detalles y resaltar su posición en el mapa.",
       "durationHint": "La duración registrada suma el tiempo transcurrido en cada segmento, incluidas las paradas y sin los intervalos entre segmentos. Requiere marcas de tiempo completas y crecientes dentro de cada segmento.",
       "speedHint": "La velocidad es un promedio del intervalo entre puntos registrados consecutivos dentro de un segmento, no telemetría instantánea del dispositivo. Las marcas de tiempo ausentes o no crecientes aparecen como espacios en la gráfica; no se infiere velocidad a través de ellos ni entre segmentos.",
       "distanceAxis": "Distancia registrada",
@@ -524,7 +525,10 @@
       "keyboardHint": "Enfoca una gráfica y usa las flechas izquierda y derecha para consultar los valores registrados. Los espacios indican mediciones no disponibles; las líneas discontinuas numeradas identifican los cortes entre segmentos. Las gráficas largas y fragmentadas tienen controles de sección.",
       "downsampled": "La gráfica se reduce para mantener la capacidad de respuesta; se conservan los extremos y los espacios de datos.",
       "boundaryLabel": "Inicio del segmento",
-      "boundaryExplanation": "Las líneas discontinuas numeradas marcan el inicio de los segmentos. Los cortes no añaden distancia y son distintos de los datos no disponibles."
+      "boundaryExplanation": "Las líneas discontinuas numeradas marcan el inicio de los segmentos. Los cortes no añaden distancia y son distintos de los datos no disponibles.",
+      "waypointsStrip": "Puntos de interés del trazado",
+      "waypointMarkerLabel": "{name}, {category}, {distance}",
+      "waypointClusterLabel": "{count, plural, one {# punto de interés} other {# puntos de interés}}, {category}, {firstName}, {distance}"
     },
     "notFound": "Recorrido no encontrado",
     "notFoundHint": "Este recorrido no está disponible o no tienes acceso.",

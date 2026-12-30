@@ -502,6 +502,7 @@
       "completeElevation": "A elevação é registrada em todos os pontos.",
       "elevationHint": "A elevação GPX é uma estimativa derivada de GPS e pode ser ruidosa. A subida e a descida somam mudanças brutas de elevação consecutivas dentro de cada segmento sem suavização e exigem elevação completa.",
       "elevationMapHint": "Passe o cursor sobre o gráfico de elevação ou use as teclas de seta para destacar o ponto correspondente no mapa.",
+      "elevationWaypointsHint": "Os pontos de passagem GPX a até 100 m do percurso gravado aparecem no topo do gráfico de elevação na distância projetada mais próxima. Passe o cursor, foque ou selecione um marcador para ver os detalhes e destacar a respetiva posição no mapa.",
       "durationHint": "A duração registrada soma o tempo decorrido em cada segmento, incluindo paradas e excluindo intervalos entre segmentos. Requer carimbos de data/hora completos e crescentes em cada segmento.",
       "speedHint": "A velocidade é uma média de intervalo entre pontos registrados consecutivos dentro de um segmento, e não uma telemetria instantânea do dispositivo. Os carimbos de data/hora ausentes ou não crescentes aparecem como lacunas no gráfico; nenhuma velocidade é inferida entre eles ou entre segmentos.",
       "distanceAxis": "Distância registrada",
@@ -524,7 +525,10 @@
       "keyboardHint": "Foque um gráfico e use as teclas de seta para a esquerda e para a direita para inspecionar os valores registrados. As lacunas indicam medições indisponíveis; linhas tracejadas numeradas identificam quebras de segmento. Gráficos longos e fragmentados possuem controles de seção.",
       "downsampled": "A exibição do gráfico é reduzida para maior capacidade de resposta; extremos e lacunas de dados são mantidos.",
       "boundaryLabel": "Início do segmento",
-      "boundaryExplanation": "Linhas tracejadas numeradas marcam o início do segmento. As pausas não acrescentam distância e são separadas das medidas perdidas."
+      "boundaryExplanation": "Linhas tracejadas numeradas marcam o início do segmento. As pausas não acrescentam distância e são separadas das medidas perdidas.",
+      "waypointsStrip": "Pontos de passagem no percurso",
+      "waypointMarkerLabel": "{name}, {category}, {distance}",
+      "waypointClusterLabel": "{count, plural, one {# ponto de passagem} other {# pontos de passagem}}, {category}, {firstName}, {distance}"
     },
     "notFound": "Percurso não encontrada",
     "notFoundHint": "Esta percurso não está disponível ou você não tem acesso.",

@@ -35,20 +35,26 @@ import {
   SelectValue,
 } from "./ui/select";
 import { TrackWaypoints } from "./track-waypoints";
-import type { TrackWaypoint } from "@/tracks/geometry";
+import type {
+  TrackMultiLineString as Geometry,
+  TrackWaypoint,
+} from "@/tracks/geometry";
+import { projectChartWaypointsFromTrackData } from "@/tracks/chart-waypoints";
 import { MapErrorToast } from "./map-error-toast";
 import { MapFailure, MapLoading } from "./track-map-feedback";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./track-map.css";
 
-import type { TrackMultiLineString as Geometry } from "@/tracks/geometry";
 import {
   prepareExplorePaths,
   prepareTrackEndpoints,
   readTrackGeometry,
   resolveTrackSamplePosition,
 } from "@/tracks/explore-map";
-import { useActiveTrackSampleIndex } from "./track-highlight-context";
+import {
+  useActiveTrackSampleIndex,
+  useTrackHighlightStore,
+} from "./track-highlight-context";
 
 function DecorativeHighlightMarker({
   position,
@@ -102,6 +108,7 @@ function TrackHighlightMarker({ geometry }: { geometry: Geometry }) {
 
 export default function TrackMapRenderer({ id }: { id: string }) {
   const t = useTranslations("Tracks.map");
+  const highlightStore = useTrackHighlightStore();
   const [waypoints, setWaypoints] = useState<TrackWaypoint[]>([]);
   const [geometry, setGeometry] = useState<Geometry | null>(null);
   const [failed, setFailed] = useState(false);
@@ -123,8 +130,9 @@ export default function TrackMapRenderer({ id }: { id: string }) {
       setGeometry(null);
       setWaypoints([]);
       setFailed(false);
+      highlightStore?.setChartWaypoints([]);
     },
-    [contextLost, id],
+    [contextLost, highlightStore, id],
   );
   const path = useMemo(() => {
     if (!geometry) return null;
@@ -144,6 +152,7 @@ export default function TrackMapRenderer({ id }: { id: string }) {
   useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20_000);
+    let disposed = false;
     fetch(`/api/tracks/${id}/data`, {
       cache: "no-store",
       credentials: "same-origin",
@@ -155,21 +164,36 @@ export default function TrackMapRenderer({ id }: { id: string }) {
       })
       .then((data) => {
         if (!disposed) {
-          setGeometry(readTrackGeometry(data));
-          setWaypoints(data.waypoints ?? []);
+          const nextGeometry = readTrackGeometry(data);
+          const nextWaypoints: TrackWaypoint[] = Array.isArray(data?.waypoints)
+            ? data.waypoints
+            : [];
+          setGeometry(nextGeometry);
+          setWaypoints(nextWaypoints);
+          if (highlightStore) {
+            highlightStore.setChartWaypoints(
+              projectChartWaypointsFromTrackData(
+                nextGeometry,
+                nextWaypoints,
+                data,
+              ),
+            );
+          }
         }
       })
       .catch(() => {
-        if (!disposed) setFailed(true);
+        if (!disposed) {
+          setFailed(true);
+          highlightStore?.setChartWaypoints([]);
+        }
       })
       .finally(() => clearTimeout(timeout));
-    let disposed = false;
     return () => {
       disposed = true;
       controller.abort();
       clearTimeout(timeout);
     };
-  }, [id]);
+  }, [highlightStore, id]);
 
   useEffect(() => {
     const change = () =>

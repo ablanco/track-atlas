@@ -366,20 +366,23 @@ connected or zero-filled; isolated samples remain visible. Missing data has
 explicit states, and chart-library failures offer reload without hiding metadata
 or original downloads. Only chart distances, values, and (on recorded elevation
 points) zero-based `sampleIndex` offsets are serialized, never full geometry,
-coordinates, account data, or GPX extension telemetry; segment-break separators
-and interval-average speed points omit `sampleIndex`, while downsampling and
-section slicing retain original indices. No external chart requests or
-additional credentials are required. On the details page, a zero-DOM
+coordinates, waypoints, account data, or GPX extension telemetry; segment-break
+separators and interval-average speed points omit `sampleIndex`, while
+downsampling and section slicing retain original indices. No external chart
+requests or additional credentials are required. On the details page, a zero-DOM
 `TrackHighlightProvider` external store (`components/track-highlight-context.tsx`)
-links the elevation chart and map without re-rendering either tree on hover:
-`TrackChartTooltip` passed to `<ChartTooltip content={...} />` resolves the
-active `ChartPoint` via `resolveActiveChartPoint` (`activeIndex` before
-Recharts' payload fallback so shared-distance segment breaks map deterministically
-to segment end, separator, or next segment start), and for the elevation chart
-publishes `resolveHighlightedSampleIndex` (omitting `boundarySegment` separators)
-into the store for both pointer hover and keyboard navigation, clearing it on
-chart leave, blur, `Escape` dismissal, section change, Track change, page/tab
-hide, or unmount/Activity hide.
+maintains isolated slices for active `sampleIndex` and client-projected chart
+waypoints, linking the elevation chart and map without re-rendering either tree
+on hover: `TrackChartTooltip` passed to `<ChartTooltip content={...} />`
+resolves the active `ChartPoint` via `resolveActiveChartPoint` (`activeIndex`
+before Recharts' payload fallback so shared-distance segment breaks map
+deterministically to segment end, separator, or next segment start), and for
+the elevation chart publishes `resolveHighlightedSampleIndex` (omitting
+`boundarySegment` separators) through `ElevationHighlightCoordinator` for both
+pointer hover and keyboard navigation (see [Elevation chart
+waypoints](#elevation-chart-waypoints)), clearing it on chart leave, blur,
+`Escape` dismissal, section change, Track change, page/tab hide, or
+unmount/Activity hide.
 
 A local Chromium development performance gate covers complete and alternating-
 elevation-gap 100,000-point recordings. One complete-data run measured a 13.82 MB
@@ -715,7 +718,10 @@ precedence **type > sym > Garmin Category**, independent of XML field order.
 Unknown/empty higher-precedence values allow recognized lower-precedence fields.
 Only the resolved allowlisted API value is returned, not raw category metadata.
 
-Details use individually imported regular Phosphor icons and semantic theme colors.
+Details use the shared `WaypointIcon` (`components/waypoint-icon.tsx`) with
+individually imported regular Phosphor icons (`aria-hidden="true"`, falling back
+to `MapPin` / `generic` for unknown or inherited keys) and semantic theme
+colors, reused across both the details map and the Elevation chart.
 Map marker glyphs are 24px within 32px circular backgrounds, leaving 4px of
 padding on each side while preserving the 44px activation target. Popup icons
 remain 20px.
@@ -746,9 +752,105 @@ without an arbitrary marker or metadata truncation cap. Grouping aligns longitud
 to the recorded path's world copy while grouping source coordinates without
 rounding distinct nearby positions together. Initial bounds and Fit still use only recorded
 path positions; off-path waypoints can be reached by panning/zooming (and by
-selecting their marker page for large sets). Waypoints never enter geometry,
-samples, measurements, charts or directional representations. Endpoint-only maps
-keep their existing rendering.
+selecting their marker page for large sets). Waypoints still never enter
+persisted geometry, samples, measurements, directional representations, the
+Interval-average speed chart, or server-rendered chart payloads; qualifying
+waypoints appear only client-side on the Elevation chart via the details map's
+`/api/tracks/:id/data` response (see [Elevation chart
+waypoints](#elevation-chart-waypoints)). Endpoint-only maps keep their existing
+rendering.
+
+#### Elevation chart waypoints
+
+On the details page, `TrackMapRenderer` (`components/track-map-renderer.tsx`)
+reuses its existing authorized `GET /api/tracks/:id/data` response (`geometry`,
+`samples`, `segmentStarts`, `waypoints`), projects qualifying retained GPX
+waypoints client-side via `projectChartWaypointsFromTrackData` (validating the
+sample and segment-start arrays before calling `projectTrackWaypointsToChart` in
+`tracks/chart-waypoints.ts`), and publishes the result into the isolated
+chart-waypoints slice of `TrackHighlightProvider`
+(`components/track-highlight-context.tsx`). This introduces no extra
+`/api/tracks/:id/data` fetch and no second GPX read or worker scan, and keeps
+server-rendered `AnalyticsCharts` (`app/[locale]/tracks/[id]/analytics-charts.tsx`)
+RSC payloads free of full geometry, coordinates, and waypoints. Separate
+listener sets (`useActiveTrackSampleIndex` versus `useTrackChartWaypoints(enabled)`,
+subscribed only for the Elevation chart) ensure hover updates and waypoint
+publications never re-render unrelated subscribers.
+
+`tracks/chart-waypoints.ts` performs pure browser-safe within-segment edge
+projection without `geographiclib-geodesic`. Each valid waypoint is projected
+onto consecutive recorded edges within each GPX track segment independently
+(never bridging GPX track segment breaks; single-point segments project onto
+their sole vertex) using local equirectangular tangent projection with wrapped
+longitude differences in `[-180, 180)`, edge-midpoint longitude unwrapping for
+high-latitude wide-longitude edges, and pole-safe `cos(lat)` clamping so
+antimeridian (`±180°`) and high-latitude Tracks remain accurate, followed by
+spherical haversine surface distance against the inclusive `100 m` threshold
+(`MAX_CHART_WAYPOINT_DISTANCE_METERS = 100`). Waypoints farther than `100 m`
+are omitted from the Elevation chart while remaining on the details map.
+Hierarchical bounding-box pruning across segments, 16-chunk blocks (1,024 edges),
+and 64-edge chunks plus a per-edge latitude lower bound keep projection fast on
+100,000-point Tracks. On loops and out-and-back Tracks, each qualifying waypoint
+projects once at its single closest pass with deterministic tie-breaking:
+smallest lateral distance (within `1e-9 m`), then smallest projected Cumulative
+distance, then earliest GPX track segment index, then smallest `sampleIndex`.
+Each projected waypoint interpolates Cumulative distance clamped to its matched
+edge, binds the nearest `sampleIndex` (`t <= 0.5` selects the edge start sample,
+otherwise the end sample), and computes elevation by linear interpolation across
+finite edge endpoints, single-endpoint fallback when one side is missing, or
+`null` inside Measurement gaps. Results are sorted by ascending projected
+Cumulative distance, then ascending `sourceIndex`.
+
+Chart waypoints render on the Elevation chart only; the Interval-average speed
+chart is unchanged. `TrackChartsRenderer` (`components/track-charts-renderer.tsx`)
+filters projected waypoints to the active Chart section via
+`filterChartWaypointsForSection`, tracks the live Recharts plot box via
+`PlotAreaObserver` (`usePlotArea()`), and groups waypoints horizontally in pixel
+space via `clusterChartWaypoints` using `DEFAULT_CLUSTER_THRESHOLD_PX` (`44 px`
+minimum separation between cluster centers via iterative merging) so markers
+never overlap. A cluster displays the shared category icon via `WaypointIcon`
+when every member shares the same Waypoint category, or `MapPin` (`generic`) for
+mixed categories, plus a compact numeric count badge when `count > 1`.
+`ElevationChartWaypoints` (`components/elevation-chart-waypoints.tsx`) renders a
+plot-area-aligned top marker strip of native `44 px` Base UI `PopoverTrigger`
+buttons (`components/ui/popover.tsx`) above the Elevation chart, paired with
+solid subtle vertical guide `<ReferenceLine>`s (`stroke="var(--primary)"`,
+rising in opacity/width when active) visually distinct from the dashed numbered
+GPX track segment boundary lines. Hovering (via `openOnHover`, suppressed on
+touch pointers), keyboard-focusing, or clicking a marker opens the shared
+shadcn/Base UI `Popover` (`components/ui/popover.tsx`, non-modal `role="dialog"`,
+positioned above the marker strip via `side="top"` with viewport
+`collisionAvoidance`, and vertically scrollable), rendering plain React text
+(never HTML/markup):
+waypoint name or localized fallback, `WaypointIcon` + localized category label,
+projected Cumulative distance, recorded elevation or localized missing label,
+and optional description. Clusters list members in distance/source order using
+the shared `WaypointPages` pagination control (`components/waypoint-pages.tsx`,
+`WAYPOINT_POPUP_PAGE_SIZE = 50`) shared with `TrackWaypoints` map popups.
+Click-pinned popovers dismiss via `Escape`, outside click, or `PopoverClose`
+(restoring focus to the marker trigger without reopening focus preview; `Escape`
+during a mouse-hover preview closes the preview without stealing focus from an
+unrelated focused element). Active markers and hovered, focused, or clicked
+cluster members publish their `sampleIndex` into `TrackHighlightProvider`
+(clicked and focused member selections persist when the pointer leaves the
+popover) so `TrackHighlightMarker` highlights the corresponding point on the
+details map without panning or zooming; `ElevationHighlightCoordinator`
+(`createElevationHighlightCoordinator` in `components/track-highlight-context.tsx`)
+gives waypoint highlights precedence while active and hands off back to
+elevation curve hover without races. Re-clustering on resize clears stale
+pinned/preview cluster IDs so resizing away and back never spontaneously reopens
+a previously dismissed popover. The Elevation chart help disclosure explains
+on-path waypoints and the `100 m` threshold across all six locales.
+
+The details page keeps `AnalyticsCharts` behind its own `<Suspense>` boundary
+and `TrackMapRenderer` behind `<MapBoundary>`: the Elevation chart renders
+cleanly before the map finishes loading or when the map fails (simply omitting
+chart waypoints), and the map is unaffected by chart absence or failure.
+Synchronous `useLayoutEffect` cleanup in `TrackMapRenderer`,
+`TrackHighlightProvider`, and `ElevationChartWaypoints` clears projected
+waypoints, active highlight indices, and popover state on Track change, unmount,
+and React `<Activity>` hide (as well as map fetch failure and Chart section
+switches) so private waypoints never leak across navigations.
 
 ### GPX Studio handoff
 

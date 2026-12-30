@@ -1868,6 +1868,7 @@ async function createAnalyticsTrack(
   context: BrowserContext,
   baseURL: string,
   bytes: Buffer,
+  name = "Analytics fixture",
 ) {
   const response = await context.request.post("/api/tracks", {
     headers: {
@@ -1877,7 +1878,7 @@ async function createAnalyticsTrack(
           : baseURL,
     },
     multipart: {
-      name: "Analytics fixture",
+      name,
       description: "Recorded analytics fixture",
       activity: "hiking",
       difficulty: "3",
@@ -6541,4 +6542,756 @@ test("elevation chart highlight handles multi-segment, antimeridian, multi-secti
   );
 
   expect(consoleErrors).toEqual([]);
+});
+
+async function expectNonOverlappingHorizontalMarkers(
+  markers: import("@playwright/test").Locator,
+) {
+  const count = await markers.count();
+  const boxes: Array<{ x: number; width: number; height: number }> = [];
+  for (let i = 0; i < count; i++) {
+    const box = await markers.nth(i).boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(43.5);
+    expect(box!.height).toBeGreaterThanOrEqual(43.5);
+    boxes.push(box!);
+  }
+  boxes.sort((a, b) => a.x - b.x);
+  for (let i = 0; i < boxes.length - 1; i++) {
+    expect(boxes[i].x + boxes[i].width).toBeLessThanOrEqual(
+      boxes[i + 1].x + 0.5,
+    );
+  }
+}
+
+for (const theme of ["light", "dark"] as const) {
+  const locale = theme === "light" ? "en" : "es";
+  const en = locale === "en";
+  test(`${locale} ${theme} elevation chart waypoints project on-path markers with details, map sync, and XSS safety`, async ({
+    context,
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    test.skip(
+      !!process.env.TEST_BASE_URL,
+      "Requires isolated local storage harness",
+    );
+    const messages = (en ? enMessages : esMessages).Tracks;
+    const consoleErrors: string[] = [];
+    page.on("console", (message) => {
+      if (
+        message.type() === "error" &&
+        !/\/api\/tracks\/[^/]+\/avatar$/.test(message.location().url)
+      )
+        consoleErrors.push(message.text());
+    });
+    const evilRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("evil.example")) {
+        evilRequests.push(request.url());
+      }
+    });
+
+    await account(context, baseURL!);
+    const trackPoints = Array.from({ length: 11 }, (_, i) => {
+      const lon = (-3 + i * 0.005).toFixed(4);
+      const ele = i === 5 || i === 6 ? "" : `<ele>${100 + i * 40}</ele>`;
+      const time = new Date(
+        Date.UTC(2026, 0, 1) + i * 60_000 + (i % 2) * 15_000,
+      ).toISOString();
+      return `<trkpt lat="40.0000" lon="${lon}">${ele}<time>${time}</time></trkpt>`;
+    }).join("");
+    const waypointGpx = Buffer.from(
+      '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test">' +
+        '<wpt lat="40.0004" lon="-2.9950"><name>Ridge Spring</name><type>drinking_water</type><desc>&lt;img src="https://evil.example/x.png" onerror="alert(1)"&gt;\nCold spring water</desc></wpt>' +
+        '<wpt lat="40.0003" lon="-2.9740"><name>   </name><type>Viewpoint</type><desc>Wide valley panorama</desc></wpt>' +
+        '<wpt lat="39.9996" lon="-2.9550"><name>Summit Refuge</name><sym>Shelter</sym><desc>Stone hut near the crest</desc></wpt>' +
+        '<wpt lat="40.0030" lon="-2.9800"><name>Distant Ruin</name><sym>Parking Area</sym><desc>Far off the recorded trail</desc></wpt>' +
+        `<trk><trkseg>${trackPoints}</trkseg></trk></gpx>`,
+    );
+    const id = await createAnalyticsTrack(context, baseURL!, waypointGpx);
+
+    // RSC / SSR privacy invariant: initial HTML contains no waypoint copy or raw coordinates.
+    const ssrResponse = await context.request.get(`/${locale}/tracks/${id}`);
+    expect(ssrResponse.status()).toBe(200);
+    const ssrHtml = await ssrResponse.text();
+    expect(ssrHtml).not.toContain("Ridge Spring");
+    expect(ssrHtml).not.toContain("Distant Ruin");
+    expect(ssrHtml).not.toContain("Wide valley panorama");
+    expect(ssrHtml).not.toContain("evil.example");
+    expect(ssrHtml).not.toContain("-2.995");
+    expect(ssrHtml).not.toContain("40.0004");
+
+    // Count completed GET /api/tracks/:id/data fetches on initial details page load.
+    let completedDataFetches = 0;
+    const onDataResponse = (response: import("@playwright/test").Response) => {
+      if (
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname === `/api/tracks/${id}/data` &&
+        response.ok()
+      ) {
+        completedDataFetches++;
+      }
+    };
+    page.on("response", onDataResponse);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/${locale}/tracks/${id}`);
+    await selectTheme(page, theme);
+
+    const map = page.getByRole("region", {
+      name: messages.map.title,
+      exact: true,
+    });
+    await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+    await mapCoordinates(page);
+
+    const canvas = map.locator("canvas.maplibregl-canvas");
+    const hoverMarker = map.getByTestId("elevation-hover-marker");
+    const startMarker = map.getByRole("img", {
+      name: messages.map.start,
+      exact: true,
+    });
+    const endMarker = map.getByRole("img", {
+      name: messages.map.end,
+      exact: true,
+    });
+    const elevationSection = page.getByRole("region", {
+      name: messages.analytics.elevationChart,
+      exact: true,
+    });
+    const elevationChart = elevationSection.getByRole("group", {
+      name: new RegExp(messages.analytics.elevationChart),
+    });
+    const speedSection = page.getByRole("region", {
+      name: messages.analytics.speedChart,
+      exact: true,
+    });
+    const speedChart = speedSection.getByRole("group", {
+      name: new RegExp(messages.analytics.speedChart),
+    });
+
+    await expect(elevationChart.locator(".recharts-line-curve")).toBeVisible();
+    await expect(speedChart.locator(".recharts-line-curve")).toBeVisible();
+
+    const strip = elevationSection.getByTestId("elevation-waypoint-strip");
+    const markers = strip.getByTestId("elevation-waypoint-marker");
+    const popover = page.getByTestId("elevation-waypoint-popover");
+    const guides = elevationChart.locator(".elevation-waypoint-guide");
+
+    // Only on-path waypoints (3) appear on Elevation chart; off-path waypoint stays on details map.
+    await expect(strip).toBeVisible();
+    await expect(markers).toHaveCount(3);
+    await expect(guides).toHaveCount(3);
+    await expect(map.locator("[data-waypoint-marker]")).toHaveCount(4);
+    await expect(
+      map.getByRole("button", { name: /Distant Ruin/ }),
+    ).toBeVisible();
+    await expect(
+      strip.getByRole("button", { name: /Distant Ruin/ }),
+    ).toHaveCount(0);
+
+    // Single-fetch invariant: exactly one completed GET /api/tracks/:id/data.
+    expect(completedDataFetches).toBe(1);
+    page.off("response", onDataResponse);
+
+    // Speed chart has no waypoint strip, markers, or waypoint guide lines.
+    await expect(
+      speedSection.getByTestId("elevation-waypoint-strip"),
+    ).toHaveCount(0);
+    await expect(
+      speedSection.getByTestId("elevation-waypoint-marker"),
+    ).toHaveCount(0);
+    await expect(speedSection.locator(".elevation-waypoint-guide")).toHaveCount(
+      0,
+    );
+
+    // Verify marker categories and non-overlapping layout on desktop.
+    await expect(markers.nth(0)).toHaveAttribute(
+      "data-waypoint-category",
+      "drinkingWater",
+    );
+    await expect(markers.nth(0).locator("svg")).toHaveAttribute(
+      "data-poi-category",
+      "drinkingWater",
+    );
+    await expect(markers.nth(1)).toHaveAttribute(
+      "data-waypoint-category",
+      "viewpoint",
+    );
+    await expect(markers.nth(1).locator("svg")).toHaveAttribute(
+      "data-poi-category",
+      "viewpoint",
+    );
+    await expect(markers.nth(2)).toHaveAttribute(
+      "data-waypoint-category",
+      "shelter",
+    );
+    await expect(markers.nth(2).locator("svg")).toHaveAttribute(
+      "data-poi-category",
+      "shelter",
+    );
+    await expectNonOverlappingHorizontalMarkers(markers);
+
+    // Record Start/End positions to confirm map viewport does not move during waypoint interactions.
+    const startBefore = await markerPositionInCanvas(canvas, startMarker);
+    const endBefore = await markerPositionInCanvas(canvas, endMarker);
+    await expect(hoverMarker).toHaveCount(0);
+
+    // 1. Hover interaction: shows localized details, plain-text description (XSS-safe), and synced map highlight.
+    await markers.nth(0).scrollIntoViewIfNeeded();
+    await markers.nth(0).hover();
+    await expect(popover).toBeVisible();
+    await expect(popover).toHaveAttribute("data-pinned", "false");
+    await expect(
+      elevationChart.locator(".elevation-waypoint-guide-active"),
+    ).toHaveCount(1);
+    await expect(popover.getByRole("heading")).toHaveText("Ridge Spring");
+    await expect(
+      popover.locator('svg[data-poi-category="drinkingWater"]'),
+    ).toHaveCount(1);
+    await expect(popover).toContainText(messages.map.categories.drinkingWater);
+    await expect(popover).toContainText("140");
+    await expect(popover).toContainText(
+      '<img src="https://evil.example/x.png" onerror="alert(1)">',
+    );
+    await expect(popover).toContainText("Cold spring water");
+    await expect(popover.locator("img, a, script")).toHaveCount(0);
+    expect(evilRequests).toEqual([]);
+
+    await expect(hoverMarker).toBeVisible();
+    await expect(hoverMarker).toHaveAttribute("data-sample-index", "1");
+    await expectMarkerInsideCanvas(canvas, hoverMarker);
+
+    const startAfterHover = await markerPositionInCanvas(canvas, startMarker);
+    const endAfterHover = await markerPositionInCanvas(canvas, endMarker);
+    expect(startAfterHover.x).toBeCloseTo(startBefore.x, 1);
+    expect(startAfterHover.y).toBeCloseTo(startBefore.y, 1);
+    expect(endAfterHover.x).toBeCloseTo(endBefore.x, 1);
+    expect(endAfterHover.y).toBeCloseTo(endBefore.y, 1);
+
+    // Leaving the waypoint marker dismisses preview popover and clears map highlight.
+    await page.mouse.move(10, 10);
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toHaveCount(0);
+
+    // Escape during mouse-hover preview dismisses popover without stealing focus from an unrelated element.
+    const helpSummary = elevationSection.locator("summary");
+    await helpSummary.focus();
+    await expect(helpSummary).toBeFocused();
+    await markers.nth(0).hover();
+    await expect(popover).toBeVisible();
+    await expect(popover).toHaveAttribute("data-pinned", "false");
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toHaveCount(0);
+    await expect(helpSummary).toBeFocused();
+    await page.mouse.move(10, 10);
+
+    // Moving pointer from a waypoint marker directly onto the elevation curve hands off smoothly.
+    await markers.nth(0).hover();
+    await expect(hoverMarker).toHaveAttribute("data-sample-index", "1");
+    const elevationGrid = elevationChart.locator(".recharts-cartesian-grid");
+    const elevationBox = (await elevationGrid.boundingBox())!;
+    await page.mouse.move(
+      elevationBox.x + elevationBox.width * 0.75,
+      elevationBox.y + elevationBox.height / 2,
+    );
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toBeVisible();
+    await expect
+      .poll(async () =>
+        Number(await hoverMarker.getAttribute("data-sample-index")),
+      )
+      .toBeGreaterThanOrEqual(6);
+    await page.mouse.move(10, 10);
+    await expect(hoverMarker).toHaveCount(0);
+
+    // 2. Keyboard focus + Tab navigation + blank-name fallback + missing gap elevation + Escape focus restoration.
+    await markers.nth(0).focus();
+    await expect(popover).toBeVisible();
+    await expect(popover.getByRole("heading")).toHaveText("Ridge Spring");
+    await expect(hoverMarker).toHaveAttribute("data-sample-index", "1");
+
+    await page.keyboard.press("Tab");
+    await expect(markers.nth(1)).toBeFocused();
+    await expect(popover).toBeVisible();
+    await expect(popover.getByRole("heading")).toHaveText(
+      messages.map.waypoint,
+    );
+    await expect(
+      popover.locator('svg[data-poi-category="viewpoint"]'),
+    ).toHaveCount(1);
+    await expect(popover).toContainText(messages.map.categories.viewpoint);
+    await expect(popover).toContainText(messages.analytics.missingValue);
+    await expect(popover).toContainText("Wide valley panorama");
+    await expect(hoverMarker).toHaveAttribute("data-sample-index", "5");
+
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toHaveCount(0);
+    await expect(markers.nth(1)).toBeFocused();
+
+    // Blurring a focused marker also dismisses details and clears highlight.
+    await markers.nth(2).focus();
+    await expect(popover).toBeVisible();
+    await expect(hoverMarker).toHaveAttribute("data-sample-index", "9");
+    await markers.nth(2).evaluate((el) => (el as HTMLElement).blur());
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toHaveCount(0);
+
+    // 3. Click-pin, outside click dismissal, and Close button dismissal with focus restoration.
+    await markers.nth(2).click();
+    await expect(popover).toBeVisible();
+    await expect(popover).toHaveAttribute("data-pinned", "true");
+    await expect(popover.getByRole("heading")).toHaveText("Summit Refuge");
+    await expect(
+      popover.locator('svg[data-poi-category="shelter"]'),
+    ).toHaveCount(1);
+    await expect(popover).toContainText(messages.map.categories.shelter);
+    await expect(popover).toContainText(en ? "3.84 km" : "3,84 km");
+    await expect(popover).toContainText("460");
+    await expect(popover).toContainText("Stone hut near the crest");
+    await expect(hoverMarker).toHaveAttribute("data-sample-index", "9");
+
+    // Zero horizontal overflow on desktop with pinned popover.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    const desktopPopoverBox = (await popover.boundingBox())!;
+    const stripBox = (await strip.boundingBox())!;
+    expect(desktopPopoverBox.x).toBeGreaterThanOrEqual(0);
+    expect(desktopPopoverBox.x + desktopPopoverBox.width).toBeLessThanOrEqual(
+      1280,
+    );
+    await expect(popover).toHaveAttribute("data-side", "top");
+    expect(desktopPopoverBox.y + desktopPopoverBox.height).toBeLessThanOrEqual(
+      stripBox.y + 1,
+    );
+
+    // Moving pointer away keeps pinned popover open; clicking outside dismisses it.
+    await page.mouse.move(10, 10);
+    await expect(popover).toBeVisible();
+    await expect(hoverMarker).toHaveAttribute("data-sample-index", "9");
+    await elevationSection.getByRole("heading", { level: 2 }).click();
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toHaveCount(0);
+
+    // Re-pin and dismiss via Close button (keyboard) -> clears highlight immediately and restores focus without reopening.
+    await markers.nth(2).click();
+    await expect(popover).toBeVisible();
+    await page.mouse.move(10, 10);
+    const closeButton = popover.getByRole("button", {
+      name: messages.map.closeWaypoints,
+      exact: true,
+    });
+    await closeButton.focus();
+    await page.keyboard.press("Enter");
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toHaveCount(0);
+    await expect(markers.nth(2)).toBeFocused();
+
+    // Re-pin and dismiss via Close button (mouse click) -> restores focus to trigger marker without reopening.
+    await markers.nth(2).click();
+    await expect(popover).toBeVisible();
+    await closeButton.click();
+    await expect(popover).toHaveCount(0);
+    await expect(markers.nth(2)).toBeFocused();
+    await page.mouse.move(10, 10);
+    await expect(hoverMarker).toHaveCount(0);
+
+    // Map viewport remained completely untouched throughout all interactions.
+    const startAfterAll = await markerPositionInCanvas(canvas, startMarker);
+    const endAfterAll = await markerPositionInCanvas(canvas, endMarker);
+    expect(startAfterAll.x).toBeCloseTo(startBefore.x, 1);
+    expect(startAfterAll.y).toBeCloseTo(startBefore.y, 1);
+    expect(endAfterAll.x).toBeCloseTo(endBefore.x, 1);
+    expect(endAfterAll.y).toBeCloseTo(endBefore.y, 1);
+
+    // 4. Localized Elevation chart help explanation includes on-path 100 m waypoints note.
+    await elevationSection.locator("summary").click();
+    await expect(
+      elevationSection.getByText(messages.analytics.elevationWaypointsHint, {
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    // 5. Mobile viewport (390x844): non-overlapping markers and zero horizontal overflow with open popovers.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(markers).toHaveCount(3);
+    await expectNonOverlappingHorizontalMarkers(markers);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+
+    for (const markerIndex of [0, 2]) {
+      await markers.nth(markerIndex).scrollIntoViewIfNeeded();
+      await markers.nth(markerIndex).click();
+      await expect(popover).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      const mobilePopoverBox = (await popover.boundingBox())!;
+      expect(mobilePopoverBox.x).toBeGreaterThanOrEqual(0);
+      expect(mobilePopoverBox.x + mobilePopoverBox.width).toBeLessThanOrEqual(
+        390.5,
+      );
+      await page.keyboard.press("Escape");
+      await expect(popover).toHaveCount(0);
+    }
+
+    expect(evilRequests).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+}
+
+test("elevation chart waypoints handle clustering, loops, segment breaks, sections, navigation, and absent elevation", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  test.skip(
+    !!process.env.TEST_BASE_URL,
+    "Requires isolated local storage harness",
+  );
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      !/\/api\/tracks\/[^/]+\/avatar$/.test(message.location().url)
+    )
+      consoleErrors.push(message.text());
+  });
+  const userId = await account(context, baseURL!);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // Track A: uniform cluster (samples 1 & 2), loop closest-pass waypoint (sample 6 vs 3),
+  // mixed cluster (samples 9 & 10), and segment-break phantom-line waypoint (omitted from chart).
+  const clusteredLoopSegmentGpx = Buffer.from(
+    '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1">' +
+      '<wpt lat="40.0001" lon="-2.9920"><name>Spring Alpha</name><type>drinking_water</type><desc>First spring</desc></wpt>' +
+      '<wpt lat="40.0001" lon="-2.9910"><name>Spring Beta</name><type>drinking_water</type><desc>Second spring</desc></wpt>' +
+      '<wpt lat="39.9994" lon="-2.9800"><name>Loop Lookout</name><type>Viewpoint</type><desc>Closer on return pass</desc></wpt>' +
+      '<wpt lat="40.0201" lon="-2.9780"><name>Trail Hut</name><sym>Shelter</sym><desc>Mountain refuge</desc></wpt>' +
+      '<wpt lat="40.0201" lon="-2.9770"><name>Trail Info</name><sym>Information</sym><desc>Trailhead board</desc></wpt>' +
+      '<wpt lat="40.00965" lon="-2.9950"><name>Bridge Ghost</name><sym>Alert</sym><desc>Between disconnected segments</desc></wpt>' +
+      "<trk><trkseg>" +
+      '<trkpt lat="40.0000" lon="-3.0000"><ele>100</ele></trkpt>' +
+      '<trkpt lat="40.0000" lon="-2.9920"><ele>140</ele></trkpt>' +
+      '<trkpt lat="40.0000" lon="-2.9910"><ele>150</ele></trkpt>' +
+      '<trkpt lat="40.0000" lon="-2.9800"><ele>200</ele></trkpt>' +
+      '<trkpt lat="40.0000" lon="-2.9700"><ele>250</ele></trkpt>' +
+      '<trkpt lat="39.9993" lon="-2.9700"><ele>260</ele></trkpt>' +
+      '<trkpt lat="39.9993" lon="-2.9800"><ele>220</ele></trkpt>' +
+      '<trkpt lat="39.9993" lon="-3.0000"><ele>120</ele></trkpt>' +
+      "</trkseg><trkseg>" +
+      '<trkpt lat="40.0200" lon="-2.9900"><ele>300</ele></trkpt>' +
+      '<trkpt lat="40.0200" lon="-2.9780"><ele>350</ele></trkpt>' +
+      '<trkpt lat="40.0200" lon="-2.9770"><ele>360</ele></trkpt>' +
+      '<trkpt lat="40.0200" lon="-2.9700"><ele>400</ele></trkpt>' +
+      "</trkseg></trk></gpx>",
+  );
+  const trackAId = await createAnalyticsTrack(
+    context,
+    baseURL!,
+    clusteredLoopSegmentGpx,
+    "Clustered waypoint ridge",
+  );
+
+  // Track B: plain track with elevation and NO waypoints (for client navigation cleanup).
+  const plainElevationGpx = Buffer.from(
+    '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1"><trk><trkseg>' +
+      '<trkpt lat="40.1000" lon="-3.1000"><ele>110</ele></trkpt>' +
+      '<trkpt lat="40.1020" lon="-3.0950"><ele>160</ele></trkpt>' +
+      '<trkpt lat="40.1040" lon="-3.0900"><ele>210</ele></trkpt>' +
+      "</trkseg></trk></gpx>",
+  );
+  const plainId = await createAnalyticsTrack(
+    context,
+    baseURL!,
+    plainElevationGpx,
+    "Plain waypoint-free ridge",
+  );
+
+  // Track C: multi-section elevation track (alternating gaps -> 3 sections) with waypoints in sections 1 & 2.
+  const multiSectionPoints = Array.from(
+    { length: 3400 },
+    (_, i) =>
+      `<trkpt lat="${(42 + i * 0.00001).toFixed(6)}" lon="${(-2 + i * 0.00002).toFixed(6)}">${i % 2 === 0 ? `<ele>${100 + (i % 50)}</ele>` : ""}</trkpt>`,
+  ).join("");
+  const multiSectionWaypointGpx = Buffer.from(
+    '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1">' +
+      '<wpt lat="42.005000" lon="-1.990000"><name>Section One Spring</name><type>drinking_water</type></wpt>' +
+      '<wpt lat="42.024000" lon="-1.952000"><name>Section Two Summit</name><sym>Summit</sym></wpt>' +
+      `<trk><trkseg>${multiSectionPoints}</trkseg></trk></gpx>`,
+  );
+  const multiSectionId = await createAnalyticsTrack(
+    context,
+    baseURL!,
+    multiSectionWaypointGpx,
+    "Multi-section waypoint ridge",
+  );
+
+  // Track D: absent elevation track with an on-path waypoint (map stays intact while Elevation chart is unavailable).
+  const noElevationWaypointGpx = Buffer.from(
+    '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1">' +
+      '<wpt lat="40.0000" lon="-3.0000"><name>No-Ele Spring</name><type>drinking_water</type></wpt>' +
+      '<trk><trkseg><trkpt lat="40.0000" lon="-3.0000"/><trkpt lat="40.0020" lon="-2.9960"/></trkseg></trk></gpx>',
+  );
+  const noElevationId = await createAnalyticsTrack(
+    context,
+    baseURL!,
+    noElevationWaypointGpx,
+    "No-elevation waypoint ridge",
+  );
+
+  const map = page.getByRole("region", {
+    name: enMessages.Tracks.map.title,
+    exact: true,
+  });
+  const canvas = map.locator("canvas.maplibregl-canvas");
+  const hoverMarker = map.getByTestId("elevation-hover-marker");
+  const elevationSection = page.getByRole("region", {
+    name: enMessages.Tracks.analytics.elevationChart,
+    exact: true,
+  });
+  const elevationChart = elevationSection.getByRole("group", {
+    name: new RegExp(enMessages.Tracks.analytics.elevationChart),
+  });
+  const strip = elevationSection.getByTestId("elevation-waypoint-strip");
+  const markers = strip.getByTestId("elevation-waypoint-marker");
+  const popover = page.getByTestId("elevation-waypoint-popover");
+
+  // --- 1. Clustering, loop closest-pass, and segment-break isolation ---
+  await page.goto(`/en/tracks/${trackAId}`);
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await mapSegments(page);
+  await expect(elevationChart.locator(".recharts-line-curve")).toBeVisible();
+  await expect(strip).toBeVisible();
+
+  // Segment-break waypoint appears on details map, NOT on Elevation chart.
+  await expect(map.getByRole("button", { name: /Bridge Ghost/ })).toBeVisible();
+  await expect(strip.getByRole("button", { name: /Bridge Ghost/ })).toHaveCount(
+    0,
+  );
+
+  // Exactly 3 clusters on chart: uniform cluster (2), Loop Lookout (1, projected once), mixed cluster (2).
+  await expect(markers).toHaveCount(3);
+  await expectNonOverlappingHorizontalMarkers(markers);
+
+  const seg1Start = map.getByLabel("Segment 1: Start", { exact: true });
+  const seg1StartBefore = await markerPositionInCanvas(canvas, seg1Start);
+
+  // Uniform cluster (2 nearby drinkingWater waypoints).
+  const uniformCluster = markers.nth(0);
+  await expect(uniformCluster).toHaveAttribute("data-waypoint-count", "2");
+  await expect(uniformCluster).toHaveAttribute(
+    "data-waypoint-category",
+    "drinkingWater",
+  );
+  await expect(uniformCluster.locator("svg")).toHaveAttribute(
+    "data-poi-category",
+    "drinkingWater",
+  );
+  await expect(
+    uniformCluster.getByTestId("elevation-waypoint-count"),
+  ).toHaveText("2");
+
+  await uniformCluster.click();
+  await expect(popover).toBeVisible();
+  await expect(popover.getByRole("heading")).toHaveText("2 waypoints");
+  const uniformMembers = popover.getByTestId("elevation-waypoint-member");
+  await expect(uniformMembers).toHaveCount(2);
+  await expect(uniformMembers.nth(0)).toContainText("Spring Alpha");
+  await expect(uniformMembers.nth(1)).toContainText("Spring Beta");
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "1");
+
+  // Hovering, focusing, and clicking cluster members updates elevation-hover-marker's data-sample-index;
+  // moving the pointer away after clicking a non-first member keeps the highlight on that clicked member.
+  await uniformMembers.nth(1).hover();
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "2");
+  await uniformMembers.nth(0).focus();
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "1");
+  await uniformMembers.nth(1).focus();
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "2");
+  await uniformMembers.nth(1).click();
+  await page.mouse.move(10, 10);
+  await expect(popover).toBeVisible();
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "2");
+
+  // Map viewport did not move when stepping across cluster members.
+  const seg1StartAfterCluster = await markerPositionInCanvas(canvas, seg1Start);
+  expect(seg1StartAfterCluster.x).toBeCloseTo(seg1StartBefore.x, 1);
+  expect(seg1StartAfterCluster.y).toBeCloseTo(seg1StartBefore.y, 1);
+
+  await page.keyboard.press("Escape");
+  await expect(popover).toHaveCount(0);
+  await expect(hoverMarker).toHaveCount(0);
+
+  // Loop closest-pass waypoint: projects ONCE at closer return pass (sample 6, elevation 220 m).
+  const loopMarker = markers.nth(1);
+  await expect(loopMarker).toHaveAttribute("data-waypoint-count", "1");
+  await expect(loopMarker).toHaveAttribute(
+    "data-waypoint-category",
+    "viewpoint",
+  );
+  await expect(loopMarker).toHaveAttribute("data-sample-index", "6");
+  await loopMarker.click();
+  await expect(popover).toBeVisible();
+  await expect(popover.getByRole("heading")).toHaveText("Loop Lookout");
+  await expect(popover).toContainText("220");
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "6");
+  await page.keyboard.press("Escape");
+  await expect(popover).toHaveCount(0);
+
+  // Mixed cluster (nearby shelter + information): uses generic MapPin icon + count badge 2.
+  const mixedCluster = markers.nth(2);
+  await expect(mixedCluster).toHaveAttribute("data-waypoint-count", "2");
+  await expect(mixedCluster).toHaveAttribute(
+    "data-waypoint-category",
+    "generic",
+  );
+  await expect(mixedCluster.locator("svg")).toHaveAttribute(
+    "data-poi-category",
+    "generic",
+  );
+  await expect(mixedCluster.getByTestId("elevation-waypoint-count")).toHaveText(
+    "2",
+  );
+
+  await mixedCluster.click();
+  await expect(popover).toBeVisible();
+  await expect(popover.getByRole("heading")).toHaveText("2 waypoints");
+  const mixedMembers = popover.getByTestId("elevation-waypoint-member");
+  await expect(mixedMembers).toHaveCount(2);
+  await expect(mixedMembers.nth(0)).toContainText("Trail Hut");
+  await expect(
+    mixedMembers.nth(0).locator('svg[data-poi-category="shelter"]'),
+  ).toHaveCount(1);
+  await expect(mixedMembers.nth(1)).toContainText("Trail Info");
+  await expect(
+    mixedMembers.nth(1).locator('svg[data-poi-category="information"]'),
+  ).toHaveCount(1);
+  await mixedMembers.nth(1).hover();
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "10");
+  await mixedMembers.nth(0).hover();
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "9");
+
+  // --- 2. Client-side navigation from waypoint track (while pinned) to plain track clears all stale state ---
+  await page.getByRole("button", { name: "Ada L.", exact: true }).click();
+  await page.getByRole("menuitem", { name: "My tracks", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/users/${userId}/tracks$`));
+  await page
+    .getByRole("link", { name: "Plain waypoint-free ridge", exact: true })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/en/tracks/${plainId}$`));
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await mapCoordinates(page);
+  await expect(elevationChart.locator(".recharts-line-curve")).toBeVisible();
+  await expect(strip).toHaveCount(0);
+  await expect(markers).toHaveCount(0);
+  await expect(popover).toHaveCount(0);
+  await expect(elevationChart.locator(".elevation-waypoint-guide")).toHaveCount(
+    0,
+  );
+  await expect(hoverMarker).toHaveCount(0);
+
+  // Navigating back to Track A restores clean chart waypoints with no stale pinned popover or highlight.
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/en/users/${userId}/tracks$`));
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/en/tracks/${trackAId}$`));
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await expect(markers).toHaveCount(3);
+  await expect(popover).toHaveCount(0);
+  await expect(hoverMarker).toHaveCount(0);
+
+  // --- 3. Multi-section switching clears active popover/highlight and updates markers to active section ---
+  await page.goto(`/en/tracks/${multiSectionId}`);
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await mapCoordinates(page);
+  await expect(elevationChart.locator(".recharts-line-curve")).toBeVisible();
+
+  const nav = elevationSection.getByRole("navigation", {
+    name: enMessages.Tracks.analytics.elevationPagination,
+    exact: true,
+  });
+  const nextSection = nav.getByRole("button", {
+    name: enMessages.Tracks.analytics.nextSection,
+    exact: true,
+  });
+  await expect(nextSection).toBeEnabled();
+  await expect(markers).toHaveCount(1);
+  await expect(markers.nth(0)).toHaveAccessibleName(/Section One Spring/);
+  await markers.nth(0).click();
+  await expect(popover).toBeVisible();
+  await expect(popover.getByRole("heading")).toHaveText("Section One Spring");
+  await expect(hoverMarker).toBeVisible();
+
+  await nextSection.click();
+  await expect(nav.locator('[aria-current="page"]')).toHaveText("2");
+  await expect(popover).toHaveCount(0);
+  await expect(hoverMarker).toHaveCount(0);
+  await expect(markers).toHaveCount(1);
+  await expect(markers.nth(0)).toHaveAccessibleName(/Section Two Summit/);
+
+  // --- 4. Absent elevation track with waypoints keeps details map & waypoints intact ---
+  await page.goto(`/en/tracks/${noElevationId}`);
+  await expect(map.locator('[aria-busy="false"]')).toBeVisible();
+  await mapCoordinates(page);
+  await expect(elevationSection).toContainText(
+    "this recording has no elevation samples",
+  );
+  await expect(strip).toHaveCount(0);
+  await expect(markers).toHaveCount(0);
+  await expect(hoverMarker).toHaveCount(0);
+  const mapSpring = map.getByRole("button", { name: /No-Ele Spring/ });
+  await expect(mapSpring).toBeVisible();
+  await mapSpring.click();
+  await expect(
+    map.getByRole("dialog", { name: /No-Ele Spring/ }),
+  ).toBeVisible();
+
+  expect(consoleErrors).toEqual([]);
+
+  // --- 5. Map data HTTP 500 failure keeps Elevation chart intact with zero waypoint markers/guides ---
+  const pageErrors: string[] = [];
+  const onPageError = (error: Error) => {
+    pageErrors.push(error.message);
+  };
+  page.on("pageerror", onPageError);
+  const failingDataRoute = `**/api/tracks/${trackAId}/data`;
+  await page.route(failingDataRoute, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Simulated map data failure" }),
+    }),
+  );
+  try {
+    await page.goto(`/en/tracks/${trackAId}`);
+    await expect(
+      map.getByText(enMessages.Tracks.map.failure, { exact: true }),
+    ).toBeVisible();
+    await expect(elevationChart.locator(".recharts-line-curve")).toBeVisible();
+    await expect(strip).toHaveCount(0);
+    await expect(markers).toHaveCount(0);
+    await expect(
+      elevationChart.locator(".elevation-waypoint-guide"),
+    ).toHaveCount(0);
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await page.unroute(failingDataRoute);
+    page.off("pageerror", onPageError);
+  }
 });

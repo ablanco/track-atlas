@@ -502,6 +502,7 @@
       "completeElevation": "Die Höhe wird an jedem Punkt aufgezeichnet.",
       "elevationHint": "Die GPX-Höhe ist eine vom GPS abgeleitete Schätzung und kann verrauscht sein. Auf- und Abstieg summieren aufeinanderfolgende Höhenänderungen innerhalb jedes Segments ohne Glättung und erfordern eine vollständige Höhe.",
       "elevationMapHint": "Fahren Sie mit dem Mauszeiger über das Höhendiagramm oder verwenden Sie die Pfeiltasten, um den entsprechenden Punkt auf der Karte hervorzuheben.",
+      "elevationWaypointsHint": "GPX-Wegpunkte im Umkreis von 100 m um den aufgezeichneten Pfad erscheinen oben im Höhendiagramm an ihrer nächstgelegenen projizierten Distanz. Fahren Sie mit dem Mauszeiger über eine Markierung, fokussieren Sie sie oder wählen Sie sie aus, um Details anzuzeigen und ihre Position auf der Karte hervorzuheben.",
       "durationHint": "Die aufgezeichnete Dauer summiert die innerhalb jedes Segments verstrichene Zeit, einschließlich Stopps und ohne Lücken zwischen Segmenten. Es erfordert vollständige, zunehmende Zeitstempel in jedem Segment.",
       "speedHint": "Die Geschwindigkeit ist ein Intervalldurchschnitt zwischen aufeinanderfolgenden aufgezeichneten Punkten innerhalb eines Segments und keine sofortige Gerätetelemetrie. Fehlende oder nicht zunehmende Zeitstempel erscheinen als Diagrammlücken; Über sie oder zwischen Segmenten wird keine Geschwindigkeit abgeleitet.",
       "distanceAxis": "Aufgezeichnete Distanz",
@@ -524,7 +525,10 @@
       "keyboardHint": "Fokussieren Sie ein Diagramm und verwenden Sie die linke und rechte Pfeiltaste, um aufgezeichnete Werte zu überprüfen. Lücken weisen auf nicht verfügbare Messungen hin; Nummerierte gestrichelte Linien kennzeichnen Segmentbrüche. Lange, fragmentierte Diagramme verfügen über Abschnittssteuerelemente.",
       "downsampled": "Die Kartenanzeige ist aus Gründen der Reaktionsfähigkeit reduziert. Extrema und Datenlücken bleiben erhalten.",
       "boundaryLabel": "Beginn des Segments",
-      "boundaryExplanation": "Nummerierte gestrichelte Linien markieren die Segmentanfänge. Pausen fügen keine Distanz hinzu und sind von fehlenden Messungen getrennt."
+      "boundaryExplanation": "Nummerierte gestrichelte Linien markieren die Segmentanfänge. Pausen fügen keine Distanz hinzu und sind von fehlenden Messungen getrennt.",
+      "waypointsStrip": "Wegpunkte entlang des Pfads",
+      "waypointMarkerLabel": "{name}, {category}, {distance}",
+      "waypointClusterLabel": "{count, plural, one {# Wegpunkt} other {# Wegpunkte}}, {category}, {firstName}, {distance}"
     },
     "notFound": "Track nicht gefunden",
     "notFoundHint": "Dieser Track ist nicht verfügbar oder Sie haben keinen Zugriff.",

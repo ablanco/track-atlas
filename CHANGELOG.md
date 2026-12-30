@@ -3,6 +3,50 @@
 Notable changes to Track Atlas are recorded here. Versions follow Semantic
 Versioning.
 
+## 1.3.0 — 2026-12-31
+
+### Added
+
+- Highlight the corresponding point on the Track details map when hovering or
+  navigating the elevation chart with the keyboard.
+- Display on-path GPX waypoints along the elevation chart with section
+  filtering, clustering, guide lines, details popovers, and map highlight
+  synchronization.
+- Add live character and tag counters to Track upload, Track edit, and comment
+  forms, plus inline numeric validation and toolbar overflow cues in the
+  explorer.
+- Add a formatted sample table view for `track_data` payloads and structured
+  inline field validation in the administration edit form.
+- Add a branded root 404 page for unsupported locale prefixes.
+
+### Changed
+
+- Refresh the visual design across the shared shell, homepage, explorer,
+  collections, Track details and uploads, lists, following, authentication,
+  settings, legal, and administration surfaces.
+- Use distinct white card surfaces on shared UI and administration form
+  controls in light mode.
+- Modernize Track editor dialogs and selects, migrate the Track details basemap
+  switcher to a shared Select with fullscreen portal support, and unify
+  multi-section chart pagination.
+- Adopt dynamic viewport (`dvh`) shell heights on the root layout and explorer
+  split views, and size-proportional rounded-square avatars across the design
+  system.
+- Harmonize authentication and Track terminology across all six supported
+  locales and unify legal document metadata title separators.
+- Modularize the administration panel, deduplicate account email preference
+  forms, and harden legal renewal fallback handling and route metadata.
+
+### Fixed
+
+- Keep the mobile guest header on a single row across all locales and align
+  guest login hover styling with the Explore link.
+- Use the POI name as the waypoint popup heading on maps.
+- Redirect home after logging in from a password reset flow.
+- Opt the catch-all 404 route out of Next.js instant validation, preserve
+  section spacing above Track descriptions, and fix a missing React key warning
+  in the weather forecast popover.
+
 ## 1.2.0 — 2026-11-30
 
 ### Added

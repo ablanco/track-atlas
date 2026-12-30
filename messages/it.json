@@ -502,6 +502,7 @@
       "completeElevation": "L'elevazione viene registrata in ogni punto.",
       "elevationHint": "L'elevazione GPX è una stima derivata dal GPS e potrebbe essere rumorosa. Salita e discesa sommano i cambiamenti di elevazione consecutivi grezzi all'interno di ciascun segmento senza livellamento e richiedono un'elevazione completa.",
       "elevationMapHint": "Passa il puntatore sul grafico dell'elevazione o utilizza i tasti freccia per evidenziare il punto corrispondente sulla mappa.",
+      "elevationWaypointsHint": "I punti di passaggio GPX entro 100 m dal percorso registrato compaiono nella parte superiore del grafico dell'elevazione alla distanza proiettata più vicina. Passa il puntatore, sposta il focus o seleziona un marcatore per visualizzarne i dettagli ed evidenziarne la posizione sulla mappa.",
       "durationHint": "La durata registrata somma il tempo trascorso all'interno di ciascun segmento, comprese le fermate ed esclusi gli intervalli tra i segmenti. Richiede timestamp completi e crescenti all'interno di ogni segmento.",
       "speedHint": "La velocità è la media dell'intervallo tra punti registrati consecutivi all'interno di un segmento, non la telemetria istantanea del dispositivo. I timestamp mancanti o non in aumento appaiono come lacune nel grafico; non viene dedotta alcuna velocità attraverso di essi o tra i segmenti.",
       "distanceAxis": "Distanza registrata",
@@ -524,7 +525,10 @@
       "keyboardHint": "Metti a fuoco un grafico e utilizza i tasti freccia sinistra e destra per controllare i valori registrati. Gli spazi vuoti indicano misurazioni non disponibili; le linee tratteggiate numerate identificano le interruzioni dei segmenti. I grafici lunghi e frammentati hanno controlli di sezione.",
       "downsampled": "La visualizzazione della carta è ridotta per garantire la reattività; gli estremi e le lacune nei dati vengono mantenuti.",
       "boundaryLabel": "Inizio del segmento",
-      "boundaryExplanation": "Le linee tratteggiate numerate indicano l'inizio del segmento. Le interruzioni non aggiungono alcuna distanza e sono separate dalle misurazioni mancanti."
+      "boundaryExplanation": "Le linee tratteggiate numerate indicano l'inizio del segmento. Le interruzioni non aggiungono alcuna distanza e sono separate dalle misurazioni mancanti.",
+      "waypointsStrip": "Punti di passaggio lungo il percorso",
+      "waypointMarkerLabel": "{name}, {category}, {distance}",
+      "waypointClusterLabel": "{count, plural, one {# punto di passaggio} other {# punti di passaggio}}, {category}, {firstName}, {distance}"
     },
     "notFound": "Traccia non trovata",
     "notFoundHint": "Questa traccia non è disponibile o non hai accesso.",

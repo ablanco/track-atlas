@@ -502,6 +502,7 @@
       "completeElevation": "Elevation is recorded at every point.",
       "elevationHint": "GPX elevation is a GPS-derived estimate and may be noisy. Ascent and descent sum raw consecutive elevation changes within each segment without smoothing and require complete elevation.",
       "elevationMapHint": "Hover over the elevation chart or use the arrow keys to highlight the corresponding point on the map.",
+      "elevationWaypointsHint": "GPX waypoints within 100 m of the recorded path appear along the top of the elevation chart at their closest projected distance. Hover, focus or select a marker to inspect details and highlight its position on the map.",
       "durationHint": "Recorded duration sums elapsed time within each segment, including stops and excluding gaps between segments. It requires complete, increasing timestamps within every segment.",
       "speedHint": "Speed is an interval average between consecutive recorded points within a segment, not instant device telemetry. Missing or non-increasing timestamps appear as chart gaps; no speed is inferred across them or between segments.",
       "distanceAxis": "Recorded distance",
@@ -524,7 +525,10 @@
       "keyboardHint": "Focus a chart and use the left and right arrow keys to inspect recorded values. Gaps indicate unavailable measurements; numbered dashed lines identify segment breaks. Long, fragmented charts have section controls.",
       "downsampled": "Chart display is reduced for responsiveness; extrema and data gaps are retained.",
       "boundaryLabel": "Start of segment",
-      "boundaryExplanation": "Numbered dashed lines mark segment starts. Breaks add no distance and are separate from missing measurements."
+      "boundaryExplanation": "Numbered dashed lines mark segment starts. Breaks add no distance and are separate from missing measurements.",
+      "waypointsStrip": "On-path waypoints",
+      "waypointMarkerLabel": "{name}, {category}, {distance}",
+      "waypointClusterLabel": "{count, plural, one {# waypoint} other {# waypoints}}, {category}, {firstName}, {distance}"
     },
     "notFound": "Track not found",
     "notFoundHint": "This track is unavailable or you do not have access.",

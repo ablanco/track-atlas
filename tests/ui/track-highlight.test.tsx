@@ -12,6 +12,7 @@ import {
   type TrackHighlightStore,
 } from "@/components/track-highlight-context";
 import type { ProjectedChartWaypoint } from "@/tracks/chart-waypoints";
+import { MiniEvent, withMiniDom } from "../helpers/mini-dom";
 
 function sampleWaypoint(
   overrides: Partial<ProjectedChartWaypoint> = {},
@@ -28,210 +29,6 @@ function sampleWaypoint(
     elevationMeters: 420,
     ...overrides,
   };
-}
-
-class MiniNode extends EventTarget {
-  nodeType: number;
-  nodeName: string;
-  ownerDocument: MiniDocument | null;
-  parentNode: MiniNode | null = null;
-  childNodes: MiniNode[] = [];
-  nodeValue: string | null = null;
-
-  constructor(
-    nodeType: number,
-    nodeName: string,
-    ownerDocument: MiniDocument | null,
-  ) {
-    super();
-    this.nodeType = nodeType;
-    this.nodeName = nodeName;
-    this.ownerDocument = ownerDocument;
-  }
-
-  get firstChild(): MiniNode | null {
-    return this.childNodes[0] ?? null;
-  }
-
-  get lastChild(): MiniNode | null {
-    return this.childNodes[this.childNodes.length - 1] ?? null;
-  }
-
-  get nextSibling(): MiniNode | null {
-    if (!this.parentNode) return null;
-    const index = this.parentNode.childNodes.indexOf(this);
-    return index >= 0 ? (this.parentNode.childNodes[index + 1] ?? null) : null;
-  }
-
-  get previousSibling(): MiniNode | null {
-    if (!this.parentNode) return null;
-    const index = this.parentNode.childNodes.indexOf(this);
-    return index > 0 ? (this.parentNode.childNodes[index - 1] ?? null) : null;
-  }
-
-  get textContent(): string {
-    if (this.nodeType === 3) return this.nodeValue ?? "";
-    return this.childNodes.map((child) => child.textContent).join("");
-  }
-
-  set textContent(value: string) {
-    if (this.nodeType === 3) {
-      this.nodeValue = String(value);
-      return;
-    }
-    for (const child of this.childNodes) child.parentNode = null;
-    this.childNodes = [];
-    if (value !== "" && this.ownerDocument) {
-      this.appendChild(this.ownerDocument.createTextNode(String(value)));
-    }
-  }
-
-  appendChild<T extends MiniNode>(child: T): T {
-    if (child.parentNode) child.parentNode.removeChild(child);
-    child.parentNode = this;
-    this.childNodes.push(child);
-    return child;
-  }
-
-  insertBefore<T extends MiniNode>(child: T, before: MiniNode | null): T {
-    if (!before) return this.appendChild(child);
-    if (child.parentNode) child.parentNode.removeChild(child);
-    const index = this.childNodes.indexOf(before);
-    child.parentNode = this;
-    if (index === -1) this.childNodes.push(child);
-    else this.childNodes.splice(index, 0, child);
-    return child;
-  }
-
-  removeChild<T extends MiniNode>(child: T): T {
-    const index = this.childNodes.indexOf(child);
-    if (index >= 0) this.childNodes.splice(index, 1);
-    child.parentNode = null;
-    return child;
-  }
-}
-
-class MiniElement extends MiniNode {
-  tagName: string;
-  namespaceURI = "http://www.w3.org/1999/xhtml";
-  style: Record<string, string> = {};
-  attributes = new Map<string, string>();
-
-  constructor(tagName: string, ownerDocument: MiniDocument) {
-    super(1, tagName.toUpperCase(), ownerDocument);
-    this.tagName = tagName.toUpperCase();
-  }
-
-  setAttribute(name: string, value: string) {
-    this.attributes.set(name, String(value));
-  }
-
-  removeAttribute(name: string) {
-    this.attributes.delete(name);
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes.get(name) ?? null;
-  }
-}
-
-class MiniDocument extends MiniNode {
-  hidden = false;
-  defaultView: MiniWindow;
-  documentElement: MiniElement;
-  body: MiniElement;
-  activeElement: MiniElement | null = null;
-
-  constructor(win: MiniWindow) {
-    super(9, "#document", null);
-    this.defaultView = win;
-    this.documentElement = new MiniElement("html", this);
-    this.body = new MiniElement("body", this);
-    this.appendChild(this.documentElement);
-    this.documentElement.appendChild(this.body);
-  }
-
-  createElement(tag: string): MiniElement {
-    return new MiniElement(tag, this);
-  }
-
-  createTextNode(text: string): MiniNode {
-    const node = new MiniNode(3, "#text", this);
-    node.nodeValue = String(text);
-    return node;
-  }
-
-  createComment(text: string): MiniNode {
-    const node = new MiniNode(8, "#comment", this);
-    node.nodeValue = String(text);
-    return node;
-  }
-}
-
-class MiniWindow extends EventTarget {
-  document!: MiniDocument;
-  HTMLElement = MiniElement;
-  HTMLIFrameElement = class extends MiniElement {};
-  Node = MiniNode;
-}
-
-function withMiniDom(
-  fn: (env: {
-    window: MiniWindow;
-    document: MiniDocument;
-    container: MiniElement;
-  }) => void,
-) {
-  const prevWindow = globalThis.window;
-  const prevDocument = globalThis.document;
-  const prevAct = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean })
-    .IS_REACT_ACT_ENVIRONMENT;
-
-  const win = new MiniWindow();
-  const doc = new MiniDocument(win);
-  win.document = doc;
-  const container = doc.createElement("div");
-  doc.body.appendChild(container);
-
-  Object.defineProperty(globalThis, "window", {
-    value: win,
-    configurable: true,
-    writable: true,
-  });
-  Object.defineProperty(globalThis, "document", {
-    value: doc,
-    configurable: true,
-    writable: true,
-  });
-  (
-    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-  ).IS_REACT_ACT_ENVIRONMENT = true;
-
-  try {
-    fn({ window: win, document: doc, container });
-  } finally {
-    if (prevWindow === undefined) {
-      delete (globalThis as { window?: unknown }).window;
-    } else {
-      Object.defineProperty(globalThis, "window", {
-        value: prevWindow,
-        configurable: true,
-        writable: true,
-      });
-    }
-    if (prevDocument === undefined) {
-      delete (globalThis as { document?: unknown }).document;
-    } else {
-      Object.defineProperty(globalThis, "document", {
-        value: prevDocument,
-        configurable: true,
-        writable: true,
-      });
-    }
-    (
-      globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-    ).IS_REACT_ACT_ENVIRONMENT = prevAct;
-  }
 }
 
 test("createTrackHighlightStore manages active sample index, validates bounds, and deduplicates notifications", () => {
@@ -518,7 +315,7 @@ test("TrackHighlightProvider clears both slices synchronously on unmount and pre
     // Tab-switching visibilitychange clears activeSampleIndex but keeps loaded chartWaypoints.
     document.hidden = true;
     act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
+      document.dispatchEvent(new MiniEvent("visibilitychange"));
     });
     assert.equal(store.getSnapshot(), null);
     assert.equal(store.getWaypointsSnapshot(), waypoints);
@@ -528,7 +325,7 @@ test("TrackHighlightProvider clears both slices synchronously on unmount and pre
       store.setActiveSampleIndex(21);
     });
     act(() => {
-      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(new MiniEvent("pagehide"));
     });
     assert.equal(store.getSnapshot(), null);
     assert.equal(store.getWaypointsSnapshot(), waypoints);
@@ -674,6 +471,60 @@ test("Activity hide synchronously clears both slices and restores clean without 
     assert.equal(store.getSnapshot(), null);
     assert.deepEqual(store.getWaypointsSnapshot(), []);
     assert.equal(container.textContent, "null:0");
+
+    act(() => {
+      root.unmount();
+    });
+  });
+});
+
+test("useTrackChartWaypoints(false) does not subscribe or re-render when chart waypoints change", () => {
+  withMiniDom(({ container }) => {
+    const captured: { store: TrackHighlightStore | null } = { store: null };
+    let enabledRenders = 0;
+    let disabledRenders = 0;
+
+    function StoreCapture() {
+      captured.store = useTrackHighlightStore();
+      return null;
+    }
+
+    function EnabledConsumer() {
+      enabledRenders += 1;
+      const waypoints = useTrackChartWaypoints(true);
+      return <span>enabled:{waypoints.length}</span>;
+    }
+
+    function DisabledConsumer() {
+      disabledRenders += 1;
+      const waypoints = useTrackChartWaypoints(false);
+      return <span>disabled:{waypoints.length}</span>;
+    }
+
+    const root = createRoot(container as unknown as HTMLElement);
+    act(() => {
+      root.render(
+        <TrackHighlightProvider>
+          <StoreCapture />
+          <EnabledConsumer />
+          <DisabledConsumer />
+        </TrackHighlightProvider>,
+      );
+    });
+
+    const store = captured.store;
+    assert.ok(store);
+    assert.equal(enabledRenders, 1);
+    assert.equal(disabledRenders, 1);
+    assert.equal(container.textContent, "enabled:0disabled:0");
+
+    act(() => {
+      store.setChartWaypoints([sampleWaypoint()]);
+    });
+
+    assert.equal(enabledRenders, 2);
+    assert.equal(disabledRenders, 1);
+    assert.equal(container.textContent, "enabled:1disabled:0");
 
     act(() => {
       root.unmount();

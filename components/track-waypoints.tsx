@@ -12,6 +12,7 @@ import type {
 import { prepareTrackEndpoints } from "@/tracks/explore-map";
 import { Button } from "./ui/button";
 import { WaypointIcon } from "./waypoint-icon";
+import { WAYPOINT_POPUP_PAGE_SIZE, WaypointPages } from "./waypoint-pages";
 
 type Endpoints = ReturnType<typeof prepareTrackEndpoints>;
 // Source coordinates already lie in [-180, 180]. Avoid modulo arithmetic here:
@@ -27,7 +28,6 @@ function endpointPosition(
   return endpoint.kind === "end" ? part.at(-1)! : part[0];
 }
 const markerPageSize = 100;
-const popupPageSize = 50;
 
 export function TrackWaypoints({
   waypoints,
@@ -228,11 +228,14 @@ export function TrackWaypoints({
               )}
             </div>
           ) : (
-            <ol start={popupPage * popupPageSize + 1} className="space-y-3">
+            <ol
+              start={popupPage * WAYPOINT_POPUP_PAGE_SIZE + 1}
+              className="space-y-3"
+            >
               {current.waypoints
                 .slice(
-                  popupPage * popupPageSize,
-                  (popupPage + 1) * popupPageSize,
+                  popupPage * WAYPOINT_POPUP_PAGE_SIZE,
+                  (popupPage + 1) * WAYPOINT_POPUP_PAGE_SIZE,
                 )
                 .map((waypoint, index) => (
                   <li key={index} className="whitespace-pre-wrap wrap-anywhere">
@@ -250,10 +253,10 @@ export function TrackWaypoints({
                 ))}
             </ol>
           )}
-          {current.waypoints.length > popupPageSize && (
+          {current.waypoints.length > WAYPOINT_POPUP_PAGE_SIZE && (
             <WaypointPages
               page={popupPage}
-              size={popupPageSize}
+              size={WAYPOINT_POPUP_PAGE_SIZE}
               total={current.waypoints.length}
               change={setPopupPage}
             />
@@ -274,50 +277,5 @@ export function TrackWaypoints({
         </div>
       )}
     </>
-  );
-}
-
-function WaypointPages({
-  page,
-  size,
-  total,
-  change,
-}: {
-  page: number;
-  size: number;
-  total: number;
-  change: (page: number) => void;
-}) {
-  const t = useTranslations("Tracks.map");
-  return (
-    <div
-      role="group"
-      aria-label={t("waypointPages")}
-      className="flex flex-wrap items-center gap-1 text-xs"
-    >
-      <span aria-live="polite" className="tabular-nums">
-        {t("waypointRange", {
-          first: page * size + 1,
-          last: Math.min((page + 1) * size, total),
-          total,
-        })}
-      </span>
-      <Button
-        variant="outline"
-        className="min-h-11"
-        disabled={page === 0}
-        onClick={() => change(page - 1)}
-      >
-        {t("previousWaypoints")}
-      </Button>
-      <Button
-        variant="outline"
-        className="min-h-11"
-        disabled={(page + 1) * size >= total}
-        onClick={() => change(page + 1)}
-      >
-        {t("nextWaypoints")}
-      </Button>
-    </div>
   );
 }

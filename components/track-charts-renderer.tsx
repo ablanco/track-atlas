@@ -44,14 +44,12 @@ import {
   clusterChartWaypoints,
   filterChartWaypointsForSection,
 } from "@/tracks/chart-waypoints";
+import { ElevationChartWaypoints } from "./elevation-chart-waypoints";
 import {
   createElevationHighlightCoordinator,
-  ElevationChartWaypoints,
-  type ElevationHighlightCoordinator,
-} from "./elevation-chart-waypoints";
-import {
   useTrackChartWaypoints,
   useTrackHighlightStore,
+  type ElevationHighlightCoordinator,
 } from "./track-highlight-context";
 
 export type TrackChart = {
@@ -129,7 +127,6 @@ function TrackChartTooltip({
   fullNumber: Intl.NumberFormat;
   activeIndex?: string | number | null;
 }) {
-  const store = useTrackHighlightStore();
   const activePoint = resolveActiveChartPoint(
     points,
     active,
@@ -142,37 +139,25 @@ function TrackChartTooltip({
 
   useEffect(() => {
     if (!isElevation) return;
-    if (highlightCoordinator) {
-      highlightCoordinator.setCurveSample(sampleIndex);
-    } else {
-      store?.setActiveSampleIndex(sampleIndex);
-    }
-  }, [highlightCoordinator, store, isElevation, sampleIndex]);
+    highlightCoordinator?.setCurveSample(sampleIndex);
+  }, [highlightCoordinator, isElevation, sampleIndex]);
 
   useEffect(() => {
     if (!isElevation || !active) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (highlightCoordinator) {
-        highlightCoordinator.clearCurveSample();
-      } else {
-        store?.setActiveSampleIndex(null);
-      }
+      highlightCoordinator?.clearCurveSample();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [highlightCoordinator, store, isElevation, active]);
+  }, [highlightCoordinator, isElevation, active]);
 
   useEffect(() => {
     if (!isElevation) return;
     return () => {
-      if (highlightCoordinator) {
-        highlightCoordinator.clearCurveSample();
-      } else {
-        store?.setActiveSampleIndex(null);
-      }
+      highlightCoordinator?.clearCurveSample();
     };
-  }, [highlightCoordinator, store, isElevation]);
+  }, [highlightCoordinator, isElevation]);
 
   const resolvedPayload =
     activePoint && payload?.length
@@ -226,9 +211,11 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
   const [activeWaypointClusterId, setActiveWaypointClusterId] = useState<
     string | null
   >(null);
+  const [chartAreaElement, setChartAreaElement] =
+    useState<HTMLDivElement | null>(null);
   const isElevation = chart.key === "elevation";
   const highlightStore = useTrackHighlightStore();
-  const chartWaypoints = useTrackChartWaypoints();
+  const chartWaypoints = useTrackChartWaypoints(isElevation);
 
   const highlightCoordinator = useMemo(
     () =>
@@ -369,13 +356,14 @@ function Chart({ chart, locale }: { chart: TrackChart; locale: string }) {
           {recordingAvailable ? chart.sectionUnavailable : chart.unavailable}
         </p>
       ) : (
-        <div className="min-w-0">
+        <div ref={setChartAreaElement} className="min-w-0">
           {isElevation && plotArea && clusters.length > 0 && (
             <ElevationChartWaypoints
               key={section}
               clusters={clusters}
               plotArea={plotArea}
               locale={locale}
+              boundaryElement={chartAreaElement}
               onHighlightSampleChange={handleWaypointHighlightChange}
               onActiveClusterChange={setActiveWaypointClusterId}
             />

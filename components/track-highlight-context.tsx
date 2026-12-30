@@ -123,11 +123,57 @@ export function useActiveTrackSampleIndex(): number | null {
   );
 }
 
-export function useTrackChartWaypoints(): readonly ProjectedChartWaypoint[] {
+export type ElevationHighlightCoordinator = {
+  setCurveSample: (sampleIndex: number | null) => void;
+  setWaypointSample: (sampleIndex: number | null) => void;
+  clearCurveSample: () => void;
+  clearAll: () => void;
+};
+
+/**
+ * Coordinates elevation curve hover and waypoint highlight updates without
+ * re-rendering the chart on curve hover or dropping handoff between sources.
+ */
+export function createElevationHighlightCoordinator(
+  setActiveSampleIndex: (sampleIndex: number | null) => void,
+): ElevationHighlightCoordinator {
+  let curveSample: number | null = null;
+  let waypointSample: number | null = null;
+
+  return {
+    setCurveSample(sampleIndex) {
+      curveSample = sampleIndex;
+      if (waypointSample === null) {
+        setActiveSampleIndex(curveSample);
+      }
+    },
+    setWaypointSample(sampleIndex) {
+      waypointSample = sampleIndex;
+      setActiveSampleIndex(
+        waypointSample !== null ? waypointSample : curveSample,
+      );
+    },
+    clearCurveSample() {
+      curveSample = null;
+      if (waypointSample === null) {
+        setActiveSampleIndex(null);
+      }
+    },
+    clearAll() {
+      curveSample = null;
+      waypointSample = null;
+      setActiveSampleIndex(null);
+    },
+  };
+}
+
+export function useTrackChartWaypoints(
+  enabled = true,
+): readonly ProjectedChartWaypoint[] {
   const store = useTrackHighlightStore();
   return useSyncExternalStore(
-    store ? store.subscribeWaypoints : noopSubscribe,
-    store ? store.getWaypointsSnapshot : emptyWaypointsSnapshot,
+    enabled && store ? store.subscribeWaypoints : noopSubscribe,
+    enabled && store ? store.getWaypointsSnapshot : emptyWaypointsSnapshot,
     emptyWaypointsSnapshot,
   );
 }

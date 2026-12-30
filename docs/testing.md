@@ -606,23 +606,32 @@ pnpm exec tsx --test tests/ui/waypoint-icon.test.tsx tests/ui/track-highlight.te
 within-segment edge projection, the inclusive `100 m` lateral proximity
 threshold, single closest-pass selection and deterministic tie-breaking on
 loops and out-and-backs, GPX track segment-break isolation, antimeridian
-(`±180°`) and polar coordinates, hierarchical bounding-box pruning on
-100,000-point Tracks, elevation interpolation and Measurement gaps, Chart
-section filtering, and `44 px` horizontal pixel-space clustering.
+(`±180°`), high-latitude wide-longitude edges and polar coordinates,
+`projectChartWaypointsFromTrackData` payload validation, hierarchical
+bounding-box pruning on 100,000-point Tracks, elevation interpolation and
+Measurement gaps, Chart section filtering, and `44 px` horizontal pixel-space
+clustering.
 
-The UI component suites require no database or browser:
+The UI component suites require no database or browser and share
+`tests/helpers/mini-dom.ts` for lightweight DOM hydration/interaction checks:
 `tests/ui/waypoint-icon.test.tsx` verifies regular-weight `aria-hidden` icons
 and `generic` (`MapPin`) fallback across all Waypoint categories;
 `tests/ui/track-highlight.test.tsx` covers the isolated chart-waypoints store
-slice and synchronous unmount/`<Activity>` cleanup in `TrackHighlightProvider`;
-and `tests/ui/elevation-chart-waypoints.test.tsx` covers single/cluster details
-popovers, plain-text rendering, 50-item cluster pagination, hover/focus/click
-and `Escape`/outside-click/close-button dismissal with focus restoration, and
-race-free highlight handoff in `ElevationHighlightCoordinator`. Browser E2E
-coverage in `tests/e2e/tracks.spec.ts` verifies Elevation chart waypoint icons
-and vertical guide lines, off-path exclusion, clustering, hover/click/keyboard
-details, synced map highlight without moving the map viewport, section and
-navigation cleanup, light/dark themes, and localized copy.
+slice, `useTrackChartWaypoints(false)` subscription gating, and synchronous
+unmount/`<Activity>` cleanup in `TrackHighlightProvider`; and
+`tests/ui/elevation-chart-waypoints.test.tsx` covers shared Base UI `Popover`
+single/cluster details, plain-text rendering, shared `WaypointPages` 50-item
+cluster pagination, hover/focus/click and `Escape`/outside-click/close-button
+dismissal (including preserving clicked cluster-member highlights on pointer
+leave, avoiding focus theft on `Escape` during hover preview, and clearing stale
+cluster IDs across re-clustering), and race-free highlight handoff in
+`ElevationHighlightCoordinator`. Browser E2E coverage in
+`tests/e2e/tracks.spec.ts` verifies Elevation chart waypoint icons and vertical
+guide lines, off-path exclusion, clustering, portaled hover/click/keyboard
+details, clicked cluster-member persistence, `Escape` hover-preview focus
+preservation, synced map highlight without moving the map viewport, section and
+navigation cleanup, HTTP 500 `/api/tracks/:id/data` graceful degradation,
+light/dark themes, and localized copy.
 
 ## Following foundation
 

@@ -16,16 +16,29 @@ function PopoverContent({
   align = "center",
   side = "bottom",
   sideOffset = 8,
+  collisionBoundary,
+  collisionPadding = 16,
+  collisionAvoidance,
   ...props
 }: PopoverPrimitive.Popup.Props &
-  Pick<PopoverPrimitive.Positioner.Props, "align" | "side" | "sideOffset">) {
+  Pick<
+    PopoverPrimitive.Positioner.Props,
+    | "align"
+    | "side"
+    | "sideOffset"
+    | "collisionBoundary"
+    | "collisionPadding"
+    | "collisionAvoidance"
+  >) {
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
         align={align}
         side={side}
         sideOffset={sideOffset}
-        collisionPadding={16}
+        collisionBoundary={collisionBoundary}
+        collisionPadding={collisionPadding}
+        collisionAvoidance={collisionAvoidance}
         positionMethod="fixed"
         sticky
         className="isolate z-(--z-popover)"

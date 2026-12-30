@@ -11,6 +11,7 @@ import {
   MAX_CHART_WAYPOINT_DISTANCE_METERS,
   clusterChartWaypoints,
   filterChartWaypointsForSection,
+  projectChartWaypointsFromTrackData,
   projectTrackWaypointsToChart,
   type ProjectedChartWaypoint,
 } from "../../tracks/chart-waypoints";
@@ -1005,4 +1006,161 @@ test("integrates with parseGpx and parseGpxWaypoints on a realistic multi-segmen
     (track.samples[2].distanceMeters + track.samples[3].distanceMeters) / 2;
   assert.ok(Math.abs(projected[1].distanceMeters - seg2MidDistance) < 1);
   assert.ok(Math.abs((projected[1].elevationMeters ?? 0) - 1400) < 1);
+});
+
+test("normalizes high-latitude wide-longitude edges relative to edge midpoint instead of start vertex", () => {
+  // At lat = 89.99°, 180° of longitude spans ~2224 m along the parallel;
+  // an edge from lon 0° to lon 179° with a waypoint at lon -179.9° lies
+  // only ~1.1° (~21 m) past the end vertex (lon 179°), NOT near lon 0°.
+  const geometry: TrackMultiLineString = {
+    type: "MultiLineString",
+    coordinates: [
+      [
+        [0, 89.99],
+        [179, 89.99],
+      ],
+    ],
+  };
+  const samples: TrackSample[] = [
+    { distanceMeters: 0, elevationMeters: 10, speedMps: null },
+    { distanceMeters: 2224, elevationMeters: 30, speedMps: 1 },
+  ];
+
+  const projected = projectTrackWaypointsToChart({
+    geometry,
+    samples,
+    segmentStarts: [0],
+    waypoints: [
+      makeWaypoint(-179.9, 89.99, { name: "Just Past 179E" }),
+      makeWaypoint(170, 89.99, { name: "Near End Interior" }),
+    ],
+  });
+
+  assert.equal(projected.length, 2);
+  // Interior waypoint at lon 170° projects near t = 170 / 179 ≈ 0.9497
+  assert.equal(projected[0].name, "Near End Interior");
+  assert.equal(projected[0].sampleIndex, 1);
+  assert.ok(
+    Math.abs(projected[0].distanceMeters - (170 / 179) * 2224) < 5,
+    `expected distance near ${((170 / 179) * 2224).toFixed(1)}, got ${projected[0].distanceMeters}`,
+  );
+
+  // Waypoint at lon -179.9° clamps to t = 1 (end vertex at 179°), NOT t = 0
+  assert.equal(projected[1].name, "Just Past 179E");
+  assert.equal(projected[1].distanceMeters, 2224);
+  assert.equal(projected[1].sampleIndex, 1);
+  assert.equal(projected[1].elevationMeters, 30);
+  assert.ok(
+    projected[1].lateralDistanceMeters < 25,
+    `expected lateral distance < 25 m from 179°E, got ${projected[1].lateralDistanceMeters}`,
+  );
+});
+
+test("projectChartWaypointsFromTrackData validates raw track data payloads and short-circuits empty waypoints", () => {
+  const geometry: TrackMultiLineString = {
+    type: "MultiLineString",
+    coordinates: [
+      [
+        [0, 0],
+        [0.01, 0],
+      ],
+    ],
+  };
+  const waypoints = [
+    makeWaypoint(0.005, 0.0001, {
+      name: "Midpoint",
+      category: "drinkingWater",
+    }),
+  ];
+
+  // Valid payload projects qualifying waypoints (including null and omitted elevationMeters)
+  const valid = projectChartWaypointsFromTrackData(geometry, waypoints, {
+    samples: [
+      { distanceMeters: 0, elevationMeters: 100 },
+      { distanceMeters: 1000, elevationMeters: null },
+    ],
+    segmentStarts: [0],
+  });
+  assert.equal(valid.length, 1);
+  assert.equal(valid[0].name, "Midpoint");
+  assert.ok(Math.abs(valid[0].distanceMeters - 500) < 1e-6);
+  assert.equal(valid[0].elevationMeters, 100);
+
+  const undefinedElevation = projectChartWaypointsFromTrackData(
+    geometry,
+    waypoints,
+    {
+      samples: [{ distanceMeters: 0 }, { distanceMeters: 1000 }],
+      segmentStarts: [0],
+    },
+  );
+  assert.equal(undefinedElevation.length, 1);
+  assert.equal(undefinedElevation[0].elevationMeters, null);
+
+  // Empty waypoints short-circuit even when data is malformed
+  assert.deepEqual(projectChartWaypointsFromTrackData(geometry, [], null), []);
+  assert.deepEqual(
+    projectChartWaypointsFromTrackData(geometry, [], "invalid"),
+    [],
+  );
+
+  // Malformed or missing payload fields return [] safely
+  const invalidPayloads: unknown[] = [
+    null,
+    undefined,
+    "not-an-object",
+    {},
+    { samples: [], segmentStarts: [0] },
+    {
+      samples: [{ distanceMeters: 0, elevationMeters: 10 }],
+      segmentStarts: [],
+    },
+    {
+      samples: [{ distanceMeters: 0, elevationMeters: 10 }],
+      segmentStarts: "bad",
+    },
+    {
+      samples: [{ distanceMeters: 0, elevationMeters: 10 }],
+      segmentStarts: [-1],
+    },
+    {
+      samples: [{ distanceMeters: 0, elevationMeters: 10 }],
+      segmentStarts: [1],
+    },
+    {
+      samples: [{ distanceMeters: 0, elevationMeters: 10 }],
+      segmentStarts: [0.5],
+    },
+    {
+      samples: [null, { distanceMeters: 1000, elevationMeters: 20 }],
+      segmentStarts: [0],
+    },
+    {
+      samples: [
+        { distanceMeters: Number.NaN, elevationMeters: 10 },
+        { distanceMeters: 1000, elevationMeters: 20 },
+      ],
+      segmentStarts: [0],
+    },
+    {
+      samples: [
+        { distanceMeters: 0, elevationMeters: Number.POSITIVE_INFINITY },
+        { distanceMeters: 1000, elevationMeters: 20 },
+      ],
+      segmentStarts: [0],
+    },
+    {
+      samples: [
+        { distanceMeters: 0, elevationMeters: "100" },
+        { distanceMeters: 1000, elevationMeters: 20 },
+      ],
+      segmentStarts: [0],
+    },
+  ];
+  for (const payload of invalidPayloads) {
+    assert.deepEqual(
+      projectChartWaypointsFromTrackData(geometry, waypoints, payload),
+      [],
+    );
+  }
 });

@@ -764,23 +764,26 @@ rendering.
 
 On the details page, `TrackMapRenderer` (`components/track-map-renderer.tsx`)
 reuses its existing authorized `GET /api/tracks/:id/data` response (`geometry`,
-`samples`, `segmentStarts`, `waypoints`), validates the sample and segment-start
-arrays, projects qualifying retained GPX waypoints client-side via
-`projectTrackWaypointsToChart` (`tracks/chart-waypoints.ts`), and publishes the
-result into the isolated chart-waypoints slice of `TrackHighlightProvider`
+`samples`, `segmentStarts`, `waypoints`), projects qualifying retained GPX
+waypoints client-side via `projectChartWaypointsFromTrackData` (validating the
+sample and segment-start arrays before calling `projectTrackWaypointsToChart` in
+`tracks/chart-waypoints.ts`), and publishes the result into the isolated
+chart-waypoints slice of `TrackHighlightProvider`
 (`components/track-highlight-context.tsx`). This introduces no extra
 `/api/tracks/:id/data` fetch and no second GPX read or worker scan, and keeps
 server-rendered `AnalyticsCharts` (`app/[locale]/tracks/[id]/analytics-charts.tsx`)
 RSC payloads free of full geometry, coordinates, and waypoints. Separate
-listener sets (`useActiveTrackSampleIndex` versus `useTrackChartWaypoints`) ensure
-hover updates and waypoint publications never re-render unrelated subscribers.
+listener sets (`useActiveTrackSampleIndex` versus `useTrackChartWaypoints(enabled)`,
+subscribed only for the Elevation chart) ensure hover updates and waypoint
+publications never re-render unrelated subscribers.
 
 `tracks/chart-waypoints.ts` performs pure browser-safe within-segment edge
 projection without `geographiclib-geodesic`. Each valid waypoint is projected
 onto consecutive recorded edges within each GPX track segment independently
 (never bridging GPX track segment breaks; single-point segments project onto
 their sole vertex) using local equirectangular tangent projection with wrapped
-longitude differences in `[-180, 180)` and pole-safe `cos(lat)` clamping so
+longitude differences in `[-180, 180)`, edge-midpoint longitude unwrapping for
+high-latitude wide-longitude edges, and pole-safe `cos(lat)` clamping so
 antimeridian (`±180°`) and high-latitude Tracks remain accurate, followed by
 spherical haversine surface distance against the inclusive `100 m` threshold
 (`MAX_CHART_WAYPOINT_DISTANCE_METERS = 100`). Waypoints farther than `100 m`
@@ -809,26 +812,34 @@ never overlap. A cluster displays the shared category icon via `WaypointIcon`
 when every member shares the same Waypoint category, or `MapPin` (`generic`) for
 mixed categories, plus a compact numeric count badge when `count > 1`.
 `ElevationChartWaypoints` (`components/elevation-chart-waypoints.tsx`) renders a
-plot-area-aligned top marker strip of native `44 px` `<button>` triggers above
-the Elevation chart, paired with solid subtle vertical guide `<ReferenceLine>`s
-(`stroke="var(--primary)"`, rising in opacity/width when active) visually
-distinct from the dashed numbered GPX track segment boundary lines. Hovering
-(suppressed on touch pointers), keyboard-focusing, or clicking a marker opens an
-accessible non-modal `role="dialog"` popover bounded inside the chart container
-and vertically scrollable, rendering plain React text (never HTML/markup):
+plot-area-aligned top marker strip of native `44 px` Base UI `PopoverTrigger`
+buttons (`components/ui/popover.tsx`) above the Elevation chart, paired with
+solid subtle vertical guide `<ReferenceLine>`s (`stroke="var(--primary)"`,
+rising in opacity/width when active) visually distinct from the dashed numbered
+GPX track segment boundary lines. Hovering (via `openOnHover`, suppressed on
+touch pointers), keyboard-focusing, or clicking a marker opens the shared
+shadcn/Base UI `Popover` (`components/ui/popover.tsx`, non-modal `role="dialog"`,
+bounded to the chart area via `collisionBoundary` and `collisionAvoidance`, and
+vertically scrollable), rendering plain React text (never HTML/markup):
 waypoint name or localized fallback, `WaypointIcon` + localized category label,
 projected Cumulative distance, recorded elevation or localized missing label,
-and optional description. Clusters list members in distance/source order with
-50-item pagination (`WAYPOINT_POPUP_PAGE_SIZE = 50`) matching map popups.
-Click-pinned popovers dismiss via `Escape`, outside click, or the close button
-(restoring focus to the marker trigger without reopening focus preview). Active
-markers and hovered, focused, or clicked cluster members publish their
-`sampleIndex` into `TrackHighlightProvider` so `TrackHighlightMarker` highlights
-the corresponding point on the details map without panning or zooming;
-`ElevationHighlightCoordinator` (`createElevationHighlightCoordinator`) gives
-waypoint highlights precedence while active and hands off back to elevation
-curve hover without races. The Elevation chart help disclosure explains on-path
-waypoints and the `100 m` threshold across all six locales.
+and optional description. Clusters list members in distance/source order using
+the shared `WaypointPages` pagination control (`components/waypoint-pages.tsx`,
+`WAYPOINT_POPUP_PAGE_SIZE = 50`) shared with `TrackWaypoints` map popups.
+Click-pinned popovers dismiss via `Escape`, outside click, or `PopoverClose`
+(restoring focus to the marker trigger without reopening focus preview; `Escape`
+during a mouse-hover preview closes the preview without stealing focus from an
+unrelated focused element). Active markers and hovered, focused, or clicked
+cluster members publish their `sampleIndex` into `TrackHighlightProvider`
+(clicked and focused member selections persist when the pointer leaves the
+popover) so `TrackHighlightMarker` highlights the corresponding point on the
+details map without panning or zooming; `ElevationHighlightCoordinator`
+(`createElevationHighlightCoordinator` in `components/track-highlight-context.tsx`)
+gives waypoint highlights precedence while active and hands off back to
+elevation curve hover without races. Re-clustering on resize clears stale
+pinned/preview cluster IDs so resizing away and back never spontaneously reopens
+a previously dismissed popover. The Elevation chart help disclosure explains
+on-path waypoints and the `100 m` threshold across all six locales.
 
 The details page keeps `AnalyticsCharts` behind its own `<Suspense>` boundary
 and `TrackMapRenderer` behind `<MapBoundary>`: the Elevation chart renders

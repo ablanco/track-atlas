@@ -37,13 +37,9 @@ import {
 import { TrackWaypoints } from "./track-waypoints";
 import type {
   TrackMultiLineString as Geometry,
-  TrackSample,
   TrackWaypoint,
 } from "@/tracks/geometry";
-import {
-  projectTrackWaypointsToChart,
-  type ProjectedChartWaypoint,
-} from "@/tracks/chart-waypoints";
+import { projectChartWaypointsFromTrackData } from "@/tracks/chart-waypoints";
 import { MapErrorToast } from "./map-error-toast";
 import { MapFailure, MapLoading } from "./track-map-feedback";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -59,58 +55,6 @@ import {
   useActiveTrackSampleIndex,
   useTrackHighlightStore,
 } from "./track-highlight-context";
-
-function isValidTrackSample(value: unknown): value is TrackSample {
-  if (typeof value !== "object" || value === null) return false;
-  const sample = value as {
-    distanceMeters?: unknown;
-    elevationMeters?: unknown;
-  };
-  return (
-    typeof sample.distanceMeters === "number" &&
-    Number.isFinite(sample.distanceMeters) &&
-    (sample.elevationMeters === null ||
-      sample.elevationMeters === undefined ||
-      (typeof sample.elevationMeters === "number" &&
-        Number.isFinite(sample.elevationMeters)))
-  );
-}
-
-function projectChartWaypointsFromTrackData(
-  geometry: Geometry,
-  waypoints: readonly TrackWaypoint[],
-  data: unknown,
-): ProjectedChartWaypoint[] {
-  if (waypoints.length === 0 || typeof data !== "object" || data === null) {
-    return [];
-  }
-  const { samples, segmentStarts } = data as {
-    samples?: unknown;
-    segmentStarts?: unknown;
-  };
-  if (
-    !Array.isArray(samples) ||
-    !Array.isArray(segmentStarts) ||
-    samples.length === 0 ||
-    segmentStarts.length === 0 ||
-    !segmentStarts.every(
-      (start): start is number =>
-        typeof start === "number" &&
-        Number.isInteger(start) &&
-        start >= 0 &&
-        start < samples.length,
-    ) ||
-    !samples.every(isValidTrackSample)
-  ) {
-    return [];
-  }
-  return projectTrackWaypointsToChart({
-    geometry,
-    samples,
-    segmentStarts,
-    waypoints,
-  });
-}
 
 function DecorativeHighlightMarker({
   position,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 import { Activity, act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -7,20 +7,37 @@ import { NextIntlClientProvider } from "next-intl";
 import enMessages from "@/messages/en.json";
 import esMessages from "@/messages/es.json";
 import {
+  createElevationHighlightCoordinator,
   TrackHighlightProvider,
   useTrackHighlightStore,
   type TrackHighlightStore,
 } from "@/components/track-highlight-context";
-import {
-  createElevationHighlightCoordinator,
-  ElevationChartWaypoints,
-  WAYPOINT_POPUP_PAGE_SIZE,
-} from "@/components/elevation-chart-waypoints";
+import type { ElevationChartWaypoints as ElevationChartWaypointsComponent } from "@/components/elevation-chart-waypoints";
 import type {
   ChartWaypointCluster,
   ProjectedChartWaypoint,
 } from "@/tracks/chart-waypoints";
 import { formatTrackDistance, formatTrackElevation } from "@/tracks/format";
+import {
+  findAll,
+  findByTestId,
+  MiniEvent,
+  withMiniDom,
+} from "../helpers/mini-dom";
+
+let ElevationChartWaypoints: typeof ElevationChartWaypointsComponent;
+let WAYPOINT_POPUP_PAGE_SIZE: number;
+
+// Load Base UI components while document is defined so @base-ui/utils/useIsoLayoutEffect
+// binds to React.useLayoutEffect instead of its SSR noop fallback.
+before(async () => {
+  await withMiniDom(async () => {
+    ({ ElevationChartWaypoints } =
+      await import("@/components/elevation-chart-waypoints"));
+    ({ WAYPOINT_POPUP_PAGE_SIZE } =
+      await import("@/components/waypoint-pages"));
+  });
+});
 
 function makeWaypoint(
   overrides: Partial<ProjectedChartWaypoint> = {},
@@ -61,504 +78,7 @@ function makeCluster(
   };
 }
 
-type ListenerEntry = {
-  listener: EventListenerOrEventListenerObject;
-  capture: boolean;
-};
-
-class MiniEvent {
-  type: string;
-  bubbles: boolean;
-  cancelable: boolean;
-  defaultPrevented = false;
-  cancelBubble = false;
-  target: unknown = null;
-  currentTarget: unknown = null;
-  eventPhase = 0;
-  relatedTarget: unknown = null;
-  key = "";
-  pointerType = "mouse";
-  isTrusted = true;
-  timeStamp = Date.now();
-
-  constructor(
-    type: string,
-    init: {
-      bubbles?: boolean;
-      cancelable?: boolean;
-      relatedTarget?: unknown;
-      key?: string;
-      pointerType?: string;
-    } = {},
-  ) {
-    this.type = type;
-    this.bubbles = init.bubbles ?? false;
-    this.cancelable = init.cancelable ?? false;
-    this.relatedTarget = init.relatedTarget ?? null;
-    this.key = init.key ?? "";
-    this.pointerType = init.pointerType ?? "mouse";
-  }
-
-  preventDefault() {
-    if (this.cancelable) this.defaultPrevented = true;
-  }
-
-  stopPropagation() {
-    this.cancelBubble = true;
-  }
-
-  stopImmediatePropagation() {
-    this.cancelBubble = true;
-  }
-}
-
-function getEventPath(start: MiniEventTarget): MiniEventTarget[] {
-  const path: MiniEventTarget[] = [];
-  let current: MiniEventTarget | null = start;
-  while (current) {
-    path.push(current);
-    if (current instanceof MiniNode && current.parentNode) {
-      current = current.parentNode;
-    } else if (current instanceof MiniDocument) {
-      current = current.defaultView;
-    } else {
-      current = null;
-    }
-  }
-  return path;
-}
-
-class MiniEventTarget {
-  private listeners = new Map<string, ListenerEntry[]>();
-
-  addEventListener(
-    type: string,
-    listener: EventListenerOrEventListenerObject | null,
-    options?: boolean | AddEventListenerOptions,
-  ) {
-    if (!listener) return;
-    const capture =
-      typeof options === "boolean" ? options : Boolean(options?.capture);
-    const list = this.listeners.get(type) ?? [];
-    if (
-      !list.some(
-        (entry) => entry.listener === listener && entry.capture === capture,
-      )
-    ) {
-      list.push({ listener, capture });
-      this.listeners.set(type, list);
-    }
-  }
-
-  removeEventListener(
-    type: string,
-    listener: EventListenerOrEventListenerObject | null,
-    options?: boolean | EventListenerOptions,
-  ) {
-    if (!listener) return;
-    const capture =
-      typeof options === "boolean" ? options : Boolean(options?.capture);
-    const list = this.listeners.get(type);
-    if (!list) return;
-    const next = list.filter(
-      (entry) => !(entry.listener === listener && entry.capture === capture),
-    );
-    if (next.length === 0) this.listeners.delete(type);
-    else this.listeners.set(type, next);
-  }
-
-  invokeListeners(event: MiniEvent, capturePhase: boolean) {
-    const list = this.listeners.get(event.type);
-    if (!list) return;
-    for (const entry of [...list]) {
-      if (entry.capture !== capturePhase) continue;
-      event.currentTarget = this;
-      if (typeof entry.listener === "function") {
-        entry.listener.call(this, event as unknown as Event);
-      } else {
-        entry.listener.handleEvent(event as unknown as Event);
-      }
-    }
-  }
-
-  dispatchEvent(event: MiniEvent): boolean {
-    const path = getEventPath(this);
-
-    event.target = this;
-    for (let i = path.length - 1; i >= 1; i--) {
-      if (event.cancelBubble) break;
-      event.eventPhase = 1;
-      path[i].invokeListeners(event, true);
-    }
-    if (!event.cancelBubble) {
-      event.eventPhase = 2;
-      this.invokeListeners(event, true);
-      this.invokeListeners(event, false);
-    }
-    if (event.bubbles) {
-      for (let i = 1; i < path.length; i++) {
-        if (event.cancelBubble) break;
-        event.eventPhase = 3;
-        path[i].invokeListeners(event, false);
-      }
-    }
-    return !event.defaultPrevented;
-  }
-}
-
-class MiniNode extends MiniEventTarget {
-  nodeType: number;
-  nodeName: string;
-  ownerDocument: MiniDocument | null;
-  parentNode: MiniNode | null = null;
-  childNodes: MiniNode[] = [];
-  nodeValue: string | null = null;
-
-  constructor(
-    nodeType: number,
-    nodeName: string,
-    ownerDocument: MiniDocument | null,
-  ) {
-    super();
-    this.nodeType = nodeType;
-    this.nodeName = nodeName;
-    this.ownerDocument = ownerDocument;
-  }
-
-  get firstChild(): MiniNode | null {
-    return this.childNodes[0] ?? null;
-  }
-
-  get lastChild(): MiniNode | null {
-    return this.childNodes[this.childNodes.length - 1] ?? null;
-  }
-
-  get nextSibling(): MiniNode | null {
-    if (!this.parentNode) return null;
-    const index = this.parentNode.childNodes.indexOf(this);
-    return index >= 0 ? (this.parentNode.childNodes[index + 1] ?? null) : null;
-  }
-
-  get previousSibling(): MiniNode | null {
-    if (!this.parentNode) return null;
-    const index = this.parentNode.childNodes.indexOf(this);
-    return index > 0 ? (this.parentNode.childNodes[index - 1] ?? null) : null;
-  }
-
-  get textContent(): string {
-    if (this.nodeType === 3) return this.nodeValue ?? "";
-    return this.childNodes.map((child) => child.textContent).join("");
-  }
-
-  set textContent(value: string) {
-    if (this.nodeType === 3) {
-      this.nodeValue = String(value);
-      return;
-    }
-    for (const child of this.childNodes) child.parentNode = null;
-    this.childNodes = [];
-    if (value !== "" && this.ownerDocument) {
-      this.appendChild(this.ownerDocument.createTextNode(String(value)));
-    }
-  }
-
-  contains(other: unknown): boolean {
-    let cursor = other as MiniNode | null;
-    while (cursor) {
-      if (cursor === this) return true;
-      cursor = cursor.parentNode;
-    }
-    return false;
-  }
-
-  appendChild<T extends MiniNode>(child: T): T {
-    if (child.parentNode) child.parentNode.removeChild(child);
-    child.parentNode = this;
-    this.childNodes.push(child);
-    return child;
-  }
-
-  insertBefore<T extends MiniNode>(child: T, before: MiniNode | null): T {
-    if (!before) return this.appendChild(child);
-    if (child.parentNode) child.parentNode.removeChild(child);
-    const index = this.childNodes.indexOf(before);
-    child.parentNode = this;
-    if (index === -1) this.childNodes.push(child);
-    else this.childNodes.splice(index, 0, child);
-    return child;
-  }
-
-  removeChild<T extends MiniNode>(child: T): T {
-    const index = this.childNodes.indexOf(child);
-    if (index >= 0) this.childNodes.splice(index, 1);
-    child.parentNode = null;
-    return child;
-  }
-}
-
-class MiniElement extends MiniNode {
-  tagName: string;
-  namespaceURI: string;
-  style: Record<string, string> = {};
-  attributes = new Map<string, string>();
-  disabled = false;
-
-  constructor(
-    tagName: string,
-    ownerDocument: MiniDocument,
-    namespaceURI = "http://www.w3.org/1999/xhtml",
-  ) {
-    super(1, tagName.toUpperCase(), ownerDocument);
-    this.tagName = tagName.toUpperCase();
-    this.namespaceURI = namespaceURI;
-  }
-
-  get className(): string {
-    return this.attributes.get("class") ?? "";
-  }
-
-  set className(value: string) {
-    this.attributes.set("class", value);
-  }
-
-  get id(): string {
-    return this.attributes.get("id") ?? "";
-  }
-
-  set id(value: string) {
-    this.attributes.set("id", value);
-  }
-
-  get tabIndex(): number {
-    const attr = this.attributes.get("tabindex");
-    return attr !== undefined
-      ? Number(attr)
-      : this.tagName === "BUTTON"
-        ? 0
-        : -1;
-  }
-
-  set tabIndex(value: number) {
-    this.attributes.set("tabindex", String(value));
-  }
-
-  setAttribute(name: string, value: string) {
-    this.attributes.set(name, String(value));
-    if (name === "disabled") this.disabled = true;
-  }
-
-  removeAttribute(name: string) {
-    this.attributes.delete(name);
-    if (name === "disabled") this.disabled = false;
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes.get(name) ?? null;
-  }
-
-  hasAttribute(name: string): boolean {
-    return this.attributes.has(name);
-  }
-
-  focus() {
-    const doc = this.ownerDocument;
-    if (!doc || doc.activeElement === this) return;
-    const prev = doc.activeElement;
-    doc.activeElement = this;
-    if (prev) {
-      prev.dispatchEvent(
-        new MiniEvent("focusout", { bubbles: true, relatedTarget: this }),
-      );
-      prev.dispatchEvent(
-        new MiniEvent("blur", { bubbles: false, relatedTarget: this }),
-      );
-    }
-    this.dispatchEvent(
-      new MiniEvent("focusin", { bubbles: true, relatedTarget: prev }),
-    );
-    this.dispatchEvent(
-      new MiniEvent("focus", { bubbles: false, relatedTarget: prev }),
-    );
-  }
-
-  blur(nextTarget: MiniElement | null = null) {
-    const doc = this.ownerDocument;
-    if (!doc || doc.activeElement !== this) return;
-    doc.activeElement = nextTarget ?? doc.body;
-    this.dispatchEvent(
-      new MiniEvent("focusout", { bubbles: true, relatedTarget: nextTarget }),
-    );
-    this.dispatchEvent(
-      new MiniEvent("blur", { bubbles: false, relatedTarget: nextTarget }),
-    );
-  }
-
-  click() {
-    if (this.disabled) return;
-    this.dispatchEvent(
-      new MiniEvent("click", { bubbles: true, cancelable: true }),
-    );
-  }
-}
-
-class MiniDocument extends MiniNode {
-  hidden = false;
-  defaultView: MiniWindow;
-  documentElement: MiniElement;
-  body: MiniElement;
-  activeElement: MiniElement | null = null;
-
-  constructor(win: MiniWindow) {
-    super(9, "#document", null);
-    this.defaultView = win;
-    this.documentElement = new MiniElement("html", this);
-    this.body = new MiniElement("body", this);
-    this.activeElement = this.body;
-    this.appendChild(this.documentElement);
-    this.documentElement.appendChild(this.body);
-  }
-
-  createElement(tag: string): MiniElement {
-    return new MiniElement(tag, this);
-  }
-
-  createElementNS(ns: string, tag: string): MiniElement {
-    return new MiniElement(tag, this, ns);
-  }
-
-  createTextNode(text: string): MiniNode {
-    const node = new MiniNode(3, "#text", this);
-    node.nodeValue = String(text);
-    return node;
-  }
-
-  createComment(text: string): MiniNode {
-    const node = new MiniNode(8, "#comment", this);
-    node.nodeValue = String(text);
-    return node;
-  }
-}
-
-class MiniWindow extends MiniEventTarget {
-  document!: MiniDocument;
-  HTMLElement = MiniElement;
-  SVGElement = MiniElement;
-  HTMLIFrameElement = class extends MiniElement {};
-  Node = MiniNode;
-}
-
-function findAll(
-  root: MiniNode,
-  predicate: (el: MiniElement) => boolean,
-): MiniElement[] {
-  const result: MiniElement[] = [];
-  const walk = (node: MiniNode) => {
-    if (node instanceof MiniElement && predicate(node)) {
-      result.push(node);
-    }
-    for (const child of node.childNodes) walk(child);
-  };
-  walk(root);
-  return result;
-}
-
-function findByTestId(root: MiniNode, testId: string): MiniElement[] {
-  return findAll(root, (el) => el.getAttribute("data-testid") === testId);
-}
-
-function withMiniDom(
-  fn: (env: {
-    window: MiniWindow;
-    document: MiniDocument;
-    container: MiniElement;
-    outside: MiniElement;
-  }) => void,
-) {
-  const prevWindow = globalThis.window;
-  const prevDocument = globalThis.document;
-  const prevNode = globalThis.Node;
-  const prevHTMLElement = globalThis.HTMLElement;
-  const prevAct = (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean })
-    .IS_REACT_ACT_ENVIRONMENT;
-
-  const win = new MiniWindow();
-  const doc = new MiniDocument(win);
-  win.document = doc;
-  const container = doc.createElement("div");
-  const outside = doc.createElement("button");
-  doc.body.appendChild(container);
-  doc.body.appendChild(outside);
-
-  Object.defineProperty(globalThis, "window", {
-    value: win,
-    configurable: true,
-    writable: true,
-  });
-  Object.defineProperty(globalThis, "document", {
-    value: doc,
-    configurable: true,
-    writable: true,
-  });
-  Object.defineProperty(globalThis, "Node", {
-    value: MiniNode,
-    configurable: true,
-    writable: true,
-  });
-  Object.defineProperty(globalThis, "HTMLElement", {
-    value: MiniElement,
-    configurable: true,
-    writable: true,
-  });
-  (
-    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-  ).IS_REACT_ACT_ENVIRONMENT = true;
-
-  try {
-    fn({ window: win, document: doc, container, outside });
-  } finally {
-    if (prevWindow === undefined) {
-      delete (globalThis as { window?: unknown }).window;
-    } else {
-      Object.defineProperty(globalThis, "window", {
-        value: prevWindow,
-        configurable: true,
-        writable: true,
-      });
-    }
-    if (prevDocument === undefined) {
-      delete (globalThis as { document?: unknown }).document;
-    } else {
-      Object.defineProperty(globalThis, "document", {
-        value: prevDocument,
-        configurable: true,
-        writable: true,
-      });
-    }
-    if (prevNode === undefined) {
-      delete (globalThis as { Node?: unknown }).Node;
-    } else {
-      Object.defineProperty(globalThis, "Node", {
-        value: prevNode,
-        configurable: true,
-        writable: true,
-      });
-    }
-    if (prevHTMLElement === undefined) {
-      delete (globalThis as { HTMLElement?: unknown }).HTMLElement;
-    } else {
-      Object.defineProperty(globalThis, "HTMLElement", {
-        value: prevHTMLElement,
-        configurable: true,
-        writable: true,
-      });
-    }
-    (
-      globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-    ).IS_REACT_ACT_ENVIRONMENT = prevAct;
-  }
-}
-
-test("ElevationChartWaypoints renders single marker, uniform cluster, and mixed cluster with localized labels and zero role=status or tabindex=0", () => {
+test("ElevationChartWaypoints renders single marker, uniform cluster, and mixed cluster with localized labels, Base UI popover triggers, and zero role=status", () => {
   const single = makeCluster(
     [
       makeWaypoint({
@@ -635,13 +155,13 @@ test("ElevationChartWaypoints renders single marker, uniform cluster, and mixed 
     </NextIntlClientProvider>,
   );
 
-  // Strip landmark + no E2E-breaking role="status" or tabindex="0".
+  // Strip landmark + Base UI PopoverTrigger + no E2E-breaking role="status".
   assert.match(html, /data-testid="elevation-waypoint-strip"/);
+  assert.match(html, /data-slot="popover-trigger"/);
   assert.ok(
     html.includes(`aria-label="${enMessages.Tracks.analytics.waypointsStrip}"`),
   );
   assert.doesNotMatch(html, /role="status"/);
-  assert.doesNotMatch(html, /tabindex="0"/);
 
   // Positioning: 72 + 80 = 152px, 72 + 200 = 272px, 72 + 350 = 422px.
   assert.ok(html.includes("left:152px"));
@@ -689,8 +209,28 @@ test("ElevationChartWaypoints renders single marker, uniform cluster, and mixed 
   assert.ok(esHtml.includes(esMessages.Tracks.map.categories.drinkingWater));
 });
 
-test("hover and focus open preview details without stealing focus, sync highlight, and clear on leave/blur", () => {
-  withMiniDom(({ container, document }) => {
+function hoverEnter(element: { dispatchEvent: (event: MiniEvent) => boolean }) {
+  element.dispatchEvent(
+    new MiniEvent("pointerover", { bubbles: true, pointerType: "mouse" }),
+  );
+  element.dispatchEvent(new MiniEvent("mouseenter", { bubbles: false }));
+  element.dispatchEvent(new MiniEvent("mouseover", { bubbles: true }));
+}
+
+function hoverLeave(
+  element: { dispatchEvent: (event: MiniEvent) => boolean },
+  relatedTarget: unknown,
+) {
+  element.dispatchEvent(
+    new MiniEvent("mouseleave", { bubbles: false, relatedTarget }),
+  );
+  element.dispatchEvent(
+    new MiniEvent("mouseout", { bubbles: true, relatedTarget }),
+  );
+}
+
+test("hover and focus open preview details without stealing focus, sync highlight, and clear on leave/blur", async () => {
+  await withMiniDom(async ({ container, document }) => {
     const captured: { store: TrackHighlightStore | null } = { store: null };
     const activeClusters: Array<string | null> = [];
 
@@ -756,7 +296,7 @@ test("hover and focus open preview details without stealing focus, sync highligh
     assert.ok(store);
     assert.equal(store.getSnapshot(), null);
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
 
@@ -765,10 +305,10 @@ test("hover and focus open preview details without stealing focus, sync highligh
 
     // Hovering first marker opens preview and syncs highlight to sampleIndex 7.
     act(() => {
-      markers[0].dispatchEvent(new MiniEvent("mouseover", { bubbles: true }));
+      hoverEnter(markers[0]);
     });
     const popoversAfterHover = findByTestId(
-      container,
+      document.body,
       "elevation-waypoint-popover",
     );
     assert.equal(popoversAfterHover.length, 1);
@@ -795,30 +335,27 @@ test("hover and focus open preview details without stealing focus, sync highligh
 
     // Moving pointer from marker into popover keeps popover open and highlight active.
     act(() => {
-      markers[0].dispatchEvent(
-        new MiniEvent("mouseout", {
-          bubbles: true,
-          relatedTarget: popoversAfterHover[0],
-        }),
-      );
+      hoverLeave(markers[0], popoversAfterHover[0]);
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       1,
     );
     assert.equal(store.getSnapshot(), 7);
 
     // Leaving both marker and popover closes preview and clears highlight.
     act(() => {
-      popoversAfterHover[0].dispatchEvent(
-        new MiniEvent("mouseout", {
+      hoverLeave(popoversAfterHover[0], document.body);
+      document.dispatchEvent(
+        new MiniEvent("mousemove", {
           bubbles: true,
-          relatedTarget: document.body,
+          clientX: 900,
+          clientY: 700,
         }),
       );
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
     assert.equal(store.getSnapshot(), null);
@@ -830,7 +367,7 @@ test("hover and focus open preview details without stealing focus, sync highligh
     });
     assert.equal(document.activeElement, markers[1]);
     const focusedPopover = findByTestId(
-      container,
+      document.body,
       "elevation-waypoint-popover",
     );
     assert.equal(focusedPopover.length, 1);
@@ -847,19 +384,20 @@ test("hover and focus open preview details without stealing focus, sync highligh
       markers[1].blur(null);
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
     assert.equal(store.getSnapshot(), null);
 
-    act(() => {
+    await act(async () => {
       root.unmount();
+      await Promise.resolve();
     });
   });
 });
 
-test("click pins details, protects against hover override, and supports toggle, close button, Escape, and outside click dismissal with focus restoration", () => {
-  withMiniDom(({ container, document, window, outside }) => {
+test("click pins details, protects against hover override, and supports toggle, close button, Escape, and outside click dismissal with focus restoration", async () => {
+  await withMiniDom(async ({ container, document, outside }) => {
     const captured: { store: TrackHighlightStore | null } = { store: null };
     function StoreCapture() {
       captured.store = useTrackHighlightStore();
@@ -921,7 +459,7 @@ test("click pins details, protects against hover override, and supports toggle, 
     act(() => {
       markers[0].click();
     });
-    let popover = findByTestId(container, "elevation-waypoint-popover")[0];
+    let popover = findByTestId(document.body, "elevation-waypoint-popover")[0];
     assert.ok(popover);
     assert.equal(popover.getAttribute("data-pinned"), "true");
     assert.equal(markers[0].getAttribute("aria-expanded"), "true");
@@ -939,9 +477,9 @@ test("click pins details, protects against hover override, and supports toggle, 
 
     // Hovering marker 1 while marker 0 is pinned does NOT override pinned popover.
     act(() => {
-      markers[1].dispatchEvent(new MiniEvent("mouseover", { bubbles: true }));
+      hoverEnter(markers[1]);
     });
-    popover = findByTestId(container, "elevation-waypoint-popover")[0];
+    popover = findByTestId(document.body, "elevation-waypoint-popover")[0];
     assert.ok(popover.textContent.includes("First Hut"));
     assert.equal(store.getSnapshot(), 5);
 
@@ -949,7 +487,7 @@ test("click pins details, protects against hover override, and supports toggle, 
     act(() => {
       markers[1].click();
     });
-    popover = findByTestId(container, "elevation-waypoint-popover")[0];
+    popover = findByTestId(document.body, "elevation-waypoint-popover")[0];
     assert.ok(popover.textContent.includes("Second Hut"));
     assert.equal(store.getSnapshot(), 18);
 
@@ -958,7 +496,7 @@ test("click pins details, protects against hover override, and supports toggle, 
       markers[1].click();
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
     assert.equal(store.getSnapshot(), null);
@@ -968,17 +506,18 @@ test("click pins details, protects against hover override, and supports toggle, 
       markers[0].click();
     });
     const pinnedClose = findAll(
-      findByTestId(container, "elevation-waypoint-popover")[0],
+      findByTestId(document.body, "elevation-waypoint-popover")[0],
       (el) =>
         el.tagName === "BUTTON" &&
         el.getAttribute("aria-label") === enMessages.Tracks.map.closeWaypoints,
     )[0];
-    act(() => {
+    await act(async () => {
       pinnedClose.focus();
       pinnedClose.click();
+      await Promise.resolve();
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
     assert.equal(store.getSnapshot(), null);
@@ -989,23 +528,24 @@ test("click pins details, protects against hover override, and supports toggle, 
       markers[1].click();
     });
     const closeBtn2 = findAll(
-      findByTestId(container, "elevation-waypoint-popover")[0],
+      findByTestId(document.body, "elevation-waypoint-popover")[0],
       (el) =>
         el.tagName === "BUTTON" &&
         el.getAttribute("aria-label") === enMessages.Tracks.map.closeWaypoints,
     )[0];
-    act(() => {
+    await act(async () => {
       closeBtn2.focus();
-      window.dispatchEvent(
+      closeBtn2.dispatchEvent(
         new MiniEvent("keydown", {
           bubbles: true,
           cancelable: true,
           key: "Escape",
         }),
       );
+      await Promise.resolve();
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
     assert.equal(store.getSnapshot(), null);
@@ -1016,26 +556,27 @@ test("click pins details, protects against hover override, and supports toggle, 
       markers[0].click();
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       1,
     );
     act(() => {
-      outside.dispatchEvent(new MiniEvent("click", { bubbles: true }));
+      outside.click();
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
     assert.equal(store.getSnapshot(), null);
 
-    act(() => {
+    await act(async () => {
       root.unmount();
+      await Promise.resolve();
     });
   });
 });
 
-test("waypoint name and description render strictly as plain React text without HTML injection", () => {
-  withMiniDom(({ container }) => {
+test("waypoint name and description render strictly as plain React text without HTML injection", async () => {
+  await withMiniDom(async ({ container, document }) => {
     const xssPayload =
       '<img src="https://evil.example/pixel.png" onerror="alert(1)"><script>window.__xss=1</script>';
     const cluster = makeCluster([
@@ -1067,7 +608,10 @@ test("waypoint name and description render strictly as plain React text without 
       marker.click();
     });
 
-    const popover = findByTestId(container, "elevation-waypoint-popover")[0];
+    const popover = findByTestId(
+      document.body,
+      "elevation-waypoint-popover",
+    )[0];
     assert.ok(popover);
     assert.ok(popover.textContent.includes(xssPayload));
     assert.equal(
@@ -1076,14 +620,15 @@ test("waypoint name and description render strictly as plain React text without 
       0,
     );
 
-    act(() => {
+    await act(async () => {
       root.unmount();
+      await Promise.resolve();
     });
   });
 });
 
-test("cluster members sync individual sampleIndex on hover/focus and paginate cleanly at 50 items", () => {
-  withMiniDom(({ container }) => {
+test("cluster members sync individual sampleIndex on hover/focus/click without mouseleave regression and paginate cleanly at 50 items", async () => {
+  await withMiniDom(async ({ container, document }) => {
     const captured: { store: TrackHighlightStore | null } = { store: null };
     function StoreCapture() {
       captured.store = useTrackHighlightStore();
@@ -1133,7 +678,7 @@ test("cluster members sync individual sampleIndex on hover/focus and paginate cl
     });
     assert.equal(store.getSnapshot(), 100);
 
-    let popover = findByTestId(container, "elevation-waypoint-popover")[0];
+    let popover = findByTestId(document.body, "elevation-waypoint-popover")[0];
     let members = findByTestId(popover, "elevation-waypoint-member");
     assert.equal(members.length, 50);
     assert.ok(popover.textContent.includes("65 waypoints"));
@@ -1152,7 +697,29 @@ test("cluster members sync individual sampleIndex on hover/focus and paginate cl
     });
     assert.equal(store.getSnapshot(), 100);
 
-    // Focusing member index 4 highlights sampleIndex 104; blurring returns to 100.
+    // Clicking member index 2 pins selection at sampleIndex 102 even after pointer leaves (Spec Bug #1).
+    act(() => {
+      members[2].dispatchEvent(new MiniEvent("mouseover", { bubbles: true }));
+      members[2].click();
+      members[2].dispatchEvent(
+        new MiniEvent("mouseout", { bubbles: true, relatedTarget: popover }),
+      );
+    });
+    assert.equal(store.getSnapshot(), 102);
+
+    // Transiently hovering another member previews its sampleIndex, then restores clicked selection 102.
+    act(() => {
+      members[3].dispatchEvent(new MiniEvent("mouseover", { bubbles: true }));
+    });
+    assert.equal(store.getSnapshot(), 103);
+    act(() => {
+      members[3].dispatchEvent(
+        new MiniEvent("mouseout", { bubbles: true, relatedTarget: popover }),
+      );
+    });
+    assert.equal(store.getSnapshot(), 102);
+
+    // Focusing member index 4 highlights sampleIndex 104; blurring returns to clicked selection 102.
     act(() => {
       members[4].focus();
     });
@@ -1160,7 +727,7 @@ test("cluster members sync individual sampleIndex on hover/focus and paginate cl
     act(() => {
       members[4].blur(popover);
     });
-    assert.equal(store.getSnapshot(), 100);
+    assert.equal(store.getSnapshot(), 102);
 
     // Pagination: Previous disabled on page 1, Next moves to page 2 (51-65 of 65).
     const prevButton = findAll(
@@ -1183,7 +750,7 @@ test("cluster members sync individual sampleIndex on hover/focus and paginate cl
       nextButton.click();
     });
 
-    popover = findByTestId(container, "elevation-waypoint-popover")[0];
+    popover = findByTestId(document.body, "elevation-waypoint-popover")[0];
     members = findByTestId(popover, "elevation-waypoint-member");
     assert.equal(members.length, 15);
     assert.ok(popover.textContent.includes("51–65 of 65"));
@@ -1198,14 +765,15 @@ test("cluster members sync individual sampleIndex on hover/focus and paginate cl
     )[0];
     assert.equal(nextAfterPage2.disabled, true);
 
-    act(() => {
+    await act(async () => {
       root.unmount();
+      await Promise.resolve();
     });
   });
 });
 
-test("section change and Activity hide clear pinned details and map highlight", () => {
-  withMiniDom(({ container }) => {
+test("section change and Activity hide clear pinned details and map highlight", async () => {
+  await withMiniDom(async ({ container, document }) => {
     const captured: { store: TrackHighlightStore | null } = { store: null };
     function StoreCapture() {
       captured.store = useTrackHighlightStore();
@@ -1260,7 +828,7 @@ test("section change and Activity hide clear pinned details and map highlight", 
       findByTestId(container, "elevation-waypoint-marker")[0].click();
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       1,
     );
     assert.equal(store.getSnapshot(), 8);
@@ -1288,7 +856,7 @@ test("section change and Activity hide clear pinned details and map highlight", 
       );
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
     assert.equal(store.getSnapshot(), null);
@@ -1345,13 +913,14 @@ test("section change and Activity hide clear pinned details and map highlight", 
       );
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
     assert.equal(store.getSnapshot(), null);
 
-    act(() => {
+    await act(async () => {
       root.unmount();
+      await Promise.resolve();
     });
   });
 });
@@ -1398,8 +967,8 @@ test("createElevationHighlightCoordinator coordinates waypoint highlight and cur
   assert.deepEqual(history, [10, 42, 14, null, 99, null, 5, 6, null]);
 });
 
-test("keyboard Tab transitions cleanly between markers and Escape dismisses preview without reopening", () => {
-  withMiniDom(({ container, document, window }) => {
+test("keyboard Tab transitions cleanly between markers and Escape dismisses preview without reopening", async () => {
+  await withMiniDom(async ({ container, document, outside }) => {
     const captured: { store: TrackHighlightStore | null } = { store: null };
     function StoreCapture() {
       captured.store = useTrackHighlightStore();
@@ -1460,7 +1029,7 @@ test("keyboard Tab transitions cleanly between markers and Escape dismisses prev
     assert.equal(document.activeElement, markers[0]);
     assert.ok(
       findByTestId(
-        container,
+        document.body,
         "elevation-waypoint-popover",
       )[0].textContent.includes("Marker A"),
     );
@@ -1473,28 +1042,56 @@ test("keyboard Tab transitions cleanly between markers and Escape dismisses prev
     assert.equal(document.activeElement, markers[1]);
     assert.ok(
       findByTestId(
-        container,
+        document.body,
         "elevation-waypoint-popover",
       )[0].textContent.includes("Marker B"),
     );
     assert.equal(store.getSnapshot(), 17);
 
-    // Press Escape while preview is open -> dismisses preview, clears highlight, keeps focus on Marker B.
-    act(() => {
-      window.dispatchEvent(
+    // Press Escape while focus preview is open -> dismisses preview, clears highlight, keeps focus on Marker B.
+    await act(async () => {
+      markers[1].dispatchEvent(
         new MiniEvent("keydown", {
           bubbles: true,
           cancelable: true,
           key: "Escape",
         }),
       );
+      await Promise.resolve();
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover").length,
+      findByTestId(document.body, "elevation-waypoint-popover").length,
       0,
     );
     assert.equal(store.getSnapshot(), null);
     assert.equal(document.activeElement, markers[1]);
+
+    // Pressing Escape during mouse-hover preview does NOT steal focus from an unrelated focused element (Spec Bug #2).
+    act(() => {
+      outside.focus();
+      hoverEnter(markers[0]);
+    });
+    assert.equal(document.activeElement, outside);
+    assert.equal(
+      findByTestId(document.body, "elevation-waypoint-popover").length,
+      1,
+    );
+    await act(async () => {
+      outside.dispatchEvent(
+        new MiniEvent("keydown", {
+          bubbles: true,
+          cancelable: true,
+          key: "Escape",
+        }),
+      );
+      await Promise.resolve();
+    });
+    assert.equal(
+      findByTestId(document.body, "elevation-waypoint-popover").length,
+      0,
+    );
+    assert.equal(store.getSnapshot(), null);
+    assert.equal(document.activeElement, outside);
 
     // Pin Marker A, then Tab directly to Marker B -> unpins Marker A and opens Marker B preview.
     act(() => {
@@ -1502,7 +1099,7 @@ test("keyboard Tab transitions cleanly between markers and Escape dismisses prev
       markers[0].click();
     });
     assert.equal(
-      findByTestId(container, "elevation-waypoint-popover")[0].getAttribute(
+      findByTestId(document.body, "elevation-waypoint-popover")[0].getAttribute(
         "data-pinned",
       ),
       "true",
@@ -1511,15 +1108,97 @@ test("keyboard Tab transitions cleanly between markers and Escape dismisses prev
       markers[1].focus();
     });
     const popoverAfterTab = findByTestId(
-      container,
+      document.body,
       "elevation-waypoint-popover",
     )[0];
     assert.equal(popoverAfterTab.getAttribute("data-pinned"), "false");
     assert.ok(popoverAfterTab.textContent.includes("Marker B"));
     assert.equal(store.getSnapshot(), 17);
 
-    act(() => {
+    await act(async () => {
       root.unmount();
+      await Promise.resolve();
+    });
+  });
+});
+
+test("re-clustering clears stale pinned and preview cluster IDs so resizing back never reopens spontaneously", async () => {
+  await withMiniDom(async ({ container, document }) => {
+    const captured: { store: TrackHighlightStore | null } = { store: null };
+    function StoreCapture() {
+      captured.store = useTrackHighlightStore();
+      return null;
+    }
+
+    const w0 = makeWaypoint({ id: "wpt-0", name: "Alpha", sampleIndex: 4 });
+    const w1 = makeWaypoint({
+      id: "wpt-1",
+      sourceIndex: 1,
+      name: "Beta",
+      sampleIndex: 14,
+    });
+    const wideClusters = [
+      makeCluster([w0], { pixelX: 80 }),
+      makeCluster([w1], { pixelX: 200 }),
+    ];
+    const narrowClusters = [makeCluster([w0, w1], { pixelX: 120 })];
+
+    const renderWith = (
+      root: ReturnType<typeof createRoot>,
+      clusters: readonly ChartWaypointCluster[],
+    ) => {
+      act(() => {
+        root.render(
+          <NextIntlClientProvider
+            locale="en"
+            timeZone="UTC"
+            messages={enMessages}
+          >
+            <TrackHighlightProvider>
+              <StoreCapture />
+              <ElevationChartWaypoints
+                clusters={clusters}
+                plotArea={{ x: 72, width: 600 }}
+                locale="en"
+              />
+            </TrackHighlightProvider>
+          </NextIntlClientProvider>,
+        );
+      });
+    };
+
+    const root = createRoot(container as unknown as HTMLElement);
+    renderWith(root, wideClusters);
+
+    const store = captured.store!;
+    act(() => {
+      findByTestId(container, "elevation-waypoint-marker")[0].click();
+    });
+    assert.equal(
+      findByTestId(document.body, "elevation-waypoint-popover").length,
+      1,
+    );
+    assert.equal(store.getSnapshot(), 4);
+
+    // Narrow viewport merges wpt-0 and wpt-1 into a new cluster ID -> closes popover and clears highlight.
+    renderWith(root, narrowClusters);
+    assert.equal(
+      findByTestId(document.body, "elevation-waypoint-popover").length,
+      0,
+    );
+    assert.equal(store.getSnapshot(), null);
+
+    // Widening back restores wpt-0 ID -> must NOT spontaneously reopen the previously pinned popover (Spec Bug #3).
+    renderWith(root, wideClusters);
+    assert.equal(
+      findByTestId(document.body, "elevation-waypoint-popover").length,
+      0,
+    );
+    assert.equal(store.getSnapshot(), null);
+
+    await act(async () => {
+      root.unmount();
+      await Promise.resolve();
     });
   });
 });

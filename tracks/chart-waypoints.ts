@@ -554,7 +554,13 @@ export function projectTrackWaypointsToChart(
 
             const abLon = normalizeDeltaLon(lon1 - lon0);
             const abLat = lat1 - lat0;
-            const awLon = normalizeDeltaLon(wLon - lon0);
+            let awLon = normalizeDeltaLon(wLon - lon0);
+            const midDeltaLon = awLon - abLon * 0.5;
+            if (midDeltaLon > 180) {
+              awLon -= 360;
+            } else if (midDeltaLon < -180) {
+              awLon += 360;
+            }
             const awLat = wLat - lat0;
 
             const abX = abLon * cosLat;
@@ -635,6 +641,62 @@ export function projectTrackWaypointsToChart(
       a.distanceMeters - b.distanceMeters || a.sourceIndex - b.sourceIndex,
   );
   return projected;
+}
+
+function isValidTrackSample(value: unknown): value is TrackSample {
+  if (typeof value !== "object" || value === null) return false;
+  const sample = value as {
+    distanceMeters?: unknown;
+    elevationMeters?: unknown;
+  };
+  return (
+    typeof sample.distanceMeters === "number" &&
+    Number.isFinite(sample.distanceMeters) &&
+    (sample.elevationMeters === null ||
+      sample.elevationMeters === undefined ||
+      (typeof sample.elevationMeters === "number" &&
+        Number.isFinite(sample.elevationMeters)))
+  );
+}
+
+/**
+ * Validate raw track-data samples and segmentStarts from `/api/tracks/:id/data`
+ * before projecting retained GPX waypoints onto the Elevation chart.
+ */
+export function projectChartWaypointsFromTrackData(
+  geometry: TrackMultiLineString,
+  waypoints: readonly TrackWaypoint[],
+  data: unknown,
+): ProjectedChartWaypoint[] {
+  if (waypoints.length === 0 || typeof data !== "object" || data === null) {
+    return [];
+  }
+  const { samples, segmentStarts } = data as {
+    samples?: unknown;
+    segmentStarts?: unknown;
+  };
+  if (
+    !Array.isArray(samples) ||
+    !Array.isArray(segmentStarts) ||
+    samples.length === 0 ||
+    segmentStarts.length === 0 ||
+    !segmentStarts.every(
+      (start): start is number =>
+        typeof start === "number" &&
+        Number.isInteger(start) &&
+        start >= 0 &&
+        start < samples.length,
+    ) ||
+    !samples.every(isValidTrackSample)
+  ) {
+    return [];
+  }
+  return projectTrackWaypointsToChart({
+    geometry,
+    samples,
+    segmentStarts,
+    waypoints,
+  });
 }
 
 /** Return projected waypoints whose cumulative distance falls within [min, max]. */

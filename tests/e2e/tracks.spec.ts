@@ -1868,6 +1868,7 @@ async function createAnalyticsTrack(
   context: BrowserContext,
   baseURL: string,
   bytes: Buffer,
+  name = "Analytics fixture",
 ) {
   const response = await context.request.post("/api/tracks", {
     headers: {
@@ -1877,7 +1878,7 @@ async function createAnalyticsTrack(
           : baseURL,
     },
     multipart: {
-      name: "Analytics fixture",
+      name,
       description: "Recorded analytics fixture",
       activity: "hiking",
       difficulty: "3",
@@ -6543,37 +6544,6 @@ test("elevation chart highlight handles multi-segment, antimeridian, multi-secti
   expect(consoleErrors).toEqual([]);
 });
 
-async function createNamedAnalyticsTrack(
-  context: BrowserContext,
-  baseURL: string,
-  bytes: Buffer,
-  name: string,
-) {
-  const response = await context.request.post("/api/tracks", {
-    headers: {
-      origin:
-        process.env.E2E_SERVER_MODE === "production"
-          ? baseURL.replace("http:", "https:")
-          : baseURL,
-    },
-    multipart: {
-      name,
-      description: "Recorded analytics fixture",
-      activity: "hiking",
-      difficulty: "3",
-      tags: JSON.stringify(["analytics"]),
-      requestId: randomUUID(),
-      file: {
-        name: "analytics.gpx",
-        mimeType: "application/gpx+xml",
-        buffer: bytes,
-      },
-    },
-  });
-  expect(response.status(), await response.text()).toBe(201);
-  return (await response.json()).id as string;
-}
-
 async function expectNonOverlappingHorizontalMarkers(
   markers: import("@playwright/test").Locator,
 ) {
@@ -6707,7 +6677,7 @@ for (const theme of ["light", "dark"] as const) {
 
     const strip = elevationSection.getByTestId("elevation-waypoint-strip");
     const markers = strip.getByTestId("elevation-waypoint-marker");
-    const popover = strip.getByTestId("elevation-waypoint-popover");
+    const popover = page.getByTestId("elevation-waypoint-popover");
     const guides = elevationChart.locator(".elevation-waypoint-guide");
 
     // Only on-path waypoints (3) appear on Elevation chart; off-path waypoint stays on details map.
@@ -6805,6 +6775,19 @@ for (const theme of ["light", "dark"] as const) {
     await page.mouse.move(10, 10);
     await expect(popover).toHaveCount(0);
     await expect(hoverMarker).toHaveCount(0);
+
+    // Escape during mouse-hover preview dismisses popover without stealing focus from an unrelated element.
+    const helpSummary = elevationSection.locator("summary");
+    await helpSummary.focus();
+    await expect(helpSummary).toBeFocused();
+    await markers.nth(0).hover();
+    await expect(popover).toBeVisible();
+    await expect(popover).toHaveAttribute("data-pinned", "false");
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toHaveCount(0);
+    await expect(helpSummary).toBeFocused();
+    await page.mouse.move(10, 10);
 
     // Moving pointer from a waypoint marker directly onto the elevation curve hands off smoothly.
     await markers.nth(0).hover();
@@ -7011,7 +6994,7 @@ test("elevation chart waypoints handle clustering, loops, segment breaks, sectio
       '<trkpt lat="40.0200" lon="-2.9700"><ele>400</ele></trkpt>' +
       "</trkseg></trk></gpx>",
   );
-  const trackAId = await createNamedAnalyticsTrack(
+  const trackAId = await createAnalyticsTrack(
     context,
     baseURL!,
     clusteredLoopSegmentGpx,
@@ -7026,7 +7009,7 @@ test("elevation chart waypoints handle clustering, loops, segment breaks, sectio
       '<trkpt lat="40.1040" lon="-3.0900"><ele>210</ele></trkpt>' +
       "</trkseg></trk></gpx>",
   );
-  const plainId = await createNamedAnalyticsTrack(
+  const plainId = await createAnalyticsTrack(
     context,
     baseURL!,
     plainElevationGpx,
@@ -7045,7 +7028,7 @@ test("elevation chart waypoints handle clustering, loops, segment breaks, sectio
       '<wpt lat="42.024000" lon="-1.952000"><name>Section Two Summit</name><sym>Summit</sym></wpt>' +
       `<trk><trkseg>${multiSectionPoints}</trkseg></trk></gpx>`,
   );
-  const multiSectionId = await createNamedAnalyticsTrack(
+  const multiSectionId = await createAnalyticsTrack(
     context,
     baseURL!,
     multiSectionWaypointGpx,
@@ -7058,7 +7041,7 @@ test("elevation chart waypoints handle clustering, loops, segment breaks, sectio
       '<wpt lat="40.0000" lon="-3.0000"><name>No-Ele Spring</name><type>drinking_water</type></wpt>' +
       '<trk><trkseg><trkpt lat="40.0000" lon="-3.0000"/><trkpt lat="40.0020" lon="-2.9960"/></trkseg></trk></gpx>',
   );
-  const noElevationId = await createNamedAnalyticsTrack(
+  const noElevationId = await createAnalyticsTrack(
     context,
     baseURL!,
     noElevationWaypointGpx,
@@ -7080,7 +7063,7 @@ test("elevation chart waypoints handle clustering, loops, segment breaks, sectio
   });
   const strip = elevationSection.getByTestId("elevation-waypoint-strip");
   const markers = strip.getByTestId("elevation-waypoint-marker");
-  const popover = strip.getByTestId("elevation-waypoint-popover");
+  const popover = page.getByTestId("elevation-waypoint-popover");
 
   // --- 1. Clustering, loop closest-pass, and segment-break isolation ---
   await page.goto(`/en/tracks/${trackAId}`);
@@ -7126,12 +7109,17 @@ test("elevation chart waypoints handle clustering, loops, segment breaks, sectio
   await expect(uniformMembers.nth(1)).toContainText("Spring Beta");
   await expect(hoverMarker).toHaveAttribute("data-sample-index", "1");
 
-  // Hovering and focusing cluster members updates elevation-hover-marker's data-sample-index.
+  // Hovering, focusing, and clicking cluster members updates elevation-hover-marker's data-sample-index;
+  // moving the pointer away after clicking a non-first member keeps the highlight on that clicked member.
   await uniformMembers.nth(1).hover();
   await expect(hoverMarker).toHaveAttribute("data-sample-index", "2");
   await uniformMembers.nth(0).focus();
   await expect(hoverMarker).toHaveAttribute("data-sample-index", "1");
   await uniformMembers.nth(1).focus();
+  await expect(hoverMarker).toHaveAttribute("data-sample-index", "2");
+  await uniformMembers.nth(1).click();
+  await page.mouse.move(10, 10);
+  await expect(popover).toBeVisible();
   await expect(hoverMarker).toHaveAttribute("data-sample-index", "2");
 
   // Map viewport did not move when stepping across cluster members.
@@ -7268,4 +7256,37 @@ test("elevation chart waypoints handle clustering, loops, segment breaks, sectio
   ).toBeVisible();
 
   expect(consoleErrors).toEqual([]);
+
+  // --- 5. Map data HTTP 500 failure keeps Elevation chart intact with zero waypoint markers/guides ---
+  const pageErrors: string[] = [];
+  const onPageError = (error: Error) => {
+    pageErrors.push(error.message);
+  };
+  page.on("pageerror", onPageError);
+  const failingDataRoute = `**/api/tracks/${trackAId}/data`;
+  await page.route(failingDataRoute, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Simulated map data failure" }),
+    }),
+  );
+  try {
+    await page.goto(`/en/tracks/${trackAId}`);
+    await expect(
+      map.getByText(enMessages.Tracks.map.failure, { exact: true }),
+    ).toBeVisible();
+    await expect(elevationChart.locator(".recharts-line-curve")).toBeVisible();
+    await expect(strip).toHaveCount(0);
+    await expect(markers).toHaveCount(0);
+    await expect(
+      elevationChart.locator(".elevation-waypoint-guide"),
+    ).toHaveCount(0);
+    await expect(popover).toHaveCount(0);
+    await expect(hoverMarker).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await page.unroute(failingDataRoute);
+    page.off("pageerror", onPageError);
+  }
 });
